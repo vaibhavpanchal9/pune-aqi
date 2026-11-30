@@ -941,3 +941,56 @@ no content blocker. Many real browsers have one, and the first real one did.
 - Other blockers' own lists (AdGuard, for example) were not checked.
 
 182 automated tests as of today (147 without a database, 35 against Postgres).
+
+## 2026-11-29 — Gate 2 and the live checkpoint: 0.727 inside the band, inside what the test showed
+
+**Gate 2.** The condition, written on 18 Nov: the service live on a public address, returning
+forecasts with bounds. It was met that day; today is the formal check. At 12:34 IST
+`https://pune-aqi-api.onrender.com/forecast` answered for Pashan from model v2, and every forecast on
+file had lower ≤ point ≤ upper. The printout is `results/live_2026-11-29.txt`. Met.
+
+Only 8 forecasts were on file (Mon 30 Nov, 01:00 to 08:00), 7 of them from the short tier. The
+station's readings stopped after 07:00 on Saturday 28 Nov. At 17:30 that day there was still nothing
+newer, though the job ran every hour. By today 12:34 the newest reading was 08:00 this morning, and
+12 of Saturday's 24 hours had a reading. A forecast for an hour is made from the readings a day before
+it, so Sunday 13:00 to midnight has no forecast. Where enough recent readings were back, the short
+tier, which needs only 3 hours of history, wrote the forecast. The tiers did what they were built for.
+
+**The checkpoint.** The rule, written on 20 Nov before the number: "On 29 Nov the full tier will have
+about 16 days of record. Under 0.70 then would be worse than 18 of 19 fortnights in the record:
+unusual, and to be reported as such. At or above 0.70 is inside what the record shows." The number
+judged is the coverage of v2's full tier.
+
+The number: **0.727**, 253 of 348 scored hours inside the band, 57 below it and 38 above. At or above
+0.70: inside what the test showed. Still short of the 80% target.
+
+- 61 of the 95 misses fell on six days whose average was 14 to 24 µg/m³ away from the forecast
+  (13, 14, 15, 18, 24 and 26 Nov). On the two days the air cleared (15 and 26 Nov) the forecast
+  stayed high, and 27 actuals fell under the band.
+- Accuracy over the same hours: MAE 15.77 against 16.91 for persistence, 6.7% lower. In the test, on
+  the same tier with all hours pooled, it was 8.60 against 9.31, 7.6% lower. Both errors are almost
+  twice the test's, and most of the gain over persistence held. Persistence's error is a day-to-day
+  change, so these weeks change more from one day to the next than the test's average week. 12 Nov to
+  10 Dec has never been a test window (20 Nov).
+- Availability over the last 7 days: 163 of 168 hours. The 5 without a forecast were this morning,
+  for the reason above.
+
+**Decided.**
+
+- Gate 2 is met. This commit is tagged v1.0: the pipeline, model v2 with its band, the API and the
+  live page, as they run today. Its code is the code of `5354fad`, which passed CI on 28 Nov; this
+  commit changes only the README, `docs/` and `results/`.
+- The band does not change. 0.727 after 16 days is inside what the test showed, and a change to the
+  band needs a rule written before the data that will judge it, as on 19 Nov.
+- From 30 Nov to my last exam (15 Dec) nothing in the project changes. The service runs by itself,
+  and the record keeps growing on the live page and at `/stats`.
+
+**Still open.**
+
+- The band is too wide in steady bad air and fails when bad air arrives (25 Nov).
+- Winter: the live record of December and January will show whether the ridge still runs low in
+  winter with last winter in its training data (24 and 25 Nov).
+- A job killed from outside still leaves its run at `running` (23 Nov).
+- The page has no automated test in the repo. Other stations need their own model and the same test.
+
+182 automated tests as of today (147 without a database, 35 against Postgres).

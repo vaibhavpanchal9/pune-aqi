@@ -200,12 +200,19 @@ model had seen, ran 4 low as well, so this is not settled.
 The numbers above are a replay of the past. The live record is the forecasts the running service
 actually issued, each stored before its hour arrived.
 
-On 22 November 2026, for the model that has been live since 13 November:
+On 29 November 2026, the day set for the live checkpoint, for the model that has been live since
+13 November ([the printout of that moment](results/live_2026-11-29.txt)):
 
-- **198 scored hours of the full model:** MAE 16.05 against 16.89 for persistence.
-- **The band:** 72% of actuals inside, against a target of 80%. After the first week it was 66%: three
-  days when the level swung by about 20 µg/m³ held most of the misses.
-- **Availability:** a forecast for every hour of the last 7 days (168 of 168).
+- **348 scored hours of the full model:** MAE 15.77 against 16.91 for persistence, 6.7% lower. Both
+  are almost twice the test's (8.60 and 9.31 on the same tier): mid to late November was never in a
+  test window, and these weeks change more from one day to the next.
+- **The band:** 73% of actuals inside (253 of 348), against a target of 80%. It was 66% after the
+  first week and 72% on 22 November. On 20 November a line was drawn for this day: under 70% after
+  two weeks would be unusual, because only 1 of the test's 19 two-week stretches fell that low. 73% is
+  inside what the test showed, and still short of the target. 61 of the 95 misses fell on six days
+  whose average was 14 to 24 µg/m³ away from the forecast.
+- **Availability:** a forecast for 163 of the last 168 hours. The 5 without one were on the morning of
+  29 November: the station's readings paused the day before, and a forecast needs recent readings.
 
 The current numbers are always on the [live page](https://vaibhavpanchal9.github.io/pune-aqi/) and at
 [/stats](https://pune-aqi-api.onrender.com/stats). The reasoning behind each step is in
