@@ -10,3 +10,8 @@ logs/
 data/
 .coverage
 htmlcov/
+
+# Claude Code: personal files that stay on this computer; tools for page/check.js
+CLAUDE.local.md
+.claude/settings.local.json
+node_modules/

@@ -1,0 +1,375 @@
+{
+  "health": {
+    "status": "ok",
+    "checked_at": "2026-11-28T07:26:32.308908Z",
+    "pipeline": {
+      "last_ok_run": "2026-11-28T07:01:28.488104Z",
+      "hours_since_ok_run": 0.4,
+      "runs_last_24h": 27,
+      "stale_after_hours": 12
+    },
+    "data": {
+      "sensor_id": 12238693,
+      "newest_reading": "2026-11-28T01:30:00Z",
+      "hours_since_newest": 5.9,
+      "upstream_lag_after_hours": 6
+    },
+    "forecasts": {
+      "model_version": "v2",
+      "hours_ahead_on_file": 19,
+      "newest_target": "2026-11-29T01:30:00Z",
+      "last_issued": "2026-11-28T05:01:41.610862Z"
+    }
+  },
+  "stats": {
+    "sensor_id": 12238693,
+    "model_version": "v2",
+    "live": {
+      "scored_hours": 355,
+      "mae": 15.41,
+      "bias": -0.47,
+      "coverage_80": 0.735,
+      "mean_width": 45.8,
+      "persistence_mae": 16.38,
+      "first_scored": "2026-11-13T03:30:00Z",
+      "last_scored": "2026-11-28T01:30:00Z",
+      "note": "forecasts whose target hour now has a reading, scored as issued; never revised"
+    },
+    "live_by_tier": [
+      {
+        "tier": "day",
+        "scored_hours": 18,
+        "mae": 8.65,
+        "bias": -1.52,
+        "coverage_80": 0.944,
+        "mean_width": 41.0,
+        "persistence_mae": 8.39,
+        "first_scored": "2026-11-15T18:30:00Z",
+        "last_scored": "2026-11-17T02:30:00Z"
+      },
+      {
+        "tier": "full",
+        "scored_hours": 337,
+        "mae": 15.77,
+        "bias": -0.42,
+        "coverage_80": 0.724,
+        "mean_width": 46.0,
+        "persistence_mae": 16.81,
+        "first_scored": "2026-11-13T03:30:00Z",
+        "last_scored": "2026-11-28T01:30:00Z"
+      }
+    ],
+    "live_by_version": [
+      {
+        "model_version": "v1",
+        "scored_hours": 61,
+        "mae": 19.16,
+        "bias": -10.17,
+        "coverage_80": 0.689,
+        "mean_width": 42.1,
+        "persistence_mae": 22.5,
+        "first_scored": "2026-11-09T05:30:00Z",
+        "last_scored": "2026-11-13T23:30:00Z"
+      },
+      {
+        "model_version": "v2",
+        "scored_hours": 355,
+        "mae": 15.41,
+        "bias": -0.47,
+        "coverage_80": 0.735,
+        "mean_width": 45.8,
+        "persistence_mae": 16.38,
+        "first_scored": "2026-11-13T03:30:00Z",
+        "last_scored": "2026-11-28T01:30:00Z"
+      }
+    ],
+    "lead_time": {
+      "forecasts_issued": 383,
+      "mean_issue_delay_hours": 3.5,
+      "mean_lead_hours": 20.5,
+      "min_lead_hours": 0.7
+    },
+    "availability_7d": {
+      "hours_with_forecast": 168,
+      "hours": 168,
+      "share": 1.0
+    },
+    "tiers": [
+      {
+        "name": "full",
+        "features": 21,
+        "needs_hours": 168,
+        "walk_forward": {
+          "features": 21,
+          "needs_hours": 168,
+          "usable_rows": 10225,
+          "mae_folds": 8.911,
+          "n_common": 5532,
+          "mae_common": 8.601,
+          "n_served": 5532,
+          "mae_served": 8.601,
+          "persistence_served": 9.312,
+          "coverage": 0.814,
+          "worst_fold_coverage": 0.721,
+          "coverage_served": 0.812,
+          "width": 31.38,
+          "source": "results/tier_comparison.csv"
+        }
+      },
+      {
+        "name": "day",
+        "features": 18,
+        "needs_hours": 24,
+        "walk_forward": {
+          "features": 18,
+          "needs_hours": 24,
+          "usable_rows": 12130,
+          "mae_folds": 8.822,
+          "n_common": 5532,
+          "mae_common": 8.704,
+          "n_served": 908,
+          "mae_served": 7.885,
+          "persistence_served": 9.084,
+          "coverage": 0.815,
+          "worst_fold_coverage": 0.707,
+          "coverage_served": 0.869,
+          "width": 31.18,
+          "source": "results/tier_comparison.csv"
+        }
+      },
+      {
+        "name": "short",
+        "features": 15,
+        "needs_hours": 3,
+        "walk_forward": {
+          "features": 15,
+          "needs_hours": 3,
+          "usable_rows": 12920,
+          "mae_folds": 8.966,
+          "n_common": 5532,
+          "mae_common": 8.772,
+          "n_served": 382,
+          "mae_served": 10.15,
+          "persistence_served": 10.669,
+          "coverage": 0.814,
+          "worst_fold_coverage": 0.711,
+          "coverage_served": 0.825,
+          "width": 31.908,
+          "source": "results/tier_comparison.csv"
+        }
+      }
+    ],
+    "walk_forward": {
+      "n_served": 6822,
+      "mae_served": 8.592,
+      "persistence_served": 9.358,
+      "source": "results/tier_comparison.csv"
+    },
+    "trained_on": {
+      "rows": 10225,
+      "from": "2025-02-25T19:30:00+00:00",
+      "through": "2026-11-11T23:30:00+00:00"
+    }
+  },
+  "forecast": {
+    "sensor_id": 12238693,
+    "station": "Panchawati_Pashan, Pune - IITM",
+    "model_version": "v2",
+    "horizon_hours": 24,
+    "band": "80% interval (residual_ratio)",
+    "data_as_of": "2026-11-28T01:30:00Z",
+    "generated_at": "2026-11-28T07:26:33.462311Z",
+    "forecasts": [
+      {
+        "target_time": "2026-11-28T07:30:00Z",
+        "target_time_ist": "Sat 28 Nov 13:00 IST",
+        "lead_hours": 0.1,
+        "point": 55.93148120858117,
+        "lower": 41.79449348447045,
+        "upper": 79.1757431578531,
+        "issued_at": "2026-11-27T10:59:19.028184Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T08:30:00Z",
+        "target_time_ist": "Sat 28 Nov 14:00 IST",
+        "lead_hours": 1.1,
+        "point": 49.74824788330999,
+        "lower": 37.174106193773085,
+        "upper": 70.42285331713781,
+        "issued_at": "2026-11-27T11:01:45.587102Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T09:30:00Z",
+        "target_time_ist": "Sat 28 Nov 15:00 IST",
+        "lead_hours": 2.1,
+        "point": 49.679935137102845,
+        "lower": 37.12305986772258,
+        "upper": 70.32615084598503,
+        "issued_at": "2026-11-27T12:01:48.620801Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T10:30:00Z",
+        "target_time_ist": "Sat 28 Nov 16:00 IST",
+        "lead_hours": 3.1,
+        "point": 46.51759401991195,
+        "lower": 34.760017760448115,
+        "upper": 65.84958947729002,
+        "issued_at": "2026-11-27T13:01:46.053501Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T11:30:00Z",
+        "target_time_ist": "Sat 28 Nov 17:00 IST",
+        "lead_hours": 4.1,
+        "point": 45.5292413425663,
+        "lower": 34.02147662688443,
+        "upper": 64.45049265310492,
+        "issued_at": "2026-11-27T16:01:46.904432Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T12:30:00Z",
+        "target_time_ist": "Sat 28 Nov 18:00 IST",
+        "lead_hours": 5.1,
+        "point": 42.796792037009794,
+        "lower": 31.979668825087714,
+        "upper": 60.582479510349025,
+        "issued_at": "2026-11-27T16:01:46.904432Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T13:30:00Z",
+        "target_time_ist": "Sat 28 Nov 19:00 IST",
+        "lead_hours": 6.1,
+        "point": 38.30497378617656,
+        "lower": 28.62318219964372,
+        "upper": 54.223930792258486,
+        "issued_at": "2026-11-27T16:01:46.904432Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T14:30:00Z",
+        "target_time_ist": "Sat 28 Nov 20:00 IST",
+        "lead_hours": 7.1,
+        "point": 49.82960721320046,
+        "lower": 37.23490150813866,
+        "upper": 70.53802433116621,
+        "issued_at": "2026-11-27T18:01:44.392772Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T15:30:00Z",
+        "target_time_ist": "Sat 28 Nov 21:00 IST",
+        "lead_hours": 8.1,
+        "point": 50.50209743723501,
+        "lower": 37.73741615068795,
+        "upper": 71.48999113239867,
+        "issued_at": "2026-11-27T19:01:52.389283Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T16:30:00Z",
+        "target_time_ist": "Sat 28 Nov 22:00 IST",
+        "lead_hours": 9.1,
+        "point": 50.407986083661854,
+        "lower": 37.667091956357034,
+        "upper": 71.35676855009375,
+        "issued_at": "2026-11-27T21:01:52.743511Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T17:30:00Z",
+        "target_time_ist": "Sat 28 Nov 23:00 IST",
+        "lead_hours": 10.1,
+        "point": 54.84874103904644,
+        "lower": 40.9854218135051,
+        "upper": 77.64303285379236,
+        "issued_at": "2026-11-27T21:01:52.743511Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T18:30:00Z",
+        "target_time_ist": "Sun 29 Nov 00:00 IST",
+        "lead_hours": 11.1,
+        "point": 57.986290588738115,
+        "lower": 43.32993855753285,
+        "upper": 82.08449966145689,
+        "issued_at": "2026-11-27T23:01:49.393793Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T19:30:00Z",
+        "target_time_ist": "Sun 29 Nov 01:00 IST",
+        "lead_hours": 12.1,
+        "point": 58.378624663667146,
+        "lower": 43.62310804963351,
+        "upper": 82.63988173390393,
+        "issued_at": "2026-11-28T00:01:54.610752Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T20:30:00Z",
+        "target_time_ist": "Sun 29 Nov 02:00 IST",
+        "lead_hours": 13.1,
+        "point": 58.640318714084614,
+        "lower": 43.818657497793296,
+        "upper": 83.01033180020065,
+        "issued_at": "2026-11-28T00:01:54.610752Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T21:30:00Z",
+        "target_time_ist": "Sun 29 Nov 03:00 IST",
+        "lead_hours": 14.1,
+        "point": 57.33327007381136,
+        "lower": 42.84197254864867,
+        "upper": 81.1600938805008,
+        "issued_at": "2026-11-28T01:01:40.743068Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T22:30:00Z",
+        "target_time_ist": "Sun 29 Nov 04:00 IST",
+        "lead_hours": 15.1,
+        "point": 59.13182211045509,
+        "lower": 44.18593072305609,
+        "upper": 83.70609643634747,
+        "issued_at": "2026-11-28T02:01:44.455349Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-28T23:30:00Z",
+        "target_time_ist": "Sun 29 Nov 05:00 IST",
+        "lead_hours": 16.1,
+        "point": 55.27537808228419,
+        "lower": 41.30422401109644,
+        "upper": 78.24697367972985,
+        "issued_at": "2026-11-28T03:01:44.613920Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-29T00:30:00Z",
+        "target_time_ist": "Sun 29 Nov 06:00 IST",
+        "lead_hours": 17.1,
+        "point": 53.8147321895196,
+        "lower": 40.212764354939466,
+        "upper": 76.17930585561439,
+        "issued_at": "2026-11-28T05:01:41.610862Z",
+        "tier": "full"
+      },
+      {
+        "target_time": "2026-11-29T01:30:00Z",
+        "target_time_ist": "Sun 29 Nov 07:00 IST",
+        "lead_hours": 18.1,
+        "point": 53.09242808637164,
+        "lower": 39.673026563618606,
+        "upper": 75.15682329450652,
+        "issued_at": "2026-11-28T05:01:41.610862Z",
+        "tier": "full"
+      }
+    ]
+  }
+}

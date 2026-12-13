@@ -18,7 +18,7 @@ spell can take up to a minute)
 | **Model** | Ridge regression on the station's own past: lags, rolling means, time of day and season. 24 hours ahead, with an 80% band. |
 | **Accuracy** | 7.3% better than "same as now" over 48 test weeks (MAE 8.91 against 9.61 µg/m³). The 80% band held 81% of the actuals. |
 | **Live record** | Each forecast is written once and scored when the actual arrives. The running record is public at `/stats` and on the live page. |
-| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every code push, about 180 automated tests, 35 of them against a real Postgres. |
+| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every code push, about 190 automated tests, 35 of them against a real Postgres. |
 
 Where the model loses is in this README too: [Where it loses](#where-it-loses).
 
@@ -275,7 +275,7 @@ The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The d
 | Build and judge models | `dataset.py`, `splits.py`, `baselines.py`, `evaluate.py`, `train.py`, `error_analysis.py`, `intervals.py`, `tiers.py`, `band_calibration.py`, `band_weekly.py`, `error_direction.py` |
 | Ship the model | `fit_model.py`, `modelfile.py`, `models/`, `forecast.py` |
 | Serve | `service.py`, `app.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `make_readonly_role.py`, `seed_local.py`, `bench.py` |
-| Show | `docs/index.html` (the live page) |
+| Show | `page/` (the live page's template, fonts and saved answers), `build_page.py`, `docs/index.html` (the built page) |
 | Check | `tests/`, `.github/workflows/ci.yml` |
 | Run on a schedule | `.github/workflows/ingest.yml` |
 | Record | `docs/`, `results/`, `figures/`, `readme_figures.py` |

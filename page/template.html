@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pashan, Pune: the air a day ahead</title>
+<meta name="description" content="A live PM2.5 forecast for the Pashan station in Pune, a day ahead, with a range around every number and a public record of how it has done.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://vaibhavpanchal9.github.io/pune-aqi/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vaibhavpanchal9.github.io/pune-aqi/">
+<meta property="og:title" content="Pashan, Pune: the air a day ahead">
+<meta property="og:description" content="A live PM2.5 forecast for the Pashan station in Pune, a day ahead, with a range around every number and a public record of how it has done.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23CDE3F5'/%3E%3Cpath d='M3 22c5-9 9-9 13-4s8 3 13-6v17H3z' fill='%232B72A6' fill-opacity='.35'/%3E%3Cpath d='M3 22c5-9 9-9 13-4s8 3 13-6' fill='none' stroke='%232B72A6' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<!--
+  Pashan, Pune: the air a day ahead. The live page of the pune-aqi project.
+
+  One file, no libraries. The page asks the public service three questions
+  (/forecast, /stats, /status) and draws the answers. Every number on it
+  comes from those answers; nothing is typed in by hand.
+
+  /status is the service's /health under a second name. Content blockers stop
+  a page from asking any address that starts with onrender.com/health, and on
+  its first day this page did not work in Brave because of that. The forecast
+  is the one answer the page cannot do without: if one of the other two does
+  not arrive, the rest is still drawn and the page says what is missing.
+
+  The parts, in order:
+    1. colours and type      (the <style> block below)
+    2. the page itself       (the <body>)
+    3. a saved copy          (three real answers, used only when someone asks for them)
+    4. the script            (ask, then draw)
+-->
+
+<style>
+/* ---------- 1. colours ----------
+   --model and --naive are the two chart colours. They were checked for
+   colour-blind readers and for contrast, in light and in dark.            */
+:root{
+  --page:#F4F6F8; --surface:#FFFFFF;
+  --ink:#14212C; --ink-2:#465563; --ink-3:#5F6C78;
+  --rule:#D6DDE4; --rule-soft:#E8EDF1;
+  --model:#2B72A6; --naive:#B7791F;
+  --sky-high:#A9CFEF; --sky-low:#DCECF8; --sky-haze:#DDD3BF;
+  --ok:#2F7D5B; --warn:#8F6310; --bad:#B4412F;
+  --night:rgba(20,33,44,.05);
+  --display:'Khand','DIN Alternate','Arial Narrow',sans-serif;
+  --text:'Hind',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --page:#0D141B; --surface:#151E27;
+    --ink:#E8EEF3; --ink-2:#AAB6C1; --ink-3:#8693A0;
+    --rule:#2B3743; --rule-soft:#1F2A35;
+    --model:#5FA3D4; --naive:#C99336;
+    --sky-high:#113457; --sky-low:#22405B; --sky-haze:#51483A;
+    --ok:#6CC49A; --warn:#D6A441; --bad:#E58B7B;
+    --night:rgba(0,0,0,.24);
+  }
+}
+
+/* ---------- 2. the basics ---------- */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--text);font-size:17px;line-height:1.55}
+.page{max-width:940px;margin:0 auto;padding:34px 28px 56px}
+h1,h2,h3,p,ol,ul,table{margin:0}
+h1{font-family:var(--display);font-weight:600;font-size:2.7rem;line-height:1;letter-spacing:.005em}
+h2{font-family:var(--display);font-weight:600;font-size:1.75rem;line-height:1.1;margin-bottom:8px}
+h3{font-family:var(--text);font-weight:600;font-size:1rem;margin:26px 0 2px}
+a{color:inherit;text-decoration-color:var(--model);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{color:var(--model)}
+button{font:inherit;font-weight:600;font-size:.95rem;color:var(--ink);background:var(--surface);border:1px solid var(--ink-3);border-radius:8px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--model);outline-offset:3px;border-radius:4px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none !important}
+
+/* ---------- 3. the top of the page ---------- */
+.saved{background:#7A4F0C;color:#fff;padding:10px 28px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;font-size:.98rem}
+.saved button{border-color:transparent;padding:5px 12px;font-size:.9rem;color:#14212C;background:#fff}
+@media (prefers-color-scheme:dark){.saved{background:#C99336;color:#14212C}}
+.top{margin-bottom:22px}
+.lede{color:var(--ink-2);max-width:42em;margin-top:10px}
+.pulse{display:flex;gap:9px;align-items:baseline;color:var(--ink-2);font-size:.95rem;margin-top:10px}
+.pulse i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ink-3);transform:translateY(-1px)}
+.pulse.ok i{background:var(--ok)}
+.pulse.warn i{background:var(--warn);border-radius:2px}
+.pulse.bad i{background:var(--bad);border-radius:0;transform:rotate(45deg)}
+
+/* ---------- 4. the forecast: a sentence on a sky, and the chart under it ----------
+   The sky follows the forecast: blue for clean air, a dull haze for dirty air,
+   thickest near the ground. The script sets --haze between 0 (clear) and 1.       */
+@property --haze{syntax:'<number>';inherits:true;initial-value:.3}
+.forecast{border-radius:14px;overflow:hidden;border:1px solid var(--rule)}
+.sky{padding:30px 30px 28px;min-height:262px;background:var(--sky-low);
+     background:linear-gradient(180deg,
+       color-mix(in oklab,var(--sky-high),var(--sky-haze) calc(var(--haze)*78%)),
+       color-mix(in oklab,var(--sky-low),var(--sky-haze) calc(var(--haze)*100%)));
+     transition:--haze .45s ease}
+.when{font-family:var(--display);font-weight:600;font-size:1.7rem;line-height:1.15}
+.about{font-family:var(--display);font-weight:600;font-size:clamp(3rem,17vw,6.6rem);line-height:.95;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.about .unit{font-size:1.6rem;margin-left:.2em}
+.range{font-size:1.2rem;line-height:1.4;max-width:34em}
+.written{color:var(--ink-2);font-size:.95rem;margin-top:8px;max-width:44em}
+.sky .wait{font-family:var(--display);font-weight:600;font-size:1.7rem;line-height:1.15}
+.sky .wait+.wait{font-family:var(--text);font-weight:400;font-size:1.05rem;line-height:1.5;color:var(--ink-2);margin-top:8px;max-width:30em}
+.sky .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.plot{background:var(--surface);padding:24px 30px 18px;border-top:1px solid var(--rule)}
+.plot .hint{color:var(--ink-2);font-size:.95rem;margin-bottom:6px}
+#chart{touch-action:pan-y;cursor:crosshair;border-radius:6px}
+#chart svg{display:block;width:100%;height:auto;overflow:visible}
+#chart text{font-family:var(--text);font-size:12.5px;fill:var(--ink-2)}
+#chart .num{font-variant-numeric:tabular-nums}
+#chart .zone{fill:var(--ink-3)}
+#chart .grid{stroke:var(--rule);stroke-width:1}
+#chart .night{fill:var(--night)}
+#chart .band{fill:var(--model);fill-opacity:.16}
+#chart .line{fill:none;stroke:var(--model);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#chart .other{fill:var(--surface);stroke:var(--model);stroke-width:2}
+#chart .cross{stroke:var(--ink-3);stroke-width:1}
+#chart .span{stroke:var(--model);stroke-width:5;stroke-linecap:round;stroke-opacity:.55}
+#chart .dot{fill:var(--model);stroke:var(--surface);stroke-width:2}
+#chart .pick{fill:var(--ink);font-weight:600;font-size:13px}
+#chart .big{font-family:var(--display);font-weight:600;font-size:21px;fill:var(--ink)}
+#chart #mark text{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--ink-2);font-size:.95rem;width:max-content;max-width:100%}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;font-size:.95rem;min-width:100%}
+th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--rule-soft);white-space:nowrap}
+thead th{font-weight:600;color:var(--ink-2);border-bottom-color:var(--rule)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- 5. the sections under the forecast ---------- */
+main>section+section{margin-top:54px}
+.record p,.limits p,.how p,.how ol{max-width:40em}
+.record .intro,.limits p+p{margin-top:8px}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--ink-2);font-size:.95rem;margin-bottom:10px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{width:14px;height:10px;border-radius:2px;background:var(--model)}
+.key i.naive{background:var(--naive)}
+.pair{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:4px 18px;align-items:center;padding:9px 0;border-top:1px solid var(--rule-soft);max-width:760px}
+.pair .label{grid-row:span 2;line-height:1.3}
+.pair .label small{display:block;color:var(--ink-3);font-size:.88rem}
+.bar-row{display:flex;align-items:center;gap:10px;min-width:0}
+.bar{flex:none;height:14px;border-radius:0 4px 4px 0;background:var(--model);min-width:2px}
+.bar.naive{background:var(--naive)}
+.val{font-family:var(--display);font-weight:600;font-size:1.25rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{position:relative;flex:1;height:14px;border-radius:4px;background:var(--rule-soft);max-width:420px}
+.meter .fill{position:absolute;inset:0 auto 0 0;border-radius:4px 0 0 4px;background:var(--model)}
+.meter .aim{position:absolute;top:-5px;bottom:-5px;left:80%;width:2px;background:var(--ink)}
+.pair.single .label{grid-row:auto}
+.note{color:var(--ink-2);margin-top:16px}
+.how ol{padding-left:1.3em;margin-top:6px}
+.how li{margin:4px 0}
+.how .facts{margin-top:14px}
+.links{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px}
+.asked{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px;color:var(--ink-2);font-size:.95rem}
+body.loading main>section:not(.forecast),body.failed main>section:not(.forecast){display:none}
+body.loading .plot,body.failed .plot,body.nothing .plot{display:none}
+body.refreshing main{opacity:.55;transition:opacity .2s}
+footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:.9rem}
+footer p{max-width:52em}
+footer p+p{margin-top:6px}
+
+/* ---------- 6. small screens ---------- */
+@media (max-width:640px){
+  body{font-size:16px}
+  .page{padding:22px 16px 44px}
+  h1{font-size:2.2rem}
+  .sky{padding:22px 18px 22px;min-height:236px}
+  .when{font-size:1.4rem}
+  .about .unit{font-size:1.25rem}
+  .range{font-size:1.08rem}
+  .plot{padding:18px 18px 14px}
+  .pair{grid-template-columns:1fr}
+  .pair .label{grid-row:auto}
+  .saved{padding:10px 16px}
+}
+@media (prefers-reduced-motion:reduce){.sky,body.refreshing main{transition:none}}
+</style>
+
+<!-- The two typefaces, Khand and Hind, are packed into this file as text, so the page
+     needs nothing else from the internet. The three long lines below are the font files
+     (the Latin part of Khand SemiBold, Hind Regular and Hind SemiBold). Their licence, the
+     SIL Open Font License 1.1, is printed in full right after them, so it travels with
+     every copy of this page. -->
+<style>
+/*FONTS*/
+</style>
+<script type="text/plain" id="font-licence">
+Khand: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+Hind:  Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</script>
+</head>
+
+<body class="loading">
+<noscript><p style="padding:16px 28px">This page needs JavaScript: it asks the forecasting service for its answers and draws them.</p></noscript>
+
+<div class="saved" id="saved" hidden>
+  <span id="saved-text"></span>
+  <button type="button" id="go-live">Try the live service</button>
+</div>
+
+<div class="page">
+
+<header class="top">
+  <h1>Pashan, Pune: the air a day ahead</h1>
+  <p class="lede">A forecast of PM2.5, the fine dust in the air, for every hour of the coming day at one
+  measuring station in Pune: Pashan. Each forecast is written down a day early and checked against the real
+  reading afterwards.</p>
+  <p class="pulse" id="pulse" hidden><i aria-hidden="true"></i><span id="pulse-text"></span></p>
+</header>
+
+<main>
+
+<!-- ============ the forecast ============ -->
+<section class="forecast" aria-label="The forecast">
+  <div class="sky" id="sky">
+    <!-- shown while the page waits, or when the service did not answer -->
+    <div id="waiting">
+      <p class="wait" id="wait-1">Asking the service.</p>
+      <p class="wait" id="wait-2"></p>
+      <div class="actions" id="wait-actions" hidden>
+        <button type="button" id="retry">Try again</button>
+        <button type="button" id="show-saved">Show a saved copy</button>
+      </div>
+    </div>
+    <!-- shown once there is a forecast -->
+    <div id="reading" hidden>
+      <p class="when" id="f-when"></p>
+      <p class="about">around <span id="f-point"></span><span class="unit">µg/m³</span></p>
+      <p class="range" id="f-range"></p>
+      <p class="written" id="f-written"></p>
+    </div>
+  </div>
+
+  <div class="plot">
+    <h2 id="plot-title">The hours ahead</h2>
+    <p class="hint">The line is the forecast. The shaded range should hold the real reading eight times in ten.
+    Move along the chart, or use the arrow keys, to read another hour. The sky above turns hazier as the
+    forecast rises.</p>
+    <div id="chart" role="slider" tabindex="0" aria-label="Hour of the forecast"></div>
+    <details>
+      <summary>Show these hours as a table</summary>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Hour</th><th class="n">Forecast</th><th class="n">Low</th><th class="n">High</th><th>Written down</th><th>Made by</th></tr></thead>
+          <tbody id="hours"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ the record ============ -->
+<section class="record" aria-labelledby="rec-h">
+  <h2 id="rec-h">How it has done so far</h2>
+  <p class="intro" id="rec-missing" hidden>The record did not arrive this time, so it is not shown. The forecast above is live.</p>
+  <div id="rec-body">
+  <p class="intro" id="rec-intro"></p>
+
+  <h3>Average miss, in µg/m³</h3>
+  <p class="key"><span><i aria-hidden="true"></i>this model</span>
+     <span><i class="naive" aria-hidden="true"></i>“same as now”: the reading from 24 hours earlier, repeated</span></p>
+  <div id="miss"></div>
+
+  <h3>Readings inside the range, out of 100</h3>
+  <p class="key"><span>The upright mark is the aim: 80.</span></p>
+  <div id="inside"></div>
+
+  <p class="note">The live miss is larger than the test's because these are weeks of dirty winter air.
+  The test covers 48 weeks, most of them with clean air.</p>
+  <p class="note" id="avail"></p>
+
+  <details>
+    <summary>The same record for each size of the model</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Model</th><th class="n">Hours checked</th><th class="n">Average miss</th><th class="n">“Same as now”</th><th class="n">Inside the range</th></tr></thead>
+        <tbody id="by-tier"></tbody>
+      </table>
+    </div>
+  </details>
+  </div>
+</section>
+
+<!-- ============ where it loses ============ -->
+<section class="limits" aria-labelledby="lim-h">
+  <h2 id="lim-h">Where it loses</h2>
+  <p>The model knows two things: this station's own past readings, and the clock. It has no weather.
+  So when dirty air arrives within a day, or leaves within a day, the forecast is a day late.</p>
+  <p>In the test it lost to “same as now” in the winter weeks, and in the hours that turned out worst.
+  <a href="https://github.com/vaibhavpanchal9/pune-aqi#readme">The README shows where, with the numbers.</a></p>
+  <p>It also covers one station only. The service collects readings from stations all around Pune, but it
+  forecasts just Pashan, the one with the fewest missing hours. Every other station needs its own model,
+  and has to pass the same test, before it is shown here.</p>
+</section>
+
+<!-- ============ how it runs ============ -->
+<section class="how" aria-labelledby="how-h">
+  <h2 id="how-h">How it runs</h2>
+  <ol>
+    <li>A timer starts a job on GitHub every hour. Nobody is at a keyboard.</li>
+    <li>The job collects the new readings from OpenAQ and saves them in a Postgres database.</li>
+    <li>It then writes the forecasts for the hours ahead. Each one is saved once and never rewritten.</li>
+    <li>A small service reads the database and answers three questions.</li>
+    <li>This page asks the service, and draws what it says.</li>
+  </ol>
+  <p class="facts" id="facts"></p>
+  <p class="links">
+    <a href="https://github.com/vaibhavpanchal9/pune-aqi">The code on GitHub</a>
+    <a id="l-docs" href="#">The service's own documentation</a>
+    <a id="l-forecast" href="#">/forecast</a>
+    <a id="l-stats" href="#">/stats</a>
+    <a id="l-health" href="#">/status</a>
+  </p>
+  <p class="asked"><span id="asked"></span><button type="button" id="again">Ask again</button></p>
+</section>
+
+</main>
+
+<footer>
+  <p>Readings: OpenAQ (CC BY 4.0), from stations run by CPCB, MPCB and IITM. All times are Indian time.</p>
+  <p>The names “Good” to “Severe” follow India's national scale for PM2.5. That scale is defined for
+  24-hour averages. Here it is applied to single hours, as a guide.</p>
+  <p>Built by Vaibhav Panchal. One file, no libraries.</p>
+</footer>
+
+</div>
+
+<!-- ============ 3. a saved copy ============
+     Three real answers of the service, kept for the moments when it cannot be reached
+     (no internet in the room, for example). The page shows them only when someone
+     presses "Show a saved copy", and says clearly that they are not live. -->
+<script type="application/json" id="saved-copy">
+/*SAVED*/
+</script>
+
+<!-- ============ 4. the script ============ -->
+<script>
+"use strict";
+
+const API = "https://pune-aqi-api.onrender.com";     // the public service
+const ASK = { health: "/status", stats: "/stats", forecast: "/forecast" };   // not /health: see the top of this file
+const PATIENCE = 75000;                               // give up after this many milliseconds
+const IST = "Asia/Kolkata";
+
+// India's scale for PM2.5: up to 30 is "Good", up to 60 "Satisfactory", and so on.
+const SCALE = [[30, "Good"], [60, "Satisfactory"], [90, "Moderate"], [120, "Poor"], [250, "Very poor"], [Infinity, "Severe"]];
+const MODEL_NAMES = { full: "the main model", day: "the “day” model", short: "the “short” model" };
+
+const $ = id => document.getElementById(id);
+let now = null;          // { health, stats, forecast, saved, tookMs, serverMs }
+let picked = 0;          // which hour of the forecast is shown in the sentence
+let pickedTime = null;   // the same hour as a time, so that "Ask again" can keep it
+
+// ---------------------------------------------------------------- words for times and numbers
+const formats = {};
+function part(date, options) {
+  const key = JSON.stringify(options);
+  if (!formats[key]) formats[key] = new Intl.DateTimeFormat("en-GB", { timeZone: IST, ...options });
+  return formats[key].format(date);
+}
+const weekday = d => part(d, { weekday: "long" });
+const shortDay = d => part(d, { weekday: "short" }) + " " + part(d, { day: "numeric" }) + " " + part(d, { month: "short" });
+const dayMonth = d => part(d, { day: "numeric" }) + " " + part(d, { month: "long" });
+const clock = d => part(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const hourOf = d => Number(part(d, { hour: "2-digit", hourCycle: "h23" }));
+const whole = v => String(Math.round(v));
+const one = v => Number(v).toFixed(1);
+const thousands = v => Number(v).toLocaleString("en-IN");
+const category = v => SCALE.find(([top]) => v <= top)[1];
+
+function spokenHour(d) {
+  const h = hourOf(d);
+  if (h === 0) return "midnight";
+  if (h === 12) return "noon";
+  if (h < 5) return h + " at night";
+  if (h < 12) return h + " in the morning";
+  if (h < 17) return (h - 12) + " in the afternoon";
+  if (h < 21) return (h - 12) + " in the evening";
+  return (h - 12) + " at night";
+}
+
+// ---------------------------------------------------------------- asking the service
+async function ask(path, signal) {
+  const start = performance.now();
+  const reply = await fetch(API + path, { signal, cache: "no-store" });
+  if (!reply.ok) throw new Error(path + " answered " + reply.status);
+  const body = await reply.json();
+  // The service says how long it worked, in a header called Server-Timing: "app;dur=1.2".
+  const timing = /dur=([\d.]+)/.exec(reply.headers.get("Server-Timing") || "");
+  return { body, tookMs: performance.now() - start, serverMs: timing ? Number(timing[1]) : null };
+}
+
+async function loadLive() {
+  const first = now === null || now.saved;
+  document.body.classList.toggle("refreshing", !first);
+  if (first) showWaiting("Asking the service.", "");
+  $("saved").hidden = true;
+
+  // The free server sleeps when nobody has asked for a while. Say so if the answer is slow.
+  const began = Date.now();
+  const ticker = setInterval(() => {
+    const s = Math.round((Date.now() - began) / 1000);
+    if (first && s >= 3) showWaiting("Waking the service.",
+      "It sleeps when nobody has asked for a while, and takes about 20 seconds to start. " + s + " s so far.");
+  }, 1000);
+  const stop = new AbortController();
+  const alarm = setTimeout(() => stop.abort(), PATIENCE);
+
+  try {
+    // Ask all three at once, and wait until each has answered or failed. One failure must not sink the page.
+    const [health, stats, forecast] = await Promise.allSettled(
+      [ASK.health, ASK.stats, ASK.forecast].map(path => ask(path, stop.signal)));
+    if (forecast.status !== "fulfilled") throw forecast.reason;          // without the forecast there is nothing to show
+    const arrived = [health, stats, forecast].filter(a => a.status === "fulfilled").map(a => a.value);
+    now = { health: health.status === "fulfilled" ? health.value.body : null,
+            stats: stats.status === "fulfilled" ? stats.value.body : null,
+            forecast: forecast.value.body, saved: null,
+            tookMs: Math.max(...arrived.map(a => a.tookMs)),
+            serverMs: arrived.every(a => a.serverMs !== null) ? arrived.reduce((sum, a) => sum + a.serverMs, 0) : null };
+    draw();
+  } catch (problem) {
+    if (first) showFailure(); else $("asked").textContent = "The service did not answer this time. The page still shows the last answers.";
+  } finally {
+    clearInterval(ticker);
+    clearTimeout(alarm);
+    document.body.classList.remove("refreshing");
+  }
+}
+
+function showSaved() {
+  const copy = JSON.parse($("saved-copy").textContent);
+  now = { health: copy.health, stats: copy.stats, forecast: copy.forecast, saved: copy.saved_at, tookMs: null, serverMs: null };
+  draw();
+}
+
+function showWaiting(line1, line2) {
+  document.body.className = "loading";
+  $("waiting").hidden = false; $("reading").hidden = true; $("wait-actions").hidden = true;
+  $("wait-1").textContent = line1; $("wait-2").textContent = line2;
+}
+
+function showFailure() {
+  document.body.className = "failed";
+  $("waiting").hidden = false; $("reading").hidden = true; $("wait-actions").hidden = false;
+  $("wait-1").textContent = "The service did not answer.";
+  $("wait-2").textContent = "It may be starting, or this device may be offline. You can try again, or look at a saved copy of its answers.";
+}
+
+// ---------------------------------------------------------------- drawing everything
+function draw() {
+  document.body.className = "";
+  $("waiting").hidden = true;
+  const hours = now.forecast.forecasts || [];
+  const same = hours.findIndex(f => f.target_time === pickedTime);
+  picked = same >= 0 ? same : Math.max(0, hours.length - 1);     // keep the picked hour; else start at the one furthest ahead
+
+  if (now.saved) {
+    const when = new Date(now.saved);
+    $("saved-text").textContent = "This is a saved copy from " + weekday(when) + " " + dayMonth(when) + ", " + clock(when) + ". It is not live.";
+  }
+  $("saved").hidden = !now.saved;
+
+  drawPulse();
+  drawTable(hours);
+  drawRecord();
+  drawFacts();
+  if (hours.length === 0) {
+    document.body.className = "nothing";
+    $("reading").hidden = true; $("waiting").hidden = false; $("wait-actions").hidden = true;
+    $("wait-1").textContent = "No forecast is on file for the hours ahead.";
+    $("wait-2").textContent = "That happens when the station has sent no readings for a while. The record below is still true.";
+    $("chart").replaceChildren();
+    return;
+  }
+  $("reading").hidden = false;
+  $("plot-title").textContent = "The next " + hours.length + " hours";
+  drawChart();
+  pick(picked);
+}
+
+// The line at the top right: is the pipeline alive?
+function drawPulse() {
+  const h = now.health, box = $("pulse");
+  if (!h || !h.pipeline.last_ok_run || !h.data.newest_reading) { box.hidden = true; return; }
+  const lastRun = new Date(h.pipeline.last_ok_run), newest = new Date(h.data.newest_reading);
+  let kind = "ok", words;
+  if (h.status === "ok") {
+    words = "Running. Last run at " + clock(lastRun) + ". Newest reading: " + clock(newest) + ".";
+  } else if (h.status === "upstream_lag") {
+    kind = "warn";
+    words = "Running, but the station's readings are late. Newest reading: " + weekday(newest) + " " + clock(newest) + ".";
+  } else {
+    kind = "bad";
+    words = "The collecting job has stopped. Its last run was on " + weekday(lastRun) + " at " + clock(lastRun) + ".";
+  }
+  box.className = "pulse " + kind;
+  $("pulse-text").textContent = words;
+  box.hidden = false;
+}
+
+// The sentence on the sky, for hour number i.
+function pick(i) {
+  const hours = now.forecast.forecasts;
+  picked = Math.min(Math.max(i, 0), hours.length - 1);
+  const f = hours[picked], target = new Date(f.target_time), issued = new Date(f.issued_at);
+  const ahead = Math.round((target - issued) / 3600000);
+  pickedTime = f.target_time;
+
+  $("f-when").textContent = weekday(target) + " " + dayMonth(target) + ", " + spokenHour(target);
+  $("f-point").textContent = whole(f.point);
+  $("f-range").textContent = "That is “" + category(Math.round(f.point)) + "” on India's scale. The range for this hour is " +
+    whole(f.lower) + " to " + whole(f.upper) + ", built to hold the real reading eight times in ten.";
+  let written = "Written down on " + weekday(issued) + " at " + clock(issued) + ", " + ahead +
+    (ahead === 1 ? " hour" : " hours") + " before. It is never changed afterwards.";
+  if (f.tier !== "full") written += " Made by " + (MODEL_NAMES[f.tier] || f.tier) + ", a smaller one, because some older readings were missing.";
+  $("f-written").textContent = written;
+
+  // the sky: 0 is clear, 1 is thick haze
+  $("sky").style.setProperty("--haze", Math.min(Math.max((f.point - 20) / 130, 0), 1).toFixed(3));
+
+  const chart = $("chart");
+  chart.setAttribute("aria-valuemin", 0);
+  chart.setAttribute("aria-valuemax", hours.length - 1);
+  chart.setAttribute("aria-valuenow", picked);
+  chart.setAttribute("aria-valuetext", weekday(target) + " " + clock(target) + ": around " + whole(f.point) +
+    ", between " + whole(f.lower) + " and " + whole(f.upper));
+  markPicked();
+}
+
+// ---------------------------------------------------------------- the chart
+let geometry = null;      // where things are, so the pointer can find the nearest hour
+
+function drawChart() {
+  const hours = now.forecast.forecasts;
+  const box = $("chart");
+  const W = Math.max(300, Math.round(box.clientWidth)), narrow = W < 560;
+  const H = narrow ? 270 : 330;
+  const m = { top: 34, right: narrow ? 84 : 98, bottom: 46, left: 34 };
+  const times = hours.map(f => new Date(f.target_time).getTime());
+  const t0 = times[0], t1 = Math.max(times[times.length - 1], t0 + 3600000);
+  const top = Math.max(120, Math.ceil(Math.max(...hours.map(f => f.upper)) / 30) * 30);
+  const x = t => m.left + (W - m.left - m.right) * (t - t0) / (t1 - t0);
+  const y = v => m.top + (H - m.top - m.bottom) * (1 - v / top);
+  const svg = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Forecast and range for the next ${hours.length} hours. The table under the chart has every value.">`];
+
+  // night, as a faint shade behind the plot (18:00 to 06:00)
+  const half = 1800000;
+  let run = null;
+  hours.forEach((f, i) => {
+    const h = hourOf(new Date(times[i])), dark = h >= 18 || h < 6;
+    if (dark && run === null) run = i;
+    if ((!dark || i === hours.length - 1) && run !== null) {
+      const end = dark ? i : i - 1;
+      const a = Math.max(x(times[run] - half), m.left), b = Math.min(x(times[end] + half), W - m.right);
+      svg.push(`<rect class="night" x="${a.toFixed(1)}" y="${m.top}" width="${(b - a).toFixed(1)}" height="${H - m.top - m.bottom}"/>`);
+      if (b - a > 60) svg.push(`<text x="${(a + 8).toFixed(1)}" y="${H - m.bottom - 8}" class="zone">night</text>`);
+      run = null;
+    }
+  });
+
+  // the scale: one line at the top of each category, its number on the left, its name on the right
+  const lines = [0, ...SCALE.map(([v]) => v).filter(v => v < top), top];
+  lines.forEach((v, k) => {
+    svg.push(`<line class="grid" x1="${m.left}" x2="${W - m.right}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>`);
+    svg.push(`<text class="num" x="${m.left - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`);
+    if (k > 0 && y(lines[k - 1]) - y(v) >= 17)
+      svg.push(`<text class="zone" x="${W - m.right + 10}" y="${((y(v) + y(lines[k - 1])) / 2 + 4).toFixed(1)}">${category(v)}</text>`);
+  });
+  svg.push(`<text x="${m.left - 26}" y="${m.top - 16}" class="zone">µg/m³</text>`);
+
+  // the hours along the bottom, and the day under them
+  const step = narrow ? 6 : 3;
+  let lastDay = "";
+  hours.forEach((f, i) => {
+    const d = new Date(times[i]);
+    if (hourOf(d) % step !== 0) return;
+    svg.push(`<text class="num" x="${x(times[i]).toFixed(1)}" y="${H - m.bottom + 18}" text-anchor="middle">${clock(d)}</text>`);
+    if (shortDay(d) !== lastDay) {
+      lastDay = shortDay(d);
+      svg.push(`<text x="${x(times[i]).toFixed(1)}" y="${H - m.bottom + 35}" text-anchor="middle" class="zone">${lastDay}</text>`);
+    }
+  });
+
+  // the range and the line. A missing hour breaks them: nothing is drawn across a gap.
+  const pieces = [];
+  hours.forEach((f, i) => {
+    if (i === 0 || times[i] - times[i - 1] > 5400000) pieces.push([]);
+    pieces[pieces.length - 1].push(i);
+  });
+  pieces.forEach(piece => {
+    const pt = (i, v) => x(times[i]).toFixed(1) + "," + y(v).toFixed(1);
+    if (piece.length === 1) {
+      const i = piece[0];
+      svg.push(`<line class="span" x1="${x(times[i]).toFixed(1)}" x2="${x(times[i]).toFixed(1)}" y1="${y(hours[i].upper).toFixed(1)}" y2="${y(hours[i].lower).toFixed(1)}"/>`);
+      return;
+    }
+    svg.push(`<polygon class="band" points="${piece.map(i => pt(i, hours[i].upper)).join(" ")} ${piece.slice().reverse().map(i => pt(i, hours[i].lower)).join(" ")}"/>`);
+    svg.push(`<polyline class="line" points="${piece.map(i => pt(i, hours[i].point)).join(" ")}"/>`);
+  });
+  // an hour made by one of the smaller models gets a hollow mark
+  hours.forEach((f, i) => {
+    if (f.tier !== "full") svg.push(`<circle class="other" cx="${x(times[i]).toFixed(1)}" cy="${y(f.point).toFixed(1)}" r="4"/>`);
+  });
+
+  svg.push(`<g id="mark"></g></svg>`);
+  box.innerHTML = svg.join("");
+  geometry = { x, y, times, W, m, H };
+}
+
+// The upright line, the dot and the numbers for the picked hour.
+function markPicked() {
+  const g = document.getElementById("mark");
+  if (!g || !geometry) return;
+  const { x, y, times, W, m, H } = geometry, f = now.forecast.forecasts[picked];
+  const px = x(times[picked]), d = new Date(times[picked]);
+  const left = px > W - m.right - 70;                 // near the right edge, write on the left side
+  const side = left ? -12 : 12, anchor = left ? "end" : "start";
+  const label = left && px > W - m.right - 40 ? "end" : px < m.left + 40 ? "start" : "middle";
+  g.innerHTML =
+    `<line class="cross" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${m.top - 6}" y2="${H - m.bottom}"/>` +
+    `<line class="span" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${y(f.upper).toFixed(1)}" y2="${y(f.lower).toFixed(1)}"/>` +
+    `<circle class="dot" cx="${px.toFixed(1)}" cy="${y(f.point).toFixed(1)}" r="5.5"/>` +
+    `<text class="pick" x="${px.toFixed(1)}" y="${m.top - 14}" text-anchor="${label}">${shortDay(d)}, ${clock(d)}</text>` +
+    `<text class="big num" x="${(px + side).toFixed(1)}" y="${(y(f.point) + 7).toFixed(1)}" text-anchor="${anchor}">${whole(f.point)}</text>` +
+    (y(f.point) - y(f.upper) > 24 ? `<text class="num" x="${(px + side).toFixed(1)}" y="${(y(f.upper) + 2).toFixed(1)}" text-anchor="${anchor}">${whole(f.upper)}</text>` : "") +
+    (y(f.lower) - y(f.point) > 20 ? `<text class="num" x="${(px + side).toFixed(1)}" y="${(y(f.lower) + 8).toFixed(1)}" text-anchor="${anchor}">${whole(f.lower)}</text>` : "");
+}
+
+// The pointer picks the nearest hour; so do the arrow keys.
+function nearestHour(event) {
+  const box = $("chart").getBoundingClientRect();
+  const px = (event.clientX - box.left) * geometry.W / box.width;
+  let best = 0;
+  geometry.times.forEach((t, i) => { if (Math.abs(geometry.x(t) - px) < Math.abs(geometry.x(geometry.times[best]) - px)) best = i; });
+  return best;
+}
+$("chart").addEventListener("pointermove", e => { if (geometry && (e.pointerType === "mouse" || e.buttons)) pick(nearestHour(e)); });
+$("chart").addEventListener("pointerdown", e => { if (geometry) pick(nearestHour(e)); });
+$("chart").addEventListener("keydown", e => {
+  if (!geometry) return;
+  const last = now.forecast.forecasts.length - 1;
+  const to = { ArrowLeft: picked - 1, ArrowDown: picked - 1, ArrowRight: picked + 1, ArrowUp: picked + 1, Home: 0, End: last }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  pick(to);
+});
+let resizing = null;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (now && now.forecast.forecasts.length) { drawChart(); markPicked(); } }, 120); });
+
+// ---------------------------------------------------------------- the table under the chart
+function cell(text, numeric) { const td = document.createElement("td"); td.textContent = text; if (numeric) td.className = "n"; return td; }
+
+function drawTable(hours) {
+  $("hours").replaceChildren(...hours.map(f => {
+    const tr = document.createElement("tr"), target = new Date(f.target_time), issued = new Date(f.issued_at);
+    tr.append(cell(shortDay(target) + ", " + clock(target)), cell(whole(f.point), true), cell(whole(f.lower), true), cell(whole(f.upper), true),
+              cell(shortDay(issued) + ", " + clock(issued)), cell(MODEL_NAMES[f.tier] || f.tier));
+    return tr;
+  }));
+}
+
+// ---------------------------------------------------------------- the record
+function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
+
+function barPair(label, small, model, naive, longest) {
+  const row = el("div", "pair"), name = el("p", "label", label);
+  name.append(el("small", "", small));
+  row.append(name);
+  [["this model", "", model], ["same as now", " naive", naive]].forEach(([who, cls, value]) => {
+    const line = el("div", "bar-row"), bar = el("span", "bar" + cls);
+    bar.style.width = (62 * value / longest).toFixed(1) + "%";
+    line.append(el("span", "vh", who + ": "), bar, el("span", "val", one(value)));
+    row.append(line);
+  });
+  return row;
+}
+
+function meter(label, small, share) {
+  const row = el("div", "pair single"), name = el("p", "label", label), line = el("div", "bar-row"), track = el("div", "meter"), fill = el("span", "fill");
+  name.append(el("small", "", small));
+  fill.style.width = (100 * share).toFixed(1) + "%";
+  track.append(fill, el("span", "aim"));
+  line.append(track, el("span", "val", whole(100 * share) + " in 100"));
+  row.append(name, line);
+  return row;
+}
+
+function drawRecord() {
+  const s = now.stats;
+  $("rec-missing").hidden = Boolean(s); $("rec-body").hidden = !s;
+  if (!s) return;
+  const live = (s.live_by_tier || []).find(t => t.tier === "full") || s.live;        // the main model, live
+  const main = (s.tiers || []).find(t => t.name === "full");
+  const test = main ? main.walk_forward : null;                                      // the same model in the test
+  const since = live.first_scored ? dayMonth(new Date(live.first_scored)) : "";
+
+  $("rec-intro").textContent = "Since " + since + ", " + thousands(live.scored_hours) +
+    " forecasts of the main model have been checked against the reading that arrived a day later. None was changed after it was written.";
+
+  const longest = Math.max(live.mae, live.persistence_mae, test ? test.persistence_served : 0, test ? test.mae_served : 0);
+  const miss = [barPair("Live, since " + since, thousands(live.scored_hours) + " hours", live.mae, live.persistence_mae, longest)];
+  const inside = [meter("Live, since " + since, thousands(live.scored_hours) + " hours", live.coverage_80)];
+  if (test) {
+    miss.push(barPair("In the test before it went live", thousands(test.n_served) + " hours", test.mae_served, test.persistence_served, longest));
+    inside.push(meter("In the test before it went live", thousands(test.n_served) + " hours", test.coverage_served));
+  }
+  $("miss").replaceChildren(...miss);
+  $("inside").replaceChildren(...inside);
+
+  const a = s.availability_7d;
+  $("avail").textContent = a ? "In the last seven days a forecast was on file for " + a.hours_with_forecast + " of " + a.hours + " hours." : "";
+
+  $("by-tier").replaceChildren(...(s.live_by_tier || []).map(t => {
+    const tr = document.createElement("tr");
+    tr.append(cell(MODEL_NAMES[t.tier] || t.tier), cell(thousands(t.scored_hours), true), cell(one(t.mae), true),
+              cell(one(t.persistence_mae), true), cell(whole(100 * t.coverage_80) + " in 100", true));
+    return tr;
+  }));
+}
+
+// ---------------------------------------------------------------- the facts under "How it runs"
+function drawFacts() {
+  const h = now.health, s = now.stats, f = now.forecast, parts = [];
+  if (f.station) parts.push("The station's official name is " + f.station + ".");
+  if (h) parts.push("The job ran " + h.pipeline.runs_last_24h + " times in the last 24 hours.");
+  if (h && h.data.hours_since_newest !== undefined)
+    parts.push("The newest reading is " + one(h.data.hours_since_newest) + " hours old: the station publishes late.");
+  const utcDay = t => ["numeric", "long", "numeric"].map((style, k) =>                                      // as in the README
+    part(new Date(t), { [["day", "month", "year"][k]]: style, timeZone: "UTC" })).join(" ");
+  if (s && s.trained_on) parts.push("The model learned from " + thousands(s.trained_on.rows) + " hours of readings, " +
+    utcDay(s.trained_on.from) + " to " + utcDay(s.trained_on.through) + ".");
+  $("facts").textContent = parts.join(" ");
+
+  $("l-docs").href = API + "/docs"; $("l-forecast").href = API + "/forecast"; $("l-stats").href = API + ASK.stats; $("l-health").href = API + ASK.health;
+
+  const asked = new Date(f.generated_at);
+  let line = (now.saved ? "These answers are from " : "Asked on ") + weekday(asked) + " " + dayMonth(asked) + " at " + clock(asked) + ".";
+  if (now.tookMs !== null) line += " The answers came back in " + Math.round(now.tookMs) + " ms" +
+    (now.serverMs !== null ? "; the service itself worked for " + one(now.serverMs) + " ms." : ".");
+  const missing = [!h && ASK.health, !s && ASK.stats].filter(Boolean);
+  if (missing.length) line += " No answer came from " + missing.join(" and ") +
+    ". A content blocker in the browser can stop a request like that.";
+  $("asked").textContent = line;
+  $("again").textContent = now.saved ? "Try the live service" : "Ask again";
+}
+
+// ---------------------------------------------------------------- buttons, and the start
+$("retry").addEventListener("click", loadLive);
+$("again").addEventListener("click", loadLive);
+$("go-live").addEventListener("click", loadLive);
+$("show-saved").addEventListener("click", showSaved);
+
+// Adding ?saved to the address opens the saved copy straight away.
+if (new URLSearchParams(location.search).has("saved")) showSaved(); else loadLive();
+</script>
+</body>
+</html>

@@ -994,3 +994,99 @@ The number: **0.727**, 253 of 348 scored hours inside the band, 57 below it and 
 - The page has no automated test in the repo. Other stations need their own model and the same test.
 
 182 automated tests as of today (147 without a database, 35 against Postgres).
+
+## 2026-12-13 — the page's sources come into the repo; the work moves into Claude Code
+
+**What changed.** Until today the live page was here only as the finished file, `docs/index.html`:
+116 kB, with the fonts packed inside. The template it is made from, the fonts and the script that
+packs them were kept outside the repository. They are now in `page/`, with `build_page.py` to build
+the page and `tests/test_page.py` to hold the two together. The page itself did not change: the build
+from `page/` gives the file that has been live since 28 November, byte for byte
+(sha256 `6cca7202c992816d2a0d53b15b8afd968789689234733f51cc8a6bd404777e03`).
+
+**Why now.** The next piece of work changes the page (more than one station to choose from), and a
+page that exists only as one built file cannot be changed safely. The work also moves into Claude
+Code, an AI coding tool that works inside the repository: it reads the files, proposes changes and
+runs the tests. Until now, changes were prepared outside the repository and moved in by hand. A tool
+that works from the repository can only know what is in it, so the sources and the rules had to be
+here.
+
+**The rules it works under.** `CLAUDE.md` holds them in words. The ones with no exceptions are also
+set in `.claude/settings.json`, where they hold whatever the tool decides: its file tools are refused
+`.env`, and refused edits to `models/v1.json`, `models/v2.json` and the frozen data file; a forced
+push is refused; and it has to ask before a commit, a push, a tag, or a script that writes to the
+database. Nothing is committed or pushed without my approval. These settings guard the usual ways,
+not every way: a script can still open a file. The words in `CLAUDE.md` and my own reading of each
+change cover the rest.
+
+**Before the move.** The two tables that cannot be made again, `forecasts` and `ingestion_runs`, were
+copied to CSV files outside the repository.
+
+**What the new tests pin down.** The built page is exactly what its sources give. The saved copy
+inside it is the three real answers kept in `page/saved_answers.json`. The page asks `/status`,
+`/stats` and `/forecast`, and never `/health` (28 Nov). How the page behaves in a browser is still
+looked at by hand, with `page/check.js`: that part of the open point of 29 November stays open.
+
+**What does not change.** The v1.0 tag, the model files, the frozen data file, the hourly job, the API.
+
+189 automated tests as of today (154 without a database, 35 against Postgres).
+
+## 2026-12-13 (2) — growing Pune-AQI: weather and more stations, with the rules written before the tests
+
+**The plan.** The work starts on 16 December and this project grows until 24 December. Two other
+projects follow it, and all three end before 17 January 2027. Here the service learns two things it
+did not have:
+
+- **Weather.** Every forecast gets the weather forecast for its hour as it was predicted 24 hours
+  earlier, from Open-Meteo's Previous Runs API (`*_previous_day1`: "the value predicted 24 hours
+  before valid time"; archived from January 2024; free for non-commercial use, no key, under 10,000
+  calls a day; CC BY 4.0). Wind speed and direction at 10 m, temperature, relative humidity,
+  precipitation, cloud cover and surface pressure. Never the weather that actually happened: a
+  forecast made a day ahead cannot know it, and a test that used it would promise more than the live
+  service can give.
+- **More stations.** The eight stations with less than 25% of their hours missing in the audit of
+  28 October: Mhada Colony, Thergaon, Park Street Wakad, Revenue Colony-Shivajinagar, Transport
+  Nagar-Nigdi, Katraj Dairy, Gavalinagar and Bhumkar Nagar. With Pashan, up to nine.
+
+**What does not change.** The v1.0 tag. `models/v2.json` and every model file are never overwritten.
+`data/features_12238693_frozen_2026-11-11.csv` (fingerprint `4511c99e…`) stays, so every number of
+v1.0 can still be produced again. v2's live record keeps running.
+
+**Rule W, weather, decided before the test.** Pashan, the same rows as the frozen file with the
+weather joined by target hour, the same six windows, the same 24-hour gap, the same ridge
+(standardised, alpha 1.0), the full tier. Weather goes in only if all three hold:
+
+1. the mean of the folds' MAE is at most 8.733, 2% below v2's 8.911;
+2. it is better than v2 in at least 4 of the 6 windows;
+3. it is not worse in the winter window (v2: 16.27).
+
+The band is fitted again by the same method. If its mean coverage leaves 0.77 to 0.85, that is
+reported as a problem of its own; it does not decide rule W.
+
+**Rule S, stations, decided before the test.** Each of the eight: rows up to 11 Nov 2026 23:30 UTC,
+the same quality rules, the same windows, the same recipe (with weather only if rule W adopts it). A
+station is served only if all three hold:
+
+1. its test has at least 2,000 scored hours;
+2. the mean of the folds' MAE is at least 3% below "same as now";
+3. its band holds at least 0.75 of the readings on average, and at least 0.60 in its worst window.
+
+Every station's numbers go into the README, served or not, with the reason.
+
+**Rule L, live, decided before launch.** At launch, Pashan's hourly job writes forecasts from v2 and
+from the new model, and the API serves the new one if rule W adopted weather. After at least 14 days,
+on the hours both forecast: the new model keeps Pashan only if its live MAE is at or below v2's;
+otherwise Pashan goes back to v2 and the README says so. For the new stations there is no earlier
+model; their live numbers are reported, whatever they are.
+
+**Cut, to end by 24 December.**
+
+- One shared model for all stations: each station gets its own, as the code already allows. A shared
+  model is left for later.
+- The four stations with more than 25% of their hours missing (Bhosari, Dhankawadi, Hadapsar, the
+  University).
+- Boundary-layer height: not in the archive of past forecasts.
+
+**Done when.** Live with every station that passes rule S, the page has a station chooser, the tests
+are green, and the README says what weather bought, even if nothing. Two weeks after launch: the live
+check of rule L, then the tag v2.0.

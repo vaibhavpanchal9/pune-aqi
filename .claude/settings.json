@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Bash(python -m pytest *)",
+      "Bash(python -m pyflakes *)",
+      "Bash(python build_page.py *)",
+      "Bash(python healthcheck.py)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git tag *)",
+      "Bash(python ingest.py *)",
+      "Bash(python backfill.py *)",
+      "Bash(python forecast.py *)",
+      "Bash(python apply_schema.py *)",
+      "Bash(python make_readonly_role.py *)",
+      "Bash(python runsql.py *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./models/v1.json)",
+      "Edit(./models/v2.json)",
+      "Edit(./data/features_12238693_frozen_2026-11-11.csv)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f)"
+    ]
+  }
+}
