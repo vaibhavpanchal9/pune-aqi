@@ -1,6 +1,7 @@
 """Is the weather the live job would read the same as the weather the archive gives for that hour later?
 
-    python weather_live_check.py          # save one snapshot of the hours ahead -> data/weather_live_check/
+    python weather_live_check.py            # save one snapshot of the hours ahead -> data/weather_live_check/
+    python weather_live_check.py --hourly   # one now, then one every hour at two minutes past, until Ctrl-C
 
 Rule W is tested on an archive of past weather forecasts (Open-Meteo, previous_day1). The live job cannot
 read that archive: it reads the latest forecast there is when it runs. A weather run takes hours to be
@@ -12,8 +13,11 @@ Each snapshot keeps the answers as they came, with the time of asking. A snapsho
 No PM2.5 is involved, no database and no key.
 """
 
+import argparse
 import json
-from datetime import datetime, timezone
+import sys
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -25,6 +29,8 @@ VARIABLES = ("temperature_2m", "relative_humidity_2m", "precipitation", "cloud_c
              "wind_speed_10m", "wind_direction_10m")
 LATEST = "https://api.open-meteo.com/v1/forecast"
 PREVIOUS = "https://previous-runs-api.open-meteo.com/v1/forecast"
+MINUTE = 2                      # past the hour: the hourly job starts at :00 and takes about a minute
+TRIES, WAIT = 3, 60             # a failed request is tried again after a minute, three times in all
 
 
 def ask(url, names):
@@ -36,7 +42,8 @@ def ask(url, names):
     return answer.json()
 
 
-def main():
+def save():
+    """Ask once and keep the answers in a new file. Returns its path."""
     asked_at = datetime.now(timezone.utc)
     snapshot = {
         "asked_at": asked_at.isoformat(), "model": MODEL,
@@ -46,8 +53,51 @@ def main():
     path = OUT / f"{asked_at:%Y-%m-%dT%H%M%S}Z.json"
     with path.open("x", encoding="utf-8") as f:            # "x": fails if the file is already there
         json.dump(snapshot, f)
-    print(f"saved {path.name}: {MODEL}, {len(snapshot['latest']['hourly']['time'])} hours")
+    return path
+
+
+def save_with_retries():
+    """save(), but a failed request costs at most this hour's snapshot and never ends the run."""
+    for attempt in range(1, TRIES + 1):
+        try:
+            path = save()
+        except requests.RequestException as problem:
+            print(f"try {attempt} of {TRIES} failed: {type(problem).__name__}", flush=True)
+            if attempt < TRIES:
+                time.sleep(WAIT)
+        else:
+            print(f"saved {path.name}  ({len(list(OUT.glob('*.json')))} snapshots so far)", flush=True)
+            return path
+    print("no snapshot for this hour", flush=True)
+    return None
+
+
+def next_start(now):
+    """The next time the clock shows MINUTE past an hour, after `now`."""
+    start = now.replace(minute=MINUTE, second=0, microsecond=0)
+    return start if start > now else start + timedelta(hours=1)
+
+
+def wait_until(moment):
+    """Look at the clock every 20 seconds. One long sleep would come out late after the laptop has slept."""
+    while datetime.now(timezone.utc) < moment:
+        time.sleep(20)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Save what the live job could read of the weather now.")
+    parser.add_argument("--hourly", action="store_true", help="go on, one snapshot every hour, until Ctrl-C")
+    args = parser.parse_args(argv)
+    if not args.hourly:
+        return 0 if save_with_retries() else 1
+    try:
+        while True:
+            save_with_retries()
+            wait_until(next_start(datetime.now(timezone.utc)))
+    except KeyboardInterrupt:
+        print("stopped")
+        return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
