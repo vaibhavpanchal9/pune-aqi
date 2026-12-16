@@ -1090,3 +1090,88 @@ model; their live numbers are reported, whatever they are.
 **Done when.** Live with every station that passes rule S, the page has a station chooser, the tests
 are green, and the README says what weather bought, even if nothing. Two weeks after launch: the live
 check of rule L, then the tag v2.0.
+
+## 2026-12-16 — rule W: the details left open, fixed before the test; two changes to its recipe
+
+Rule W (2026-12-13 (2)) said which weather and which thresholds. It did not say which weather model,
+which minute of the hour, or how the live job gets the same numbers. This entry does. No weather has
+been joined to PM2.5 yet and no test has been run. The facts below come from small requests to
+Open-Meteo and OpenAQ made by hand today.
+
+**What changes in rule W.** The recipe changes in two ways: one named weather model instead of
+Open-Meteo's default, and 16 weather columns instead of 8. The three conditions and their numbers do not
+change (mean MAE at most 8.733, better in at least 4 of 6 windows, not worse than 16.27 in winter), nor
+do the rows, the windows, the gap, the ridge and alpha 1.0.
+
+**What a timestamp means.** A reading stamped 02:30 UTC covers 02:30 to 03:30. How I know:
+
+- OpenAQ gives every hour a start and an end, and `transform.py` stores the start (`datetimeFrom`).
+  Today's 02:30 reading of Pashan came as 02:30 to 03:30.
+- The station's raw values are quarter-hours. That hour is 61.7, the mean of the quarters starting 02:30,
+  02:45, 03:00 and 03:15 (62.7, 62.2, 61.0, 61.0). Over the last 24 hours with all quarters on file, 23
+  are the mean of the four quarters after the stamp, and none is the mean of the four before it. The
+  24th, the newest, had been published from its first two quarters only.
+- This rests on OpenAQ's own labels for the quarters. I have no second source for those.
+
+**Which weather value belongs to a row.** The one in the middle of the hour: 03:00 for the reading
+stamped 02:30. For a row stamped t, the target's weather is valid at t + 24 h 30 min and the row's own at
+t + 30 min. Open-Meteo is asked in UTC. Asked in Indian time, it puts the 00:00 UTC value at 05:00
+instead of 05:30. Rain is the sum of the hour before its stamp, so it covers half of ours.
+
+**The 16 columns.** Eight for the target hour and the same eight for the row's own hour, so the model can
+see how the weather is forecast to change in between: temperature, relative humidity, precipitation,
+cloud cover, surface pressure, wind speed, and the wind split into an east-west and a north-south part
+(359° and 1° are almost the same wind, but far apart as numbers). Both sets come from the same archive
+field. With the 21 columns of v2 that makes 37. One recipe, run once.
+
+**The weather model: GFS (`gfs_global`), not the default.** The default is not one model. For Pashan, in
+three-day samples, it was equal in every value to ICON (Germany) in February and July 2025, and to
+ECMWF's 9 km model in November 2025 and in all four samples since. The ECMWF 9 km archive is empty in the
+two samples before that. So the default changed inside the training data.
+
+| Model | Values in all 7 samples since Feb 2025 | Known change | One run today: start to published |
+|---|---|---|---|
+| ICON | yes | moved to a new grid on 30 Nov 2026, between our test data and the launch | 3.3 h |
+| **GFS** | yes | none found on Open-Meteo's pages | 5.5 to 5.9 h |
+| ECMWF 0.25° | yes | none found | 8.3 h |
+| ECMWF 9 km | no | - | 6.5 h |
+
+GFS is chosen because it covers the whole period with no change that I could find. ICON is published
+sooner, but a model trained on its old grid would run on its new one, and nothing here would repair that.
+A late run has a remedy, below. ECMWF 0.25° is published too late: at the usual moment of issue the run
+the archive holds is never out yet. No model was compared on PM2.5. NOAA may have changed GFS inside the
+period without Open-Meteo saying so.
+
+**Why the test could promise too much.** For a given hour, `previous_day1` in the archive is the newest
+run that started at least 24 hours earlier (checked against the separate runs for 14 December: all 24
+hours for GFS). The live job can only read a run that is already published. Half of v2's live forecasts
+were issued 2.5 hours after their origin stamp. With today's GFS timing, the run in the archive would be
+out by then for about two hours in six. In the others the live job reads a run six hours older.
+
+**What the live job reads.** For the target hour: the latest forecast, the normal field. For the row's own
+hour, which is past by then: `previous_day1`, as in the archive. A correction to my first reason: I
+thought that for a future hour `previous_day1` is an older forecast than the normal field. In today's
+snapshot the two are equal 20 to 26 hours ahead. It is the archive's final value that can be newer than
+both.
+
+**The live check, started today.** `weather_live_check.py` saves, every hour for two days, what can be
+read at that moment for the hours ahead: the normal field, `previous_day1` and `previous_day2`. The first
+snapshot is from 16 Dec, 10:54 UTC. On 18 December the normal field is compared with the archive's final
+`previous_day1` for the same hours. The hours 20 to 22 ahead decide, because the live job issues at most
+about 22 hours before the weather hour; 23 to 26 are reported. For each of the eight columns: the mean
+absolute difference, divided by that column's standard deviation in the archive over the training data.
+
+**"Too much" means** any one of these:
+
+1. the average of the eight numbers is above 0.10;
+2. any single one is above 0.25;
+3. by the evening of 19 December there are fewer than 36 snapshots, or an hour of the day is missing.
+
+**If it is too much,** rule W is decided on `previous_day2`, in all 16 columns, with the same conditions.
+The live job then reads `previous_day2` too. That run started at least 48 hours before the hour, so it is
+always out in time. Rule W is run once, after this check, on the field the check chose. The other field is
+not tried afterwards to rescue a result.
+
+**What the check cannot show.** Two dry days in December say little about rain or the monsoon.
+
+**If weather is missing** for any of the 10,225 rows, the work stops there and nothing is filled in.
