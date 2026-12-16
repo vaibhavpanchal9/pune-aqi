@@ -1,10 +1,10 @@
 # Tests
 
-132 automated tests (19 Nov 2026). 107 need nothing but Python. 25 need a Postgres, and get a real one.
+189 automated tests (13 Dec 2026). 154 need nothing but Python. 35 need a Postgres, and get a real one.
 
 ## Running them
 
-Everything that needs no database (the 25 database tests are skipped):
+Everything that needs no database (the 35 database tests are skipped):
 
 ```bash
 python -m pytest -q
@@ -32,6 +32,7 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_openaq_client.py` | What the OpenAQ client retries, what it never retries, how long it waits, paging | Nothing (fake internet, fake sleep) |
 | `tests/test_api.py` | Status codes and response shapes of the API | Nothing (fake queries) |
 | `tests/test_transform.py` | Turning OpenAQ's JSON into rows | Nothing (saved answers in `tests/fixtures/`) |
+| `tests/test_page.py` | The live page: `docs/index.html` is exactly what `page/` builds; `build_page.py --check` tells an up-to-date page from a stale one; the saved copy inside the page is the three answers in `page/saved_answers.json`; the page asks `/status`, `/stats` and `/forecast`, never `/health`; a template without its marks is refused | Nothing (no network) |
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
@@ -53,8 +54,11 @@ These tests create and drop databases, so three rules keep real data safe:
 
 Coverage, measured on 19 Nov 2026 with Python 3.14: 60.19% with the database tests, 46.88% without them. The floor in CI is 55%. So if the database tests were ever skipped by mistake, the job fails instead of passing quietly.
 
+CI skips a push that only changes `docs/**` or `*.md` files. So a push that changes only `docs/index.html`, a page edited by hand, is not caught by CI. The guard there is to run `python build_page.py --check` and `tests/test_page.py` before the commit. A normal change to the page touches `page/template.html` as well, and that push does run CI.
+
 ## Not tested, and why
 
 - One-off scripts that were run by hand and print for a person: `explore_api.py`, `audit_sensors.py`, `backfill.py`, `quality_report.py`, `apply_schema.py`, `runsql.py`.
 - The `main()` of the training and evaluation scripts. Their functions are tested; the printing is not.
+- How the page looks and behaves in a browser. `page/check.js` shows every state of the page in a real browser, and a person reads what it prints and looks at the pictures. It needs Node and Playwright, which the project does not otherwise use, so it is not in CI.
 - `healthcheck.py` itself. Its rule is the one `service.health()` uses, and that one is tested. A test for the script is still owed.

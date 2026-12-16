@@ -112,7 +112,8 @@ REFUSED. Fix: `sudo networksetup -setdnsservers Wi-Fi 1.1.1.1 8.8.8.8` (undo wit
 ## The live page (added 28 Nov 2026)
 
 https://vaibhavpanchal9.github.io/pune-aqi/ is `docs/index.html`, served by GitHub Pages. It asks the API
-from the reader's browser.
+from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by `build_page.py`: see
+"Changing the live page" below.
 
 - **"Waking the service"** for up to a minute: normal on free hosting. Nothing to do.
 - **"The service did not answer"**: open https://pune-aqi-api.onrender.com/health in a new tab.
@@ -130,3 +131,20 @@ from the reader's browser.
   page's three requests. The last line under "How it runs" names the address. Content blockers do
   this. On the page's first day Brave stopped `/health` (the rule `||onrender.com/health` in the
   EasyPrivacy list), which is why the page asks `/status`.
+
+## Changing the live page (added 13 Dec 2026)
+
+`docs/index.html` is built from `page/` (`page/README.md` says what each file is). Never edit it by hand.
+
+1. Edit `page/template.html`, then `python build_page.py`.
+2. `python build_page.py --check` and `python -m pytest tests/test_page.py -q` must both pass.
+3. Optional, a look in a real browser (needs Node and Playwright):
+   `node page/check.js "$PWD/docs/index.html" <a folder for the screenshots>`. Its last line must say
+   `errors: none`.
+4. Commit `page/template.html` and `docs/index.html` together. The push is the deploy: Pages serves the
+   new page a few minutes later.
+
+- **`--check` says "NOT what page/ builds"**: the built file was edited by hand, or the build was
+  forgotten. Run `python build_page.py`, then read `git diff docs/index.html` before committing.
+- **CI does not catch a hand-edited page** if the push changes only `docs/index.html`: CI skips pushes
+  that touch only `docs/`. Step 2 is the guard.
