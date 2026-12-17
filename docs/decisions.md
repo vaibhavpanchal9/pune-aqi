@@ -1324,3 +1324,32 @@ for. That is rule S's last row. What that row forecasts is 24 hours later, so th
 - "Final" does not mean complete: between 21% and 37% of the hours are made of fewer than four quarters,
   because the station never sent the rest. The quality rules do not look at this, for Pashan neither.
 - One request for all 21 months timed out, so the script asks month by month.
+
+## 2026-12-18 (5) — what is frozen in git and what is not: the weather yes, the PM2.5 files no
+
+**The rule from now on.** Every file that a rule reads is frozen before the rule runs. Its full sha256 goes
+into this log first, then commit and push, then the run. A script stops if a fingerprint differs.
+
+**In git from today:** `data/weather_gfs_pashan.csv`, the weather table of rule W, 15,048 hours, sha256
+`8753502dbca4faeb26e5698dbe7983c2f0c69dca9ce2c5b5a16383c8836e0815`. Open-Meteo gives its data under CC BY 4.0.
+The credit, the link and what was changed are in `data/README.md`.
+
+**Not in git: the PM2.5 files.** The plan was to add them too. Before that, OpenAQ's API was asked which
+licence it names for each of our 13 stations. It names none: the field is empty for all of them.
+
+- The provider is CPCB for all 13. The owner is the Indian Institute of Tropical Meteorology (IITM) for
+  seven and the Maharashtra Pollution Control Board (MPCB) for five. For Dhankawadi the API says "OpenAQ
+  admin".
+- OpenAQ's terms say that users must check the provider's own terms. The terms pages of CPCB and of
+  data.gov.in could not be opened by a script today, so they have not been read.
+- The README and the live page said "OpenAQ (CC BY 4.0)" for the readings. Nothing that was found supports
+  that. The line is corrected today, in a commit of its own.
+
+**What this means, plainly.** The frozen feature file of v1.0 was never in git. The entry of 21 November says
+so, but it was easy to miss. That file and the eight station files of rule S exist only on my Mac. Their
+sha256 is public, the files are not, so nobody can make the numbers of v1.0 again from this repository alone.
+The same will be true for the PM2.5 side of v2.0. The station files can be asked for again from OpenAQ. The
+v1.0 file cannot be rebuilt exactly, because 99 of its rows use early-saved hours.
+
+**Later,** after the launch: ask OpenAQ what a missing licence means. If the files may be published, they are
+added then, unchanged.

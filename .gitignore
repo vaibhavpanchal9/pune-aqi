@@ -4,10 +4,12 @@ __pycache__/
 *.pyc
 .pytest_cache/
 logs/*.log
-data/
+# data/ stays out of git, except the files named here (data/README.md says what they are)
+data/*
+!data/README.md
+!data/weather_gfs_pashan.csv
 .DS_Store
 logs/
-data/
 .coverage
 htmlcov/
 
