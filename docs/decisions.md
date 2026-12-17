@@ -1280,3 +1280,20 @@ some snapshots were taken late in their hour, some hours have two, and some have
   then the first hour that does.
 - If a clock hour has several snapshots, only the first is used, in the count and in the comparison.
 - An hour without a snapshot is missing. Nothing is filled in later.
+
+## 2026-12-18 (3) — the weather live check: when the set closes, and three details the code needed
+
+Written before any comparison. The comparison is made once, by `weather_live_compare.py`, on Saturday 19
+December, on the full set. Until then the script only counts the snapshots and checks that each file can be
+read. The limits do not change. Writing the code showed three things that the rule had left open:
+
+- **The set closes at 18:30 Indian time on 19 December** (13:00 UTC). Snapshots asked for later are not used.
+- **"Final" means:** the newest run that started at least 24 hours before the weather hour had started at
+  least 8 hours before the archive was asked. GFS was seen to be published 5.5 to 5.9 hours after its
+  start. So the archive is asked at 19:30 Indian time or later, when every hour that decides is final.
+  Of the hours that are only reported (23 to 26 ahead), a few of the last snapshots are not final by then.
+  They are left out and counted. If an hour that decides were not final, the script stops.
+- **The standard deviation** of each column is taken from `previous_day1`, over the hours that the frozen
+  file's 10,225 usable rows are forecast for.
+
+The result goes into `results/weather_live_check.txt`, whatever it is. The script never overwrites it.
