@@ -287,4 +287,9 @@ Documents: [decisions](docs/decisions.md) · [runbook](docs/runbook.md) · [API]
 ---
 
 Built by [Vaibhav Panchal](https://github.com/vaibhavpanchal9), October to November 2026.
-Data: OpenAQ (CC BY 4.0); original measurements by CPCB, MPCB and IITM.
+
+**The readings** came through [OpenAQ](https://openaq.org). Its API names the Central Pollution Control Board
+(CPCB) as their provider, and the Indian Institute of Tropical Meteorology (IITM) and the Maharashtra Pollution
+Control Board (MPCB) as the owners of the stations; for one of the 13, Dhankawadi, it says "OpenAQ admin". It
+names no licence for any of them, so the measurement files are not in this repository:
+[data/README.md](data/README.md) lists them with their fingerprints.
