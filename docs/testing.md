@@ -1,6 +1,6 @@
 # Tests
 
-270 automated tests (18 Dec 2026). 235 need nothing but Python. 35 need a Postgres, and get a real one.
+280 automated tests (18 Dec 2026). 245 need nothing but Python. 35 need a Postgres, and get a real one.
 
 ## Running them
 
@@ -37,6 +37,7 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_weather.py` | The archive of past weather forecasts: only forecasts made a day or two earlier are asked for; a saved month is never asked for again; an answer with other hours, another place or another clock is refused; which hour a row gets; the wind split; a row without weather stops the work | Nothing (fake internet, fake sleep) |
 | `tests/test_weather_live_compare.py` | The weather live check, on made-up numbers: which snapshots count; which hours decide; each limit on its own; nothing is compared while counting; not before the archive's values are final, and only once | Nothing (no internet, never the real snapshots) |
 | `tests/test_weather_quality.py` | The check of the weather values: impossible values, stuck stretches, a clock that is off, empty and absent hours | Nothing |
+| `tests/test_station_hours.py` | The download of the eight stations' final values: month by month without a hole; up to the target of rule S's last row; values kept as they came; a saved station is never asked for again; a failure stops and the next run goes on | Nothing (fake OpenAQ) |
 | `tests/test_early_hours.py` | Counting the hours that were saved too early, and which rows of the feature file use one | Nothing |
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |

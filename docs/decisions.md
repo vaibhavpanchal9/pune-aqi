@@ -1297,3 +1297,30 @@ read. The limits do not change. Writing the code showed three things that the ru
   file's 10,225 usable rows are forecast for.
 
 The result goes into `results/weather_live_check.txt`, whatever it is. The script never overwrites it.
+
+## 2026-12-18 (4) — the eight stations' final values are saved; their last hour is 12 November
+
+`station_hours.py` asked OpenAQ today for every hour of the eight stations and saved one file per station
+in `data/stations/`. No database was read or written by it, and nothing has been scored.
+
+**A correction to the first entry of today.** It said the hours "up to 11 Nov 2026 23:30 UTC" are asked
+for. That is rule S's last row. What that row forecasts is 24 hours later, so the readings have to run to
+12 November 23:30 UTC, as they do in Pashan's frozen file. With a day less, all six windows would move.
+
+| Station | Hours | Missing | Made of fewer than 4 quarters | sha256 of `data/stations/openaq_<sensor>.csv` |
+|---|---|---|---|---|
+| Mhada Colony (12236443) | 13,234 | 12.8% | 2,738 | `3d058d2a3d0727e1ab48c413b06da98e1bc9d574ebe9bd674ae5dee751c11264` |
+| Thergaon (12243017) | 12,945 | 14.6% | 2,824 | `56547df05cb318901bf0f6c84eae1241a806269abc783cfa996456d067efe9bc` |
+| Park Street Wakad (12237996) | 12,610 | 16.9% | 4,208 | `ed068d2c62a2b99c2ad78d261c22c78b90b10f3c9a1179a41e0936d680bdcd5e` |
+| Revenue Colony-Shivajinagar (12236463) | 12,560 | 17.2% | 4,695 | `0820bd74ed3fc0ca79c06e5c46e7c8fb309a9f2ae38068a7baf6aa0985427f6b` |
+| Transport Nagar-Nigdi (12236457) | 12,500 | 17.6% | 3,231 | `5a960659ea287de54c1238b2fbb631a90579d19f3a0e884ab208c730d8c3f8e2` |
+| Katraj Dairy (12248370) | 11,880 | 21.6% | 3,565 | `826cda27411bb37cad205835823ed3e36a5710513bddbb33f57a63100893b3ef` |
+| Gavalinagar (12237987) | 11,654 | 23.2% | 3,701 | `21dbeabac72de8da48acd20fe8612e8ef3f48584fe69133e91f60899c16973c0` |
+| Bhumkar Nagar (12238676) | 11,590 | 23.6% | 3,300 | `d9051ef173014468e53e3ad7ee48b841f55c8b7cbf32c966e2a8c073811347fb` |
+
+- OpenAQ has exactly as many hours as our own table, for every station. Nothing is missing on its side.
+- Mhada Colony and Thergaon had been asked for on 16 December too. Every hour and every value is the same
+  today, so "final" holds for these two over those two days.
+- "Final" does not mean complete: between 21% and 37% of the hours are made of fewer than four quarters,
+  because the station never sent the rest. The quality rules do not look at this, for Pashan neither.
+- One request for all 21 months timed out, so the script asks month by month.
