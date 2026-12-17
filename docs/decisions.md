@@ -1230,3 +1230,53 @@ early ones, because the corrected value does not exist yet at that moment.
 **A clarification of today's live check, before any comparison.** Its limit 3 asks for 36 snapshots and
 every hour of the day. Counted are clock hours (UTC) in which a snapshot was asked for: two snapshots in
 one clock hour count once, and each of the 24 hours of the day must be there at least once.
+
+## 2026-12-18 — early hours: both values will be kept, but only after the live check
+
+**The choice: option A of 2026-12-16 (2).** Every hour gets two values: the first one, which is what the
+forecast saw, and the final one, which is the truth. Overwriting (B) would lose the first. Waiting for
+all four quarters (C) would make every forecast later. Only saying so (D) would leave it wrong.
+
+**When.** After the 14-day live check of rule L, and before the tag v2.0. Until then hours are saved the
+way they are now, so all 14 live days run the same way. Waiting loses nothing: the first values are in our
+table, and OpenAQ still gives the final ones. On 16 December it had every one of the 42,094 stored hours
+of the three stations that were asked again.
+
+**Rule S: final values for all eight stations.** Their hours up to 11 Nov 2026 23:30 UTC are asked again
+from OpenAQ and saved in new files. The test reads those files, not our table, so all eight are on the
+same footing. All eight need it: the hourly job has collected every one of them since October, so early
+hours are to be expected at all eight, not only at the two that were measured (Mhada Colony and
+Thergaon). Up to 11 November, each has between 125 and 146 hours that were saved less than 4 hours after
+their stamp (a query of today). If OpenAQ cannot give these hours for a station, the work stops there and
+that is written down before the run.
+
+**What such a test cannot show.** It starts every forecast from a final value. The live job starts from
+the first value, which is often not complete yet. So the test can be a little kinder than real life. This
+was already so for v1.0, where almost all hours were backfilled. The live record shows the real case.
+
+**Rule L: final values for both models.** On the day of the check, v2 and the new model are scored on the
+same hours against the same final values, asked from OpenAQ that day, not against our table. The last
+scored hour is at least 24 hours old by then: on 16 December, of the 178 Pashan hours that had been saved
+5 hours after their stamp or later, none differed. Readings of 0 or less and of 985 or more are left out,
+as in the live record. The page and `/stats` keep scoring against our table until the repair, so their
+numbers will differ a little from the check.
+
+**The README of 24 December** says what is still wrong, with the numbers of `results/early_hours.txt`.
+
+**Copies.** `forecasts` is copied to a file outside the repository before the first database change for
+the new stations, and again before the schema change of the repair.
+
+**If time gets short,** the order is: first a plain drop-down as the station chooser, then fewer stations
+live. The chooser, the tests and the README stay.
+
+## 2026-12-18 (2) — the weather live check: how a late snapshot counts
+
+Written before any comparison. The limits of 2026-12-16 do not change. The laptop slept in between, so
+some snapshots were taken late in their hour, some hours have two, and some have none.
+
+- A snapshot counts for the clock hour (UTC) in which it was asked for, however late: 16:48 counts for 16.
+- Hours ahead are counted from the real time of asking, to the nearest whole hour. Asked at 16:02, the
+  weather of 12:00 the next day is 20 hours ahead. Asked at 16:48 it is 19 and does not decide; 13:00 is
+  then the first hour that does.
+- If a clock hour has several snapshots, only the first is used, in the count and in the comparison.
+- An hour without a snapshot is missing. Nothing is filled in later.
