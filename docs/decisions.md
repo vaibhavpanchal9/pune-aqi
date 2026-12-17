@@ -1175,3 +1175,58 @@ not tried afterwards to rescue a result.
 **What the check cannot show.** Two dry days in December say little about rain or the monsoon.
 
 **If weather is missing** for any of the 10,225 rows, the work stops there and nothing is filled in.
+
+## 2026-12-16 (2) — half of the hours the live job stores were saved too early (measured, nothing changed)
+
+**What happens.** A station sends four quarter-hour values per hour. OpenAQ publishes the hour from the
+quarters it has, and corrects it when the rest arrive. The hourly job saves the first value it sees, and
+`ON CONFLICT DO NOTHING` keeps that value for ever. The job does ask for the last 72 hours every time, so
+it sees the corrected value again and again, and throws it away. Found while checking what a timestamp
+covers: an hour had come from two of its four quarters. That "inserts skip what exists" also freezes
+unfinished hours was not thought of when the rule was made.
+
+**How it was measured.** `early_hours.py` asked OpenAQ again for every hour of three stations since
+February 2025 and compared. It only reads. A difference up to 0.05 µg/m³ counts as rounding. Everything
+below is in `results/early_hours.txt` and `results/early_hours.csv`.
+
+| Station | Hours saved within 72 h | Differ from OpenAQ now | Average difference | Largest | Over 5 µg/m³ |
+|---|---|---|---|---|---|
+| Pashan | 1,104 | 573 (52%) | 2.29 | 14.9 | 52 |
+| Mhada Colony | 1,090 | 519 (48%) | 1.44 | 34.0 | 17 |
+| Thergaon | 1,052 | 503 (48%) | 1.28 | 28.0 | 17 |
+
+- **Since when.** The first such hour is 27 October 2026, the day after the job started. All 38,848
+  backfilled hours of the three stations are equal to OpenAQ today.
+- **Why.** It depends on how old the hour was when it was saved. For Pashan: saved in its third hour
+  (2 to 3 h after the stamp) 89% differ, one hour later 28%, then 2%, and from 5 hours on none of 178.
+- **It is not one-sided.** The average difference with its sign is +0.01 for Pashan: noise, not a shift.
+- **December is worse at Pashan:** 3.73 on average, against 1.55 in November.
+
+**The frozen file.** 99 of its 10,225 usable rows use at least one such hour: 51 as the target, 39 as the
+current value, 82 in a lag, the rest only in a rolling mean. All 99 are in the test part of window 6 (of
+its 730 rows). No training row of any window and no row of windows 1 to 5 is touched. `models/v2.json`
+was fitted on the whole file, so these rows are in its fit.
+
+**The live record.** 407 of the 650 scored v2 forecasts for Pashan were scored against such an hour.
+Against OpenAQ's values of today the MAE would be 14.58 instead of 14.71, and the share inside the band
+0.778 instead of 0.766. The published numbers are slightly worse than the corrected ones, not better.
+
+**What it does not change.** Rule W runs on the frozen file exactly as written, so that 8.911 can be
+reproduced, and these 99 rows are reported next to its result. Nothing was changed today: not the stored
+readings, not `ingest.py`, not the frozen file, not `forecasts`.
+
+**Not decided yet: the repair.** For every option, the newest hours a forecast is made from are still the
+early ones, because the corrected value does not exist yet at that moment.
+
+- **A. Keep both values.** A new column keeps the first value; the job updates `value` when OpenAQ
+  corrects it. Actuals become right, and "same as now" can still be scored on the value that was really
+  known. Needs a change to the schema, to `ingest.py` and to the scoring, and one repair back to 27 October.
+- **B. Overwrite.** The job replaces the value, nothing else. The smallest change, but the first values
+  are lost, and "same as now" would be scored with a reading nobody had at the time. That flatters it.
+- **C. Wait.** The job saves an hour only when all four quarters are in. No change to the schema, but
+  forecasts come one to two hours later, and an hour that never gets its fourth quarter needs its own rule.
+- **D. Leave it** and say so in the README.
+
+**A clarification of today's live check, before any comparison.** Its limit 3 asks for 36 snapshots and
+every hour of the day. Counted are clock hours (UTC) in which a snapshot was asked for: two snapshots in
+one clock hour count once, and each of the 24 hours of the day must be there at least once.

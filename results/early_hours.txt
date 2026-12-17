@@ -1,0 +1,101 @@
+== Pashan (12238693): 14512 stored hours, 14512 at OpenAQ now, 14512 in both
+   only stored: 0, only at OpenAQ: 0
+                                 hours  differ  share  mean_abs  median_abs  max_abs  mean_signed  over_5
+saved within 72 h of the hour   1104.0   573.0  0.519     2.289         1.6     14.9        0.007    52.0
+saved later (backfill)         13408.0     0.0  0.000       NaN         NaN      NaN          NaN     0.0
+   first differing hours: 2026-10-27 16:30, 2026-10-27 20:30, 2026-10-28 02:30, 2026-10-28 10:30
+   first hour saved within 72 h: 2026-10-23 09:30:00+00:00
+   by age of the hour when saved (whole hours, 8 = 8 or more):
+     hours  differ  share  mean_abs
+age                                
+2    568.0   508.0  0.894     2.350
+3    225.0    62.0  0.276     1.860
+4    133.0     3.0  0.023     0.933
+5     46.0     0.0  0.000       NaN
+6     41.0     0.0  0.000       NaN
+7     33.0     0.0  0.000       NaN
+8     58.0     0.0  0.000       NaN
+
+== Mhada Colony (12236443): 13947 stored hours, 13947 at OpenAQ now, 13947 in both
+   only stored: 0, only at OpenAQ: 0
+                                 hours  differ  share  mean_abs  median_abs  max_abs  mean_signed  over_5
+saved within 72 h of the hour   1090.0   519.0  0.476     1.435         0.7     34.0        0.212    17.0
+saved later (backfill)         12857.0     0.0  0.000       NaN         NaN      NaN          NaN     0.0
+   first differing hours: 2026-10-27 16:30, 2026-10-27 20:30, 2026-10-28 02:30, 2026-10-28 10:30
+   first hour saved within 72 h: 2026-10-23 09:30:00+00:00
+   by age of the hour when saved (whole hours, 8 = 8 or more):
+     hours  differ  share  mean_abs
+age                                
+2    567.0   467.0  0.824     1.435
+3    221.0    50.0  0.226     1.474
+4    132.0     2.0  0.015     0.450
+5     45.0     0.0  0.000       NaN
+6     40.0     0.0  0.000       NaN
+7     31.0     0.0  0.000       NaN
+8     54.0     0.0  0.000       NaN
+
+== Thergaon (12243017): 13635 stored hours, 13635 at OpenAQ now, 13635 in both
+   only stored: 0, only at OpenAQ: 0
+                                 hours  differ  share  mean_abs  median_abs  max_abs  mean_signed  over_5
+saved within 72 h of the hour   1052.0   503.0  0.478     1.282         0.6     28.0       -0.013    17.0
+saved later (backfill)         12583.0     0.0  0.000       NaN         NaN      NaN          NaN     0.0
+   first differing hours: 2026-10-27 09:30, 2026-10-27 16:30, 2026-10-27 20:30, 2026-10-28 02:30
+   first hour saved within 72 h: 2026-10-23 09:30:00+00:00
+   by age of the hour when saved (whole hours, 8 = 8 or more):
+     hours  differ  share  mean_abs
+age                                
+1      1.0     1.0  1.000     4.400
+2    548.0   449.0  0.819     1.325
+3    217.0    50.0  0.230     0.876
+4    129.0     3.0  0.023     0.533
+5     43.0     0.0  0.000       NaN
+6     35.0     0.0  0.000       NaN
+7     28.0     0.0  0.000       NaN
+8     51.0     0.0  0.000       NaN
+
+== hours that differ, by month
+station  Mhada Colony  Pashan  Thergaon
+month                                  
+2025-02             0       0         0
+2025-03             0       0         0
+2025-04             0       0         0
+2025-05             0       0         0
+2025-06             0       0         0
+2025-07             0       0         0
+2025-08             0       0         0
+2025-09             0       0         0
+2025-10             0       0         0
+2025-11             0       0         0
+2025-12             0       0         0
+2026-01             0       0         0
+2026-02             0       0         0
+2026-03             0       0         0
+2026-04             0       0         0
+2026-05             0       0         0
+2026-06             0       0         0
+2026-07             0       0         0
+2026-08             0       0         0
+2026-09             0       0         0
+2026-10            15      16        13
+2026-11           327     360       335
+2026-12           177     197       155
+
+== the frozen file: 10225 usable rows, how many use an hour that differs
+                  rows   y  value  a lag  any column
+all rows         10225  51     39     82          99
+window 1: train   4670   0      0      0           0
+window 1: test     843   0      0      0           0
+window 2: train   5536   0      0      0           0
+window 2: test     845   0      0      0           0
+window 3: train   6357   0      0      0           0
+window 3: test    1063   0      0      0           0
+window 4: train   7434   0      0      0           0
+window 4: test    1075   0      0      0           0
+window 5: train   8503   0      0      0           0
+window 5: test     976   0      0      0           0
+window 6: train   9474   0      0      0           0
+window 6: test     730  51     39     82          99
+
+== v2's live forecasts for Pashan: 650 have an actual; for 407 of them that actual is an hour that differs
+   MAE against the stored values 14.714, against OpenAQ's values now 14.582
+   inside the band: stored 0.766, now 0.778
