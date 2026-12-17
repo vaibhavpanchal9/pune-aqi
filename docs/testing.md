@@ -1,6 +1,6 @@
 # Tests
 
-205 automated tests (16 Dec 2026). 170 need nothing but Python. 35 need a Postgres, and get a real one.
+226 automated tests (18 Dec 2026). 191 need nothing but Python. 35 need a Postgres, and get a real one.
 
 ## Running them
 
@@ -34,6 +34,7 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_transform.py` | Turning OpenAQ's JSON into rows | Nothing (saved answers in `tests/fixtures/`) |
 | `tests/test_page.py` | The live page: `docs/index.html` is exactly what `page/` builds; `build_page.py --check` tells an up-to-date page from a stale one; the saved copy inside the page is the three answers in `page/saved_answers.json`; the page asks `/status`, `/stats` and `/forecast`, never `/health`; a template without its marks is refused | Nothing (no network) |
 | `tests/test_weather_live_check.py` | The hourly weather snapshots: which model, place and hours are asked for; a snapshot is never overwritten; a failed request is tried again and never ends the run | Nothing (fake internet, fake sleep) |
+| `tests/test_weather.py` | The archive of past weather forecasts: only forecasts made a day or two earlier are asked for; a saved month is never asked for again; an answer with other hours, another place or another clock is refused; which hour a row gets; the wind split; a row without weather stops the work | Nothing (fake internet, fake sleep) |
 | `tests/test_early_hours.py` | Counting the hours that were saved too early, and which rows of the feature file use one | Nothing |
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
