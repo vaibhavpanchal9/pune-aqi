@@ -54,6 +54,9 @@ Stop and ask before each of these, and say exactly what it will do:
 - Never read, print or copy `.env`, or any key, token, password or connection string. The scripts load
   `.env` themselves. Secrets live only in `.env`, in GitHub Actions secrets, in Render's settings and
   at the scheduler.
+- Browser: use Chrome only for the public page (`vaibhavpanchal9.github.io/pune-aqi`) and for public
+  documentation. Never open Render, Neon, cron-job.org, GitHub settings, mail, or any page that could show
+  a secret.
 - Tests never use the cloud database. Database tests run only against a local Postgres.
 - Never overwrite a file in `models/`. A new model is a new version file. `models/v2.json` is live.
 - Never change or regenerate `data/features_12238693_frozen_2026-11-11.csv`
