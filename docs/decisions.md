@@ -1614,3 +1614,54 @@ nothing served changing; the job writing the new rows; the API; the page; the RE
 when a deploy is undone; they are only not served. Before any push that changes the hourly job, its dry run
 must give exactly the v2 forecasts it gives today; after the push, the next hourly run must be green and write
 its v2 forecast as before. Until the launch, `models/live.json` lists only v2.
+
+## 2026-12-18 (16) — rule L: the details left open, fixed before any result
+
+Written before Saturday's result, so no result can shape it: nobody knows yet whether there will be a v3 for
+Pashan, and no forecast of it exists. Rule L (2026-12-13 (2)) says what decides, and the first entry of
+18 December says against what. This entry fixes the rest, as 2026-12-16 did for rule W and entry (13) for rule S.
+
+**Only if weather is in.** Without weather Pashan keeps v2 alone and there is nothing to compare: rule L then
+only reports the new stations' live numbers, whatever they are.
+
+**The hours compared.** Pashan's target hours in the 14 days below for which both v2 and v3 wrote a forecast,
+and for which OpenAQ gives a final value above 0 and below 985, as in the live record. Both forecasts of an hour
+come from the same origin hour, 24 hours before it. Each model counts with the forecast it wrote, as written:
+nothing is rewritten or filled in.
+
+**The truth.** OpenAQ's final values, asked once on the day of the check for every hour of the 14 days, not our
+table (first entry of 18 December). Before any error is worked out they are saved to a file and frozen: sha256
+in this log and in `data/SHA256SUMS`, commit, push. That file stays out of git like the other PM2.5 files. Both
+models' forecasts for those days are exported from our table to a file and frozen the same way; it holds only
+our own forecasts, so it goes into git.
+
+**The 14 days.** The target hours from 00:00 IST on the day after the launch (planned 25 December) to 23:00 IST
+on the fourteenth day (planned 7 January): 336 hours. If the launch moves, they move with it. The check runs
+once, on the first day on which every one of these hours is at least 24 hours old (planned 9 January).
+
+**The fewest hours.** At least 168 compared hours, half of the 336. They are counted after the final values are
+frozen and before any error is worked out. With fewer, the period grows by whole days, at most by seven, until
+there are 168, and the check waits until the added days are 24 hours old. With still fewer, v3 has not shown
+that it is at least as good, and Pashan goes back to v2.
+
+**The rule.** v3 keeps Pashan if its MAE over the compared hours is at most v2's, nothing rounded. A tie keeps
+v3, because the rule says "at or below". The MAE is the plain mean of the absolute errors, every hour with the
+same weight.
+
+**Tiers.** Every compared hour counts with the tier its model used, for each model on its own. The hours and the
+MAE of each tier are reported; they decide nothing.
+
+**Reported, deciding nothing.** For each model: the bias, the 80% band's coverage and width, and the MAE of "same
+as now" on the same hours. Also: how many hours only one of the two forecast, how many compared hours had their
+two forecasts written more than an hour apart (for example when v3 caught up after an outage), and the MAE of
+both models on the other hours alone.
+
+**If v3 loses,** or the hours are too few: from the next deploy after the check, `models/live.json` serves Pashan
+with v2 again, and v3 stops writing for Pashan. Its rows stay in the table, never changed, and the README says so
+with the numbers. If v3 keeps Pashan, v2 stops writing; its rows stay too. The new stations keep their models:
+rule L judges Pashan only.
+
+**Once.** `rule_l.py`, written and tested on made-up numbers before the check, runs once and writes
+`results/rule_l.txt`. It stops if a file it reads is not frozen, or if its result is there already. The
+early-saved hours do not touch it, because it scores against OpenAQ's final values; their repair comes after it,
+before the tag v2.0.
