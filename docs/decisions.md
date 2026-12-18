@@ -1353,3 +1353,31 @@ v1.0 file cannot be rebuilt exactly, because 99 of its rows use early-saved hour
 
 **Later,** after the launch: ask OpenAQ what a missing licence means. If the files may be published, they are
 added then, unchanged.
+
+## 2026-12-18 (6) — the PM2.5 files have a second home
+
+I uploaded a private copy of the v1.0 feature file and the eight station files, with their list of sha256, so they no longer exist only on my Mac.
+
+## 2026-12-18 (7) — rule W's script, before it has seen any weather
+
+`rule_w.py` is written. With v2's 21 columns it gives v1.0's numbers again from the frozen file: mean MAE
+8.911, in each window the same rows, the same MAE and the same band coverage as recorded, to six decimals.
+The 16 weather columns have been tested with made-up numbers only. Nothing has been worked out from the real
+weather table and PM2.5 together.
+
+**The run** happens once, after the live check. The script takes the weather field from the result file of the
+live check, so nobody chooses it by hand. It first makes v2 again and stops if v2 does not come out as
+recorded. It stops too if a file differs from its fingerprint, or if a result is there already.
+
+**Two details of the rule, fixed here.** "Better in a window" means a lower MAE, without rounding; equal is not
+better. "Not worse in winter" is measured against v2's own MAE in window 1, 16.2689, and not against the
+rounded 16.27. The limit for the mean stays 8.733 as written.
+
+**Reported next to the result, deciding nothing:** the band with its coverage in every window, and the last
+window once more for the 99 rows that use an early-saved hour and for the other rows. The list of these rows
+holds hours only, no measured value. It is made and frozen like every other file before the run.
+
+**The fingerprint check** is `frozen.py`. `data/SHA256SUMS` lists every frozen file. A script that decides a
+rule stops unless the file is in that list, has that sha256, and the sha256 is written in this log. The
+snapshots of the live check get a list of their own on Saturday, and the sha256 of that list goes into this
+log before the comparison.

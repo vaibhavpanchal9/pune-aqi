@@ -1,7 +1,8 @@
 # The data files
 
 Every file that a rule in [docs/decisions.md](../docs/decisions.md) reads is frozen before the rule runs:
-it is not changed any more, and its sha256 is written down. `shasum -a 256 <file>` must print the same.
+it is not changed any more, and its sha256 is written down, here and in `SHA256SUMS`. To check the files you have,
+in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python frozen.py`.
 
 ## In this repository
 

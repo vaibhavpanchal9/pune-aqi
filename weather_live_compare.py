@@ -11,7 +11,8 @@ the mean absolute difference, divided by that column's standard deviation in the
 that the frozen file's usable rows are forecast for.
 
 Counting shows no difference, on purpose: nobody should see a half result and then choose when to stop.
---compare asks nothing from the internet. It reads only saved files and never overwrites its result.
+--compare asks nothing from the internet. It reads only saved files, stops if one of them is not the file that
+was frozen (frozen.py), and never overwrites its result.
 """
 
 import argparse
@@ -25,6 +26,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+import frozen
 import weather
 from weather_live_check import MODEL, OUT as SNAPSHOTS, VARIABLES
 
@@ -200,7 +202,7 @@ def save_archive(now=None):
     return 0
 
 
-def report(used, bad, archive, archive_asked_at, spread):
+def report(used, bad, archive, archive_asked_at, spread, shas=()):
     """The whole result as text."""
     differences, left_out = pairs(used, archive, archive_asked_at)
     deciding, reported = ratios(differences, spread, DECIDE), ratios(differences, spread, REPORT)
@@ -216,6 +218,8 @@ def report(used, bad, archive, archive_asked_at, spread):
         f"snapshots used {len(used)} ({used[0].name} to {used[-1].name}), files that could not be used {len(bad)}",
         f"hours of the day without a snapshot (UTC): {missing or 'none'}",
         f"archive asked at {archive_asked_at:%Y-%m-%d %H:%M} UTC",
+        *[f"sha256 {sha}  {what}" for sha, what in zip(shas, ("list of the snapshots", "archive's values",
+                                                             "weather table", "feature file, hours only"))],
         f"hours compared: {int(in_set.sum())} that decide, {int((~in_set).sum())} reported, "
         f"{left_out} reported hours left out (archive not final)",
         "", table.round(3).to_string(na_rep=""), "",
@@ -232,6 +236,11 @@ def compare():
     if not ARCHIVE.exists():
         print("the archive's values are not saved yet: --archive comes first")
         return 1
+    try:
+        shas = [frozen.check_folder(SNAPSHOTS), *(frozen.check(p) for p in (ARCHIVE, weather.TABLE, weather.FROZEN))]
+    except frozen.NotFrozen as problem:
+        print(f"stopped: {problem}")
+        return 1
     saved = json.loads(ARCHIVE.read_text(encoding="utf-8"))
     archive_asked_at = pd.Timestamp(saved["asked_at"]).tz_convert("UTC")
     if archive_asked_at < ARCHIVE_FROM:
@@ -244,9 +253,9 @@ def compare():
         return 1
 
     from dataset import usable
-    frozen = pd.read_csv(weather.FROZEN, index_col="ts", parse_dates=["ts"])
-    spread = spread_in_training(weather.load(), pd.to_datetime(usable(frozen).index, utc=True))
-    text = report(used, bad, forecast_table(saved["answer"], "_previous_day1"), archive_asked_at, spread)
+    features = pd.read_csv(weather.FROZEN, index_col="ts", parse_dates=["ts"])
+    spread = spread_in_training(weather.load(), pd.to_datetime(usable(features).index, utc=True))
+    text = report(used, bad, forecast_table(saved["answer"], "_previous_day1"), archive_asked_at, spread, shas)
     with RESULT.open("x", encoding="utf-8") as f:
         f.write(text)
     print(text)

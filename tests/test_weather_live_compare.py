@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 import requests
 
+import frozen
 import weather
 import weather_live_compare as wlc
 
@@ -243,12 +244,14 @@ def test_without_the_archive_there_is_no_comparison(places, capsys):
     assert not wlc.RESULT.exists() and "--archive comes first" in capsys.readouterr().out
 
 
-def whole_set(places, monkeypatch, **changes):
+def whole_set(places, monkeypatch, frozen_check=None, **changes):
     """48 made-up snapshots, the archive, the weather table and the frozen file, then --compare."""
     for asked_at in pd.date_range("2026-12-16T12:02Z", periods=48, freq="h"):
         write(wlc.SNAPSHOTS, asked_at, **changes)
     wlc.ARCHIVE.write_text(json.dumps({"asked_at": LATE.isoformat(), "model": "gfs_global",
                                        "answer": answer("2026-12-16", 6, ("_previous_day1",))}))
+    monkeypatch.setattr(wlc.frozen, "check", frozen_check or (lambda path: "f" * 64))
+    monkeypatch.setattr(wlc.frozen, "check_folder", lambda folder: "e" * 64)
     monkeypatch.setattr(weather, "load", lambda: None)
     monkeypatch.setattr(wlc.pd, "read_csv", lambda *a, **k: pd.DataFrame({"y": []}, index=pd.DatetimeIndex([], name="ts")))
     monkeypatch.setattr(wlc, "spread_in_training", lambda table, rows: ONES * 10)
@@ -266,6 +269,22 @@ def test_a_large_difference_chooses_previous_day2_and_says_why(places, monkeypat
     assert whole_set(places, monkeypatch, temperature_2m=23.0) == 0
     text = wlc.RESULT.read_text()
     assert "TOO MUCH: temperature_2m, 0.300, is above 0.25" in text and "rule W uses previous_day2" in text
+
+
+def test_the_result_names_the_fingerprints_of_what_it_read(places, monkeypatch):
+    whole_set(places, monkeypatch)
+    text = wlc.RESULT.read_text()
+    assert f"sha256 {'e' * 64}  list of the snapshots" in text and text.count("sha256 " + "f" * 64) == 3
+
+
+def test_a_file_that_is_not_the_frozen_one_stops_the_comparison(places, monkeypatch, capsys):
+    def changed(path):
+        raise frozen.NotFrozen(f"{path.name} is not the frozen file")
+
+    assert whole_set(places, monkeypatch, frozen_check=changed, temperature_2m=23.0) == 1
+    shown = capsys.readouterr().out
+    assert "stopped: archive.json is not the frozen file" in shown and "0.300" not in shown
+    assert not wlc.RESULT.exists()
 
 
 def test_the_comparison_is_made_once(places, monkeypatch, capsys):

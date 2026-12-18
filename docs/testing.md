@@ -1,6 +1,6 @@
 # Tests
 
-280 automated tests (18 Dec 2026). 245 need nothing but Python. 35 need a Postgres, and get a real one.
+315 automated tests (18 Dec 2026). 280 need nothing but Python. 35 need a Postgres, and get a real one.
 
 ## Running them
 
@@ -38,6 +38,8 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_weather_live_compare.py` | The weather live check, on made-up numbers: which snapshots count; which hours decide; each limit on its own; nothing is compared while counting; not before the archive's values are final, and only once | Nothing (no internet, never the real snapshots) |
 | `tests/test_weather_quality.py` | The check of the weather values: impossible values, stuck stretches, a clock that is off, empty and absent hours | Nothing |
 | `tests/test_station_hours.py` | The download of the eight stations' final values: month by month without a hole; up to the target of rule S's last row; values kept as they came; a saved station is never asked for again; a failure stops and the next run goes on | Nothing (fake OpenAQ) |
+| `tests/test_frozen.py` | The fingerprint check: one changed character, a swapped file, a file that is gone or new, or a sha256 that is not in the log stops the work | Nothing |
+| `tests/test_rule_w.py` | Rule W on made-up PM2.5 and weather: the 16 columns, each of the three conditions at its limit, the field comes from the live check, one run only, a failed rule is written down too. That v2 gives 8.911 again is shown by `python rule_w.py`, not by a test: the frozen file is not in git | Nothing (never the real weather table) |
 | `tests/test_early_hours.py` | Counting the hours that were saved too early, and which rows of the feature file use one | Nothing |
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
