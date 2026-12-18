@@ -63,3 +63,42 @@ def test_the_report_names_the_file_it_is_about_and_changes_nothing(table):
     before = table.copy()
     assert "sha256 abc123" in wq.report(table, "abc123")
     pd.testing.assert_frame_equal(table, before)
+
+
+# ------------------------------------------------------------------ the eight stations' tables
+def test_every_station_table_gets_pashans_checks_and_a_line_in_the_overview(table):
+    other = table.copy()
+    other.iloc[3, other.columns.get_loc("relative_humidity_2m_previous_day1")] = 101.0
+    text = wq.stations_report({1: ("One", table, "sha-one"), 2: ("Two", other, "sha-two")})
+    assert text.count("== A. Empty values, hours twice, hours not there") == 2
+    assert "######## One (1)" in text and "data/weather_gfs_2.csv, sha256 sha-two" in text
+    overview = text.split("== Overview")[1].split("########")[0]
+    assert [line.split()[0] for line in overview.splitlines()[3:5]] == ["One", "Two"]
+    assert wq.summary_row("Two", other)["impossible, day1"] == 1 and wq.summary_row("One", table)["impossible, day1"] == 0
+
+
+def test_the_stations_report_is_written_once(table, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(wq, "STATIONS", {1: "One"})
+    monkeypatch.setattr(wq, "STATION_RESULT", tmp_path / "station_weather_quality.txt")
+    monkeypatch.setattr(wq.station_weather, "table_of", lambda sensor: tmp_path / "table.csv")
+    monkeypatch.setattr(wq.frozen, "check", lambda path: "made-up sha256")
+    table.to_csv(tmp_path / "table.csv", date_format="%Y-%m-%dT%H:%M:%SZ")
+    assert wq.main(["--stations"]) == 0
+    before = wq.STATION_RESULT.read_bytes()
+    assert wq.main(["--stations"]) == 1
+    assert "written once" in capsys.readouterr().out and wq.STATION_RESULT.read_bytes() == before
+
+
+def test_a_station_table_that_is_not_frozen_is_not_checked(table, tmp_path, monkeypatch):
+    monkeypatch.setattr(wq, "STATION_RESULT", tmp_path / "station_weather_quality.txt")
+    def refuse(path):
+        raise wq.frozen.NotFrozen("not frozen")
+    monkeypatch.setattr(wq.frozen, "check", refuse)
+    assert wq.main(["--stations"]) == 1
+    assert not wq.STATION_RESULT.exists()
+
+
+def test_pashans_report_is_still_the_one_in_results():
+    """Both files are in git: the split into heading and checks changed nothing for Pashan."""
+    text = wq.report(weather.load(), weather.fingerprint(weather.TABLE))
+    assert text == wq.RESULT.read_text(encoding="utf-8")

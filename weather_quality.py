@@ -1,21 +1,27 @@
-"""Do the weather values of rule W make sense? Reads the weather table, changes nothing.
+"""Do the weather values of rules W and S make sense? Reads the weather tables, changes nothing.
 
-    python weather_quality.py        # -> results/weather_quality.txt
+    python weather_quality.py              # Pashan's table -> results/weather_quality.txt
+    python weather_quality.py --stations   # the eight stations' tables -> results/station_weather_quality.txt, once
 
 The same idea as quality_report.py for PM2.5: every statement about the weather data points at a number
 printed here. It looks for empty and impossible values, a clock that is off (the hottest hour of the day),
-and stretches where the values do not move. Nothing is edited or removed: rule W uses the values as they came.
-No PM2.5 is involved.
+and stretches where the values do not move. Nothing is edited or removed: rules W and S use the values as they
+came. Every station's table gets exactly the checks that Pashan's got. No PM2.5 is involved.
 """
 
+import argparse
 import sys
 from pathlib import Path
 
 import pandas as pd
 
+import frozen
+import station_weather
 import weather
+from station_hours import STATIONS
 
 RESULT = Path(__file__).resolve().parent / "results" / "weather_quality.txt"
+STATION_RESULT = RESULT.parent / "station_weather_quality.txt"
 POSSIBLE = {"relative_humidity_2m": (0, 100), "precipitation": (0, None), "cloud_cover": (0, 100),
             "wind_speed_10m": (0, None), "wind_direction_10m": (0, 360)}
 CAN_STAND_STILL = ("precipitation", "cloud_cover")      # 0 mm, 0% and 100% for many hours are normal
@@ -54,13 +60,25 @@ def in_india(hour):
 
 
 def report(table, sha):
-    lines = ["The weather table of rule W: do the values make sense? Written by weather_quality.py.",
-             f"data/weather_gfs_pashan.csv, sha256 {sha}",
-             f"{len(table)} hours, {table.index.min():%Y-%m-%d %H:%M} to {table.index.max():%Y-%m-%d %H:%M} UTC, "
-             "model GFS, Pashan", "",
-             "== A. Empty values, hours twice, hours not there",
+    """Pashan's table, as text."""
+    return "\n".join(["The weather table of rule W: do the values make sense? Written by weather_quality.py.",
+                      f"data/weather_gfs_pashan.csv, sha256 {sha}", heading(table, "Pashan"), "", *checks(table)])
+
+
+def heading(table, place):
+    return (f"{len(table)} hours, {table.index.min():%Y-%m-%d %H:%M} to {table.index.max():%Y-%m-%d %H:%M} UTC, "
+            f"model GFS, {place}")
+
+
+def not_there(table):
+    return len(pd.date_range(table.index.min(), table.index.max(), freq="h").difference(table.index))
+
+
+def checks(table):
+    """The checks A to G of one table, as lines of text."""
+    lines = ["== A. Empty values, hours twice, hours not there",
              f"empty values {int(table.isna().sum().sum())}, hours twice {int(table.index.duplicated().sum())}, "
-             f"hours not there {len(pd.date_range(table.index.min(), table.index.max(), freq='h').difference(table.index))}"]
+             f"hours not there {not_there(table)}"]
     for day in weather.DAYS:
         values = one_day(table, day)
         hours, odd = by_hour(values), impossible(values)
@@ -86,12 +104,59 @@ def report(table, sha):
     lines += ["", "== F. By month (UTC), previous_day1", monthly.round(1).rename_axis("month").to_string(),
               "", "== G. Are the two fields two different forecasts?",
               f"share of hours with the same temperature in previous_day1 and previous_day2: {same:.3f}", ""]
+    return lines
+
+
+# ----------------------------------------------------------------------------- the eight stations
+def summary_row(name, table):
+    """The main numbers of one table, for the overview: the same checks as below, made short."""
+    one = one_day(table, 1)
+    return {"station": name, "hours": len(table), "empty values": int(table.isna().sum().sum()),
+            "hours twice": int(table.index.duplicated().sum()), "hours not there": not_there(table),
+            **{f"impossible, day{day}": len(impossible(one_day(table, day))) for day in weather.DAYS},
+            "hottest hour (UTC)": f"{by_hour(one).idxmax():02d}:00",
+            "longest still, all but rain (h)": longest_still(one.drop(columns="precipitation")),
+            "same temperature in both fields": round(float(
+                (table["temperature_2m_previous_day1"] == table["temperature_2m_previous_day2"]).mean()), 3)}
+
+
+def stations_report(tables):
+    """{sensor: (name, table, sha256)} -> text: an overview, then every table with Pashan's checks."""
+    overview = pd.DataFrame([summary_row(name, table) for name, table, _ in tables.values()]).set_index("station")
+    lines = ["The weather tables of the eight stations (rule S): do the values make sense? Written once by",
+             "weather_quality.py --stations, with the checks of results/weather_quality.txt for Pashan. Nothing is edited",
+             "or removed: rule S uses the values as they came.", "", "== Overview (previous_day1 where one field is meant)",
+             overview.to_string(), ""]
+    for sensor, (name, table, sha) in tables.items():
+        lines += [f"######## {name} ({sensor})", f"data/weather_gfs_{sensor}.csv, sha256 {sha}", heading(table, name), "",
+                  *checks(table)]
     return "\n".join(lines)
 
 
-def main():
-    text = report(weather.load(), weather.fingerprint(weather.TABLE))
-    RESULT.write_text(text, encoding="utf-8")
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Do the weather values make sense? Changes nothing.")
+    parser.add_argument("--stations", action="store_true",
+                        help="the eight stations' tables -> results/station_weather_quality.txt, once")
+    if not parser.parse_args(argv).stations:
+        text = report(weather.load(), weather.fingerprint(weather.TABLE))
+        RESULT.write_text(text, encoding="utf-8")
+        print(text)
+        return 0
+    if STATION_RESULT.exists():
+        print(f"{STATION_RESULT.name} is there already. It is written once.")
+        return 1
+    tables = {}
+    for sensor, name in STATIONS.items():
+        path = station_weather.table_of(sensor)
+        try:
+            sha = frozen.check(path)                     # the frozen table, or nothing
+        except frozen.NotFrozen as problem:
+            print(f"stopped: {problem}")
+            return 1
+        tables[sensor] = (name, weather.load(path), sha)
+    text = stations_report(tables)
+    with STATION_RESULT.open("x", encoding="utf-8") as f:
+        f.write(text)
     print(text)
     return 0
 

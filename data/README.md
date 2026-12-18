@@ -22,8 +22,9 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
   ([its terms](https://www.weather.gov/disclaimer)). Neither of them has checked or approved this project.
 - **What we changed.** Each table is its 22 monthly answers put into one. No value was changed, removed or
   filled in. In Pashan's table, 13 cloud-cover values are outside 0 to 100% by one point; they are listed in
-  [results/weather_quality.txt](../results/weather_quality.txt). The station tables have not been checked
-  that way yet.
+  [results/weather_quality.txt](../results/weather_quality.txt). The station tables got the same checks: in
+  each, 1 to 8 cloud-cover values per field are one point outside 0 to 100%, and nothing else is odd
+  ([results/station_weather_quality.txt](../results/station_weather_quality.txt)).
 
 | File in `data/` | Place | Asked at | Grid point | sha256 |
 |---|---|---|---|---|

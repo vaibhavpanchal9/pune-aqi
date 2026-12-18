@@ -1506,3 +1506,59 @@ The tables are in git, like Pashan's (Open-Meteo, CC BY 4.0), with their sha256 
 I uploaded the second private copy: the three OpenAQ files of 16 December, the eight feature files of rule S, and
 the monthly weather answers of Pashan and of the eight stations, with their list of sha256, so they no longer exist
 only on my Mac.
+
+## 2026-12-18 (13) — rule S: the details left open, fixed before the test
+
+Rule S (2026-12-13 (2)) says which stations, which rows and the three conditions. This entry fixes what it
+leaves open, as 2026-12-16 did for rule W. Nothing has been fitted or scored on a station. What is known about
+the stations so far is counts (entry (10)) and the weather's completeness (entry (11)).
+
+**Weather or not, and which field, come from rule W's result.** `rule_s.py --run` reads `results/rule_w.txt`:
+the line "RULE W: the weather GOES IN" or "RULE W: the weather DOES NOT GO IN", and the line that names the field,
+`previous_day1` or `previous_day2`. Nobody chooses by hand. If the file is not there, or the script cannot read
+it, rule S stops. That file is frozen before rule S runs, like every other file it reads: its sha256 goes into
+`data/SHA256SUMS` and into this log.
+
+**The recipe for each station is rule W's.** v2's 21 columns from the station's frozen feature file. If weather
+goes in: the same 16 weather columns as rule W, from the station's own table (entries (9) and (11)), in the field
+rule W used. For a row stamped t, the target's weather is the one valid at t + 24 h 30 min, the row's own at
+t + 30 min. If one scored row has no weather, it stops; on 18 December there was none. Ridge, standardised,
+alpha 1.0, one model per station. In each window the model learns from all the station's usable rows up to
+24 hours before the window starts, as in v1.0. The windows are Pashan's (entry (10)).
+
+**Condition 1, at least 2,000 scored hours.** A scored hour is a row inside the six windows that has every column
+and the target. The six windows are counted together, and exactly 2,000 is enough. This is known before the
+test: the eight have between 2,136 and 4,566 (entry (10)), and the weather removes no row.
+
+**Condition 2, at least 3% below "same as now".** The mean of the six windows' MAE of the model must be at most
+0.97 times the same mean for "same as now", both measured on the same rows. "Same as now" forecasts the value of
+the row's own hour, as in v1.0 (9.61 for Pashan). Nothing is rounded, and every window has the same weight,
+however thin it is (entry (10)).
+
+**Condition 3, the band.** The 80% band of v1.0 (`residual_ratio` in `intervals.py`), fitted again for each
+station and window. The model's errors on the last 8 weeks of the window's training rows, divided by its forecast,
+give a 10% and a 90% point; these are put around the forecast of the model trained on all the training rows.
+With weather, the band uses the same 37 columns. The coverage of a window is the share of its scored readings
+inside the band, the edges counted as inside. The mean of the six coverages must be at least 0.75 and the lowest
+at least 0.60, nothing rounded. Every window has rows to fit the band on: the fewest are 130 (Bhumkar Nagar,
+window 6). The width is reported and decides nothing.
+
+**Served means all three.** A station that fails one condition is not served. Its numbers still go into the
+results and the README, with every condition it failed. For every station and window the result holds the rows,
+the MAE of the model and of "same as now", the band's coverage and width, and the bias. No measured value.
+
+**Before any station: v1.0 again.** The same code first scores Pashan's frozen file with v2's columns. It must give
+v1.0's numbers in every window, to the sixth decimal: the ridge (mean MAE 8.911), "same as now" (9.61) and the
+band (mean coverage 0.814), with the same rows and widths. If not, it stops before any station. `python rule_s.py`
+does only this.
+
+**Once.** `python rule_s.py --run` runs once, after rule W's result is frozen, for all eight stations together. It
+writes `results/rule_s.txt` and `results/rule_s_folds.csv`, and refuses if either is there. The other recipe,
+with or without weather, is never tried afterwards. It stops unless every file it reads is frozen: Pashan's frozen
+file, the eight feature files, rule W's result, and the eight weather tables if they are used.
+
+**The station weather is used as it came,** like Pashan's. `results/station_weather_quality.txt` reports what
+looks odd in it and decides nothing.
+
+**Not part of rule S:** Pashan, whose model rules W and L decide, and how a served station's live model is
+trained, which belongs to the launch.
