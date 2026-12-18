@@ -228,3 +228,21 @@ def test_without_an_option_only_v2_is_made_again_and_no_weather_is_read(ready, m
 def test_no_measured_value_is_written_into_a_result(ready):
     rule_w.main(["--run"])
     assert "y" not in pd.read_csv(rule_w.FOLDS).columns and len(pd.read_csv(rule_w.FOLDS)) == 12
+
+
+def test_a_result_of_the_live_check_that_is_not_frozen_stops_the_run(ready, monkeypatch, capsys):
+    def only_the_live_check(path):
+        if path == rule_w.LIVE_CHECK:
+            raise frozen.NotFrozen(f"{path.name} is not in data/SHA256SUMS")
+        return "f" * 64
+
+    monkeypatch.setattr(rule_w.frozen, "check", only_the_live_check)
+    monkeypatch.setattr(weather, "load", lambda: pytest.fail("the weather was read"))
+    assert rule_w.main(["--run"]) == 1
+    assert "weather_live_check.txt is not in data/SHA256SUMS" in capsys.readouterr().out
+    assert not rule_w.REPORT.exists() and not rule_w.FOLDS.exists()
+
+
+def test_the_result_names_the_fingerprint_of_the_live_checks_result(ready):
+    rule_w.main(["--run"])
+    assert f"sha256 {'f' * 64}  weather_live_check.txt" in rule_w.REPORT.read_text()

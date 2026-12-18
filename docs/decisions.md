@@ -1562,3 +1562,11 @@ looks odd in it and decides nothing.
 
 **Not part of rule S:** Pashan, whose model rules W and L decide, and how a served station's live model is
 trained, which belongs to the launch.
+
+## 2026-12-18 (14) — rule W stops unless the live check's result is frozen
+
+Rule W takes its weather field from `results/weather_live_check.txt`. By the rule of entry (5), every file a
+rule reads is frozen before the rule runs, but `rule_w.py` did not check this one: it checked the frozen file,
+the weather table and the list of early rows. Now it checks the live check's result too, and rule W's result
+names its sha256 with the others. So on Saturday that result is frozen (sha256 in this log and in
+`data/SHA256SUMS`, commit, push) before rule W runs. Rule S checks rule W's result the same way (entry (13)).

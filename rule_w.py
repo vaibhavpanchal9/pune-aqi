@@ -13,8 +13,8 @@ weather model) and 2026-12-18 (7) (details of this script). The same rows, the s
   3. it is not worse than v2 in the winter window, the first one.
 
 --run takes no choice from outside. Which weather field it uses is read from results/weather_live_check.txt,
-the result of the live check. It stops if that file is not there, if a fingerprint differs, if v1.0's numbers
-do not come out again first, or if its own result exists already.
+the result of the live check. It stops if that file is not there or not frozen, if a fingerprint differs, if
+v1.0's numbers do not come out again first, or if its own result exists already.
 
 The band and the early-saved hours are reported next to the result and decide nothing. No measured value is
 written into a result file: OpenAQ names no licence for them.
@@ -202,8 +202,8 @@ def write_early_rows():
 def run():
     if REPORT.exists() or FOLDS.exists():
         raise Stop("rule W has been run. It is run once.")
-    day = chosen_day(LIVE_CHECK)
-    shas = {frozen.name_of(p): frozen.check(p) for p in (weather.FROZEN, weather.TABLE, EARLY_ROWS)}
+    day = chosen_day(LIVE_CHECK)                    # stops if the live check has not written its result
+    shas = {frozen.name_of(p): frozen.check(p) for p in (LIVE_CHECK, weather.FROZEN, weather.TABLE, EARLY_ROWS)}
     rows, folds, v2 = v2_again(load_frozen())
     more = with_weather(rows, weather.load(), day)
     new = score(more, folds, "with weather")
