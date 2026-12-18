@@ -148,3 +148,34 @@ from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by 
   forgotten. Run `python build_page.py`, then read `git diff docs/index.html` before committing.
 - **CI does not catch a hand-edited page** if the push changes only `docs/index.html`: CI skips pushes
   that touch only `docs/`. Step 2 is the guard.
+
+## Which models run every hour (added 18 Dec 2026)
+
+The hourly job runs every model listed in `models/live.json`, the served ones and those under "also_run", each
+on its own (docs/decisions.md, 2026-12-18 (15)). Until the launch the list holds v2 alone. The API still
+serves the model named by `DEFAULT_MODEL` in modelfile.py.
+
+- **`no weather : <file>: ...`** in the log: Open-Meteo gave nothing usable after three tries, 30 s apart. That
+  model issued nothing in this run, the next run tries again, and the run stays green.
+- **`FAILED : <file>`**: an error in that model. The other models still ran; the run is red.
+- **Before a push that changes the hourly job**, run today's job and the new one as dry runs with the same
+  `--now`, in one go and not near :01, and compare them: they must give the same v2 forecasts. "Today's" is all
+  of today's code, what is live on `origin/main`, not only today's `forecast.py`. Python looks for a module in
+  the script's own folder first, so a folder with `origin/main`'s version of every changed file makes the old
+  run import only today's code; unchanged files come from the repository through `PYTHONPATH`:
+
+  ```bash
+  H=/tmp/head; rm -rf $H; mkdir -p $H
+  git show origin/main:forecast.py > $H/forecast_head.py
+  for f in $(git diff --name-only origin/main -- '*.py' | grep -v / | grep -vx forecast.py); do
+      git cat-file -e origin/main:$f 2>/dev/null && git show origin/main:$f > $H/$f
+  done
+  PYTHONPATH=$PWD python -c "import sys; sys.path[0] = '$H'; import importlib.util as u; \
+      print({m: u.find_spec(m).origin for m in ('modelfile', 'dataset', 'db')})"   # where each module comes from
+  NOW=$(date -u +%Y-%m-%dT%H:%M:00Z)
+  PYTHONPATH=$PWD python $H/forecast_head.py --dry-run --now $NOW > /tmp/old.txt
+  python forecast.py --dry-run --now $NOW > /tmp/new.txt
+  cmp /tmp/old.txt /tmp/new.txt && echo identical
+  ```
+
+  Push only if they are identical. After the push, the next hourly run must be green and write its v2 forecast.

@@ -4,6 +4,11 @@
     python forecast.py --dry-run          # compute and print, write nothing
     python forecast.py --model models/v2.json --now 2026-11-12T06:00:00Z
 
+Which models: every one in models/live.json, each on its own (docs/decisions.md, 2026-12-18 (15)); until the
+launch that is v2 alone. A model with weather reads it through live_weather.py: both hours from its field,
+never from the latest forecast. If Open-Meteo gives none, that model issues nothing in this run and the next
+run tries again; that does not fail the run. An error in one model fails the run, after the others have run.
+
 One horizon. For an origin hour t the model gives PM2.5 at t + 24 h, with an 80% band. The row is
 written once; a later run never overwrites it (ON CONFLICT DO NOTHING). The table is therefore a log
 of what was said and when, and a day later the actual arrives for the same hour: forecast vs actual
@@ -25,13 +30,15 @@ walk-forward MAE and the coverage that were measured still hold for what is serv
 """
 
 import argparse
+import traceback
 
 import numpy as np
 import pandas as pd
 
+import live_weather
 from dataset import load_readings, clean_values, to_grid, fill_short_gaps, make_features
 from db import get_conn
-from modelfile import DEFAULT_MODEL, load_model, tiers_of
+from modelfile import live_models, load_model, tiers_of
 
 LOOKBACK_DAYS = 14        # readings loaded; the oldest origin considered needs 168 h of history behind it
 ORIGIN_WINDOW_H = 24      # origin hours considered per run; older origins have targets in the past anyway
@@ -148,16 +155,34 @@ def write_rows(conn, table):
 
 
 # ----------------------------------------------------------------------------- the hourly run
-def main():
+def main(argv=None):
+    """Every model in models/live.json, each on its own (docs/decisions.md, 2026-12-18 (15)). A model whose
+    weather cannot be had issues nothing in this run and does not fail it; an error in one model fails the run,
+    but only after the others have run."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--model", default=None, help="only this model file; default: every model in models/live.json")
     ap.add_argument("--dry-run", action="store_true", help="compute and print, write nothing")
     ap.add_argument("--now", default=None, help="pretend it is this UTC time, e.g. 2026-11-12T06:00:00Z")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
-    spec = load_model(args.model)
-    tiers = tiers_of(spec)
     now = as_utc(pd.Timestamp(args.now)) if args.now else pd.Timestamp.now(tz="UTC")
+    failed = []
+    for path in [args.model] if args.model else live_models()["run"]:
+        try:
+            run_one(load_model(path), now, args.dry_run)
+        except live_weather.NoWeather as problem:
+            print(f"no weather     : {path}: {problem}. Nothing issued for it in this run; the next run tries again.")
+        except Exception:
+            traceback.print_exc()
+            failed.append(path)
+            print(f"FAILED         : {path}. The other models still ran.")
+    return 1 if failed else 0
+
+
+def run_one(spec, now, dry_run=False):
+    """Issue the forecasts of one model, or with dry_run only print them. Raises live_weather.NoWeather when the
+    model needs weather and Open-Meteo gives none."""
+    tiers = tiers_of(spec)
     since = now - pd.Timedelta(days=LOOKBACK_DAYS)
     horizon = spec["horizon_hours"]
 
@@ -172,7 +197,14 @@ def main():
     print(f"readings       : {len(readings)} since {since:%Y-%m-%d %H:%M} UTC, "
           f"newest {readings.index.max():%Y-%m-%d %H:%M} UTC ({age_h:.1f} h old)")
 
-    table, c = forecast_table(spec, feature_rows(readings), now)
+    f = feature_rows(readings)
+    if "weather" in spec:                              # both hours from the model's field: live_weather.py
+        section = spec["weather"]
+        answer = live_weather.ask(section, now.date())
+        f = pd.concat([f, live_weather.columns(f.index, answer, section)], axis=1)
+        print(f"weather        : {section['field']} for both hours, {section['model']} at "
+              f"{section['latitude']}, {section['longitude']}")
+    table, c = forecast_table(spec, f, now)
     by_tier = ", ".join(f"{t['name']} {c[t['name']]}" for t in tiers)
     print(f"origin hours   : {c['in_window']} in the last {ORIGIN_WINDOW_H} h -> {by_tier}, no tier {c['none']}")
     if table.empty:
@@ -180,7 +212,7 @@ def main():
         return 0
 
     show = table.assign(lead_h=((table["target_time"] - now).dt.total_seconds() / 3600).round(1))
-    if args.dry_run:
+    if dry_run:
         pd.set_option("display.width", 160)
         print("\nDRY RUN -- rows that would be written (times UTC):")
         pretty = show.assign(origin_time=show["origin_time"].dt.strftime("%Y-%m-%d %H:%M"),
