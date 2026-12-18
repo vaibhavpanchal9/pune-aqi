@@ -1,0 +1,40 @@
+Rule S's feature files: the eight stations from OpenAQ's final values, built by station_features.py with
+dataset.from_readings(), the code that made Pashan's frozen file. Counts only, no measured value.
+Rule S: docs/decisions.md, 2026-12-13 (2). Nothing is fitted or scored here.
+
+== The check on Pashan
+OpenAQ's values of 16 Dec 2026, cut to the frozen file's 15173 hours and built again:
+  rows the same as in the frozen file      14777
+  rows that differ                         396 (usable 99), every one uses an early-saved hour
+  rows that use an early-saved hour        396 (usable 99, the frozen list of rule W)
+
+== The stations
+Readings up to 12 Nov 2026 23:30 UTC. The windows end at 11 Nov 2026 23:30 UTC, Pashan's last usable row, for every station:
+  w1: after 10 Dec 2025 23:30 to 04 Feb 2026 23:30 UTC
+  w2: after 04 Feb 2026 23:30 to 01 Apr 2026 23:30 UTC
+  w3: after 01 Apr 2026 23:30 to 27 May 2026 23:30 UTC
+  w4: after 27 May 2026 23:30 to 22 Jul 2026 23:30 UTC
+  w5: after 22 Jul 2026 23:30 to 16 Sep 2026 23:30 UTC
+  w6: after 16 Sep 2026 23:30 to 11 Nov 2026 23:30 UTC
+Rule S needs at least 2000 scored hours in the six windows together. Pashan's row is its frozen file.
+
+                               sensor  first hour (UTC)  grid hours readings removed by value policy  filled  usable rows   w1   w2    w3    w4    w5   w6  scored at least 2000
+station                                                                                                                                                                         
+Pashan (frozen file)         12238693  2025-02-18 19:30       15173        -                       -     263        10225  843  845  1063  1075   976  730    5532           yes
+Mhada Colony                 12236443  2025-02-18 19:30       15173    13234                     210     277         8388  763  485   812   945  1001  514    4520           yes
+Thergaon                     12243017  2025-02-19 05:30       15163    12945                      95     390         8269  752  611   937   590   825  478    4193           yes
+Park Street Wakad            12237996  2025-02-18 19:30       15173    12610                     317     546         6475  583  384   335   450   431  255    2438           yes
+Revenue Colony-Shivajinagar  12236463  2025-02-18 19:30       15173    12560                     295     346         7662  834  782   853   952   477  668    4566           yes
+Transport Nagar-Nigdi        12236457  2025-02-18 19:30       15173    12500                     539     290         5462  285  421   884   363   667  243    2863           yes
+Katraj Dairy                 12248370  2025-02-19 20:30       15148    11880                     207     414         4500  594  361   240   254   341  408    2198           yes
+Gavalinagar                  12237987  2025-02-18 19:30       15173    11654                      58     495         6196  135  175   221   336   673  596    2136           yes
+Bhumkar Nagar                12238676  2025-02-18 19:30       15173    11590                     113     308         7837  741  538   515   537   151  641    3123           yes
+
+sha256 209fac759eec06ff2816797ca90490d611c64ff643521349ee90cb70a2ce2420  data/stations/features_12236443_frozen_2026-12-18.csv
+sha256 0af3561a00de63adbedd824111e4b6d32982544897ae2d2185679a07b5bedb2f  data/stations/features_12243017_frozen_2026-12-18.csv
+sha256 af466706f0b32ff8202d3cc51f887108d37e2d13ff138491ac30f9341c86cb39  data/stations/features_12237996_frozen_2026-12-18.csv
+sha256 0a6bd432bbc3a6adb94249cc8db500e27f9df1bc954e93e698cb751e71b9d28b  data/stations/features_12236463_frozen_2026-12-18.csv
+sha256 b1508ccd844537128f30d0a42805e347e63aadfd6e476433316998c86f41eecf  data/stations/features_12236457_frozen_2026-12-18.csv
+sha256 7d2b7b5c4f58ae5b9daefed368f492536660d917d35e43cec6f0f4b7cb279bc8  data/stations/features_12248370_frozen_2026-12-18.csv
+sha256 ab20e9eb7c2865ee518fd4c6b66d91288f961e1dca656e94117c83a93003bd18  data/stations/features_12237987_frozen_2026-12-18.csv
+sha256 dfee73b5bc535c69e1f0946878718db0292e104ff3fad5a05637813b6c257d00  data/stations/features_12238676_frozen_2026-12-18.csv

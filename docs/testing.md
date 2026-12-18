@@ -1,6 +1,6 @@
 # Tests
 
-315 automated tests (18 Dec 2026). 280 need nothing but Python. 35 need a Postgres, and get a real one.
+341 automated tests (18 Dec 2026). 306 need nothing but Python. 35 need a Postgres, and get a real one.
 
 ## Running them
 
@@ -38,8 +38,10 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_weather_live_compare.py` | The weather live check, on made-up numbers: which snapshots count; which hours decide; each limit on its own; nothing is compared while counting; not before the archive's values are final, and only once | Nothing (no internet, never the real snapshots) |
 | `tests/test_weather_quality.py` | The check of the weather values: impossible values, stuck stretches, a clock that is off, empty and absent hours | Nothing |
 | `tests/test_station_hours.py` | The download of the eight stations' final values: month by month without a hole; up to the target of rule S's last row; values kept as they came; a saved station is never asked for again; a failure stops and the next run goes on | Nothing (fake OpenAQ) |
-| `tests/test_frozen.py` | The fingerprint check: one changed character, a swapped file, a file that is gone or new, or a sha256 that is not in the log stops the work | Nothing |
+| `tests/test_frozen.py` | The fingerprint check: one changed character, a swapped file, a file that is gone or new, or a sha256 that is not in the log stops the work; `data/README.md` has a row with the full sha256 of every frozen file | Nothing |
 | `tests/test_rule_w.py` | Rule W on made-up PM2.5 and weather: the 16 columns, each of the three conditions at its limit, the field comes from the live check, one run only, a failed rule is written down too. That v2 gives 8.911 again is shown by `python rule_w.py`, not by a test: the frozen file is not in git | Nothing (never the real weather table) |
+| `tests/test_station_features.py` | Rule S's feature files on made-up readings: a file of OpenAQ's values goes through the same steps as our table; the check on Pashan passes only if every row that differs uses an early-saved hour, and names the other rows; it reads only frozen files; the windows end at Pashan's last row for every station; all eight files and the report are written once, or none at all; the report holds counts only. That Pashan's frozen file comes out again is shown by `python station_features.py --check` | Nothing (no real file) |
+| `tests/test_station_weather.py` | The stations' weather: each station asked at its own place and saved in its own folder; Pashan's months and table are left alone; a saved month is not asked for again; a table is written once and must be what its months give; the coordinates in the code are the ones in the log; rows without weather are counted for each field | Nothing (fake internet, fake sleep) |
 | `tests/test_early_hours.py` | Counting the hours that were saved too early, and which rows of the feature file use one | Nothing |
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |

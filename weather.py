@@ -10,6 +10,7 @@ happened is never asked for: a forecast made a day ahead cannot know it.
 Each month's answer is saved as it came in data/weather/, and a saved month is never asked for again or
 overwritten. The first failed request stops the download; run it again later and it goes on from there.
 The table is data/weather_gfs_pashan.csv, one row per hour in UTC. Its fingerprint is printed.
+station_weather.py uses the same functions for the eight stations, each at its own place and in its own folder.
 
 Nothing is filled in. If a row needs an hour that the archive does not have, weather_columns() stops.
 This script reads no PM2.5 value and no database. From the frozen file it takes the hours only.
@@ -53,27 +54,31 @@ def month_windows(first=FIRST, last=LAST):
     return windows
 
 
-def ask(start, end):
-    """One request: every variable, both previous days, hours in UTC."""
+def ask(start, end, place=None):
+    """One request: every variable, both previous days, hours in UTC. `place` is (latitude, longitude),
+    Pashan's if none is given."""
+    latitude, longitude = place or (LATITUDE, LONGITUDE)
     answer = requests.get(PREVIOUS, timeout=60, params={
-        "latitude": LATITUDE, "longitude": LONGITUDE, "models": MODEL, "timezone": "GMT",
+        "latitude": latitude, "longitude": longitude, "models": MODEL, "timezone": "GMT",
         "start_date": start.isoformat(), "end_date": end.isoformat(),
         "hourly": ",".join(f"{v}_previous_day{d}" for d in DAYS for v in VARIABLES)})
     answer.raise_for_status()
     return answer.json()
 
 
-def download():
-    """Save every month that is not saved yet. Raises at the first failed request."""
-    MONTHS.mkdir(parents=True, exist_ok=True)
+def download(folder=None, place=None):
+    """Save every month that is not saved yet, in `folder` (Pashan's if none is given), asked at `place`.
+    Raises at the first failed request."""
+    folder = folder or MONTHS
+    folder.mkdir(parents=True, exist_ok=True)
     asked = 0
     for start, end in month_windows():
-        path = MONTHS / f"{start}_{end}.json"
+        path = folder / f"{start}_{end}.json"
         if path.exists():
             continue
         if asked:
             time.sleep(PAUSE)
-        month = ask(start, end)
+        month = ask(start, end, place)
         asked += 1
         hours_of(month, start, end)                     # a wrong answer is not saved
         with path.open("x", encoding="utf-8") as f:
@@ -96,11 +101,13 @@ def hours_of(month, start, end):
     return table.astype(float)
 
 
-def build():
-    """All saved months as one table. Stops if the place or the units changed on the way."""
+def build(folder=None):
+    """All saved months of `folder` (Pashan's if none is given) as one table. Stops if the place or the units
+    changed on the way."""
+    folder = folder or MONTHS
     tables, places = [], set()
     for start, end in month_windows():
-        month = json.loads((MONTHS / f"{start}_{end}.json").read_text(encoding="utf-8"))
+        month = json.loads((folder / f"{start}_{end}.json").read_text(encoding="utf-8"))
         places.add((month["latitude"], month["longitude"], month["elevation"],
                     json.dumps(month["hourly_units"], sort_keys=True)))
         tables.append(hours_of(month, start, end))

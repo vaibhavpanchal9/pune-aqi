@@ -8,7 +8,7 @@ logs/*.log
 data/*
 !data/README.md
 !data/SHA256SUMS
-!data/weather_gfs_pashan.csv
+!data/weather_gfs_*.csv
 .DS_Store
 logs/
 .coverage

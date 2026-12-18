@@ -109,3 +109,14 @@ def test_the_command_checks_everything_and_says_which_file_is_wrong(folder, repo
     assert frozen.main([]) == 1
     shown = capsys.readouterr().out
     assert "NOT  data/a.csv" in shown and "ok   data/snapshots/SHA256SUMS" in shown
+
+
+# ------------------------------------------------------------------ the real list (both files are in git)
+def test_data_readme_has_a_row_for_every_frozen_file_with_its_full_sha256():
+    """The README says data/README.md lists the measurement files with their fingerprints: every line of the real
+    data/SHA256SUMS needs a table row in data/README.md that names the file and its full sha256."""
+    readme = (frozen.ROOT / "data" / "README.md").read_text(encoding="utf-8")
+    rows = [line for line in readme.splitlines() if line.startswith("|")]
+    missing = [name for name, sha in frozen.read_list(frozen.LIST).items()
+               if not any(f"`{name.removeprefix('data/')}`" in row and f"`{sha}`" in row for row in rows)]
+    assert missing == []

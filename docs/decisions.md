@@ -1397,3 +1397,112 @@ frozen file's value and OpenAQ's value differ by more than 0.05 µg/m³, the lim
 
 The list: sha256 `fc91df703c1cd98f7c1c531f507db0671231306d993d526cbdca33bb06e5465b`, also in
 `data/SHA256SUMS`. Rule W's run stops if the list differs from it.
+
+## 2026-12-18 (9) — weather for the stations: each at its own place, with the field of Saturday's check
+
+Written before the live check has a result and before any station's weather is downloaded.
+
+**If rule W adopts weather, each station gets the weather of its own place.** Open-Meteo is asked at the
+station's coordinates as OpenAQ's API gives them, with the same model (GFS) and the same 16 columns as
+Pashan. The live service will ask for exactly that, so the test does the same. Pashan's weather is not lent
+to the other stations, even where they are close.
+
+**The field picked on Saturday holds for all stations.** The live check is made at Pashan only. Its result,
+`previous_day1` or `previous_day2`, is the field for every station. No station's field is chosen by its own
+results, and the other field is not tried afterwards.
+
+**If rule W does not adopt weather,** rule S is tested without weather, and the station weather is not used.
+
+**The places,** from OpenAQ's API on 18 December 2026. For Pashan the API gives 18.536457, 73.805454, the
+place its weather table was asked at.
+
+| Station | Sensor | OpenAQ location | Latitude | Longitude |
+|---|---|---|---|---|
+| Mhada Colony | 12236443 | 11609 | 18.57304 | 73.927715 |
+| Thergaon | 12243017 | 3409437 | 18.616318 | 73.765797 |
+| Park Street Wakad | 12237996 | 3409436 | 18.59051 | 73.77946 |
+| Revenue Colony-Shivajinagar | 12236463 | 11613 | 18.530085 | 73.849598 |
+| Transport Nagar-Nigdi | 12236457 | 11610 | 18.664282 | 73.763966 |
+| Katraj Dairy | 12248370 | 3409438 | 18.45445 | 73.854155 |
+| Gavalinagar | 12237987 | 3409435 | 18.63673 | 73.82487 |
+| Bhumkar Nagar | 12238676 | 3409523 | 18.60577 | 73.749976 |
+
+Both fields are downloaded now for the eight places, month by month from 25 February 2025 to 13 November
+2026, as for Pashan. Each table is frozen like Pashan's before rule S runs: in git, with its sha256 in this
+log and in `data/SHA256SUMS`. Pashan's table does not change.
+
+## 2026-12-18 (10) — rule S's feature files: the check on Pashan passed, the eight files are frozen
+
+`station_features.py` builds a feature file from a file of OpenAQ's values. After the file is read, everything
+is `dataset.from_readings()`, the code that made the frozen file: the value policy, the grid, the gap policy,
+v2's 21 columns and the target. `dataset.build()` now uses the same function, so there is one code path and only
+the source of the readings differs. Nothing was fitted or scored.
+
+**The check on Pashan came first.** Built from OpenAQ's values of 16 December and cut to the frozen file's
+15,173 hours, 14,777 rows are the frozen file's rows again, the same to the last character. The other 396 all
+use an hour that was saved early; 99 of them are usable rows, and they are the frozen list of 2026-12-18 (8). No
+other row differs. Had one differed, the script would have stopped before building any station.
+
+**The eight files** were built from the station files of 2026-12-18 (4) by the same code. Their readings end at
+12 Nov 23:30 UTC, the last hour of Pashan's file. For every station the six windows end at Pashan's last usable
+row, 11 Nov 23:30 UTC, so they are Pashan's weeks. All eight have at least 2,000 scored hours, condition 1 of
+rule S; Gavalinagar (2,136) and Katraj Dairy (2,198) only just. Every count is in `results/station_features.txt`.
+The files hold measured values, so they stay out of git, and a copy goes into my private folder.
+
+| Station | Usable rows | Scored hours | sha256 of `data/stations/features_<sensor>_frozen_2026-12-18.csv` |
+|---|---|---|---|
+| Mhada Colony (12236443) | 8,388 | 4,520 | `209fac759eec06ff2816797ca90490d611c64ff643521349ee90cb70a2ce2420` |
+| Thergaon (12243017) | 8,269 | 4,193 | `0af3561a00de63adbedd824111e4b6d32982544897ae2d2185679a07b5bedb2f` |
+| Park Street Wakad (12237996) | 6,475 | 2,438 | `af466706f0b32ff8202d3cc51f887108d37e2d13ff138491ac30f9341c86cb39` |
+| Revenue Colony-Shivajinagar (12236463) | 7,662 | 4,566 | `0a6bd432bbc3a6adb94249cc8db500e27f9df1bc954e93e698cb751e71b9d28b` |
+| Transport Nagar-Nigdi (12236457) | 5,462 | 2,863 | `b1508ccd844537128f30d0a42805e347e63aadfd6e476433316998c86f41eecf` |
+| Katraj Dairy (12248370) | 4,500 | 2,198 | `7d2b7b5c4f58ae5b9daefed368f492536660d917d35e43cec6f0f4b7cb279bc8` |
+| Gavalinagar (12237987) | 6,196 | 2,136 | `ab20e9eb7c2865ee518fd4c6b66d91288f961e1dca656e94117c83a93003bd18` |
+| Bhumkar Nagar (12238676) | 7,837 | 3,123 | `dfee73b5bc535c69e1f0946878718db0292e104ff3fad5a05637813b6c257d00` |
+
+**Some windows are thin.** Gavalinagar has 135, 175 and 221 scored hours in windows 1 to 3, and Bhumkar Nagar
+151 in window 5. Rule S takes the mean of the six windows' MAE, each window with the same weight, so a thin
+window counts as much as a full one. The rule stays as it is; this is written down so that it is known before
+the test.
+
+**Frozen as well, so that `data/README.md` lists every measurement file:** the other two OpenAQ files of
+16 December, from which `results/early_hours.txt` was made. Mhada Colony, `data/early_hours/openaq_12236443.csv`,
+sha256 `a84d97dcb5f64b5b46636bd5c781ea698c82894b126a9885bbcbb1010c7d89a5`; Thergaon,
+`data/early_hours/openaq_12243017.csv`, sha256 `a80856e893a84f9c4d9ef7117aba1bc58969779c1bb6e89adee482dca70ba46b`.
+Pashan's file of that day is read by the check and is frozen too; its sha256 is in entry (8).
+
+## 2026-12-18 (11) — the stations' weather is downloaded and frozen; nine places, six grid points
+
+`station_weather.py` asked Open-Meteo for both fields at the eight places of entry (9), with `weather.py`'s own
+functions: the same model, variables and months as for Pashan. Every table has 15,048 hours, 25 Feb 2025 00:00
+to 13 Nov 2026 23:00 UTC, and every usable row of every station has complete weather in both fields. Nothing has
+been joined to PM2.5 and nothing has been scored. Pashan's table did not change: built again from its 22 months
+with the new code, it has the same sha256, `8753502d…`.
+
+**Nine places, six grid points.** Open-Meteo answers from the GFS grid point next to the place; here the points
+are 12 to 13 km apart. Pashan, Park Street Wakad and Revenue Colony-Shivajinagar share one, and Thergaon and
+Bhumkar Nagar share another. Where two places share a grid point, 10 of the 14 columns are the same. Only the
+temperature (0.1 to 0.2 °C apart on average) and the surface pressure (0.8 to 3.1 hPa) differ, because
+Open-Meteo corrects them for the height of each place (measured today). So for these stations "the weather of
+its own place" is mostly the same weather. That does not change the choice of entry (9): the live service would
+get exactly these answers.
+
+| Station | Grid point | Height used | sha256 of `data/weather_gfs_<sensor>.csv` |
+|---|---|---|---|
+| Mhada Colony (12236443) | 18.568176, 73.94531 | 581 m | `192c16e480b266d365b69fb54c62ca8e993f54b22ca6229a159c63e289074f6e` |
+| Thergaon (12243017) | 18.568176, 73.71094 | 577 m | `d8a426e78398b425ae7b1b6423d20d03f0a250dafd4dc1e4cb75a6ff754b463c` |
+| Park Street Wakad (12237996) | 18.568176, 73.828125 | 565 m | `3835f445c7df08bed9dce894ed3bfaa340058e673d5facd10578b1df86f94bcc` |
+| Revenue Colony-Shivajinagar (12236463) | 18.568176, 73.828125 | 560 m | `30eb86dd3c1deac9b1379db20be1c964167e3d1c89f5d8c628ef809d7bcd5997` |
+| Transport Nagar-Nigdi (12236457) | 18.685326, 73.71094 | 623 m | `3001e75ca5c585bda25aa708d5128f986c030c14379519214c1ccce7204acd58` |
+| Katraj Dairy (12248370) | 18.451027, 73.828125 | 673 m | `2e5a6c11463191c6c9cf6cab26b1142599a756c737c4c0fe6a30682847637a99` |
+| Gavalinagar (12237987) | 18.685326, 73.828125 | 585 m | `d2962b84d4bb738ff52560dc1c10c0786a83114f3c1efbaabd6edcc198a8ea6f` |
+| Bhumkar Nagar (12238676) | 18.568176, 73.71094 | 584 m | `a56fbd6124c9b92319412365820360172ea44e4f834d1decdb8c821d3ee28c25` |
+
+The tables are in git, like Pashan's (Open-Meteo, CC BY 4.0), with their sha256 in `data/SHA256SUMS` and in
+`data/README.md`. The 176 monthly answers stay out of git; a copy is in my private folder.
+
+## 2026-12-18 (12) — the second private copy is uploaded
+
+I uploaded the second private copy: the three OpenAQ files of 16 December, the eight feature files of rule S, and
+the monthly weather answers of Pashan and of the eight stations, with their list of sha256, so they no longer exist
+only on my Mac.

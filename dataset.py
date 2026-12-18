@@ -146,8 +146,16 @@ def usable(f):
 
 
 def build(sensor_id):
-    """The whole pipeline for one sensor. Returns (features DataFrame, dict of counts)."""
-    raw = load_readings(sensor_id)
+    """The whole pipeline for one sensor, from the measurements table. Returns (features DataFrame, dict of counts)."""
+    return from_readings(load_readings(sensor_id))
+
+
+def from_readings(raw):
+    """Everything after loading: raw readings (a Series by UTC hour) -> (features DataFrame, dict of counts).
+
+    The same steps whatever the readings come from: our table (build) or a file of OpenAQ's values
+    (station_features.py). Only the source of the readings may differ.
+    """
     clean, counts = clean_values(raw)
     grid = to_grid(clean)
     filled, was_filled = fill_short_gaps(grid)
