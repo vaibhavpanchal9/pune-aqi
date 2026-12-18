@@ -1381,3 +1381,19 @@ holds hours only, no measured value. It is made and frozen like every other file
 rule stops unless the file is in that list, has that sha256, and the sha256 is written in this log. The
 snapshots of the live check get a list of their own on Saturday, and the sha256 of that list goes into this
 log before the comparison.
+
+## 2026-12-18 (8) — the list of the 99 early rows is frozen
+
+`python rule_w.py --early-rows` wrote `results/rule_w_early_rows.csv`. 99 usable rows of the frozen file use an
+hour that was saved before it was complete: 51 in the target, 39 in the current value, 82 in a lag, 99 in any
+column. These are the numbers of `results/early_hours.txt`. All 99 are in the test weeks of window 6, from
+29 October to 11 November (UTC). The file holds the hour of each row and four columns of True or False, no
+measured value, so it is in git.
+
+It was made from two files that stay out of git: the frozen feature file (its sha256 is in this log since
+v1.0) and OpenAQ's values for Pashan as saved on 16 December, `data/early_hours/openaq_12238693.csv`, sha256
+`dd0e5657cb57aa820df35f1facfd2a00f4eaa6a5b96bf97d142225e2de4efe7a`. An hour counts as early-saved when the
+frozen file's value and OpenAQ's value differ by more than 0.05 µg/m³, the limit of `early_hours.py`.
+
+The list: sha256 `fc91df703c1cd98f7c1c531f507db0671231306d993d526cbdca33bb06e5465b`, also in
+`data/SHA256SUMS`. Rule W's run stops if the list differs from it.
