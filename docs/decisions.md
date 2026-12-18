@@ -1570,3 +1570,47 @@ rule reads is frozen before the rule runs, but `rule_w.py` did not check this on
 the weather table and the list of early rows. Now it checks the live check's result too, and rule W's result
 names its sha256 with the others. So on Saturday that result is frozen (sha256 in this log and in
 `data/SHA256SUMS`, commit, push) before rule W runs. Rule S checks rule W's result the same way (entry (13)).
+
+## 2026-12-18 (15) — the launch plan: how several stations and two Pashan models go live
+
+Planned and agreed on 18 December. Saturday's results decide what goes live; this says how, for either result
+of rule W and for any number of stations that pass rule S. None of it is live yet.
+
+**No change to the tables.** `forecasts` is keyed on (sensor_id, target_time, model_version), so a new station
+or a second Pashan model only adds rows. The insert stays as it is: the first forecast for an hour stands.
+Before the first new row, the `forecasts` table is copied to a file outside the repository. Before and after
+every deploy, the rows issued before it must give the same count and the same sum of forecasts.
+
+**The model files.** One per served model, `models/v3_<sensor>.json`, version "v3", in v2's format. With
+weather, Pashan gets v3 next to v2, and each served station gets v3 with its own weather. Without weather,
+Pashan keeps v2 alone, and each served station gets v2's recipe as its v3. They learn from the frozen files,
+rows up to 11 Nov 23:30 UTC: that is what rules W and S tested, v2 did the same, rule L then compares two models
+that saw the same rows, and our table's rows after 11 November hold early-saved values. Learning up to the
+launch would add six weeks of winter, but no test has seen such a model. `models/live.json` says which model
+serves each station.
+
+**The hourly job.** It runs every model in `models/live.json`, and Pashan's v2 while rule L runs, each station
+on its own so that one failure does not stop the others. The weather comes from Open-Meteo's GFS at the
+station's OpenAQ place, with the request that built the archive. Both the target hour and the row's own hour
+are read from the field rule W used, `previous_day1` or `previous_day2`, never from the latest forecast; this
+replaces what 2026-12-16 said for the target hour. In a late run, after an outage or when a reading arrives
+hours late, the latest forecast can come from a weather run that started less than 24 hours before the target
+hour. The model never saw weather that fresh, and only v3 would gain from it, so rule L would favour v3. At the
+normal hour the two are the same (16 December); after Saturday's comparison this is confirmed on the
+snapshots, 20 to 22 hours ahead. If
+Open-Meteo has not answered after two more tries, that station issues nothing in that run. Nothing is filled
+in, and no forecast without weather is written under v3's name. The next run tries again, so only an outage of
+about 20 hours loses forecasts; the healthcheck counts them.
+
+**The API and the page.** Only additions: `?sensor_id=` for every served station and a new `/stations`; asked
+without `sensor_id`, every route answers for Pashan as today. Pashan is served with v3 if weather is in. The page
+gets a plain drop-down whose list is written in when the page is built.
+
+**Rule L,** only if weather is in: both Pashan models write from the first hour v3 runs. Its open details go
+into this log before the launch.
+
+**The order of deploys,** each asked for first and each undone by a revert: the model files and the list, with
+nothing served changing; the job writing the new rows; the API; the page; the README. Rows already written stay
+when a deploy is undone; they are only not served. Before any push that changes the hourly job, its dry run
+must give exactly the v2 forecasts it gives today; after the push, the next hourly run must be green and write
+its v2 forecast as before. Until the launch, `models/live.json` lists only v2.

@@ -3,6 +3,7 @@
     python tiers.py                              # first: evaluates the tiers -> results/tier_comparison.csv
     python fit_model.py                          # reads data/features_12238693.csv -> models/v2.json
     python fit_model.py --version v3 --sensor 12236443
+    python fit_model.py --again                  # v2 fitted again from the frozen file must equal models/v2.json
 
 What it fits is what was evaluated, refitted on every row each tier can use:
 
@@ -37,9 +38,15 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+import frozen
+import station_features
+import station_weather
+import weather
 from baselines import load_features
 from dataset import PRIMARY, HORIZON, feature_columns
 from intervals import ALPHA, CAL_WEEKS, split_calibration
+from modelfile import DEFAULT_MODEL, load_model
+from weather_live_check import LATITUDE, LONGITUDE
 
 TARGET = "y"
 RIDGE_ALPHA = 1.0             # the same alpha as train.py's make_ridge
@@ -152,6 +159,61 @@ def tier_numbers(path="results/tier_comparison.csv"):
     return out
 
 
+# ----------------------------------------------------------------------------- the launch models (2026-12-18 (15))
+def frozen_features(sensor, field=None):
+    """The whole feature table of `sensor` from its frozen file, the rows rules W and S tested, with the 16 weather
+    columns of `field` (1 or 2) from the station's own frozen weather table, or without weather if `field` is None.
+    Both fingerprints are checked first. An hour the weather table does not have stays empty: a tier cannot use
+    that row then, just as with a missing lag."""
+    path = weather.FROZEN if sensor == PRIMARY else station_features.path_of(sensor)
+    frozen.check(path)
+    f = station_features.read_features(path)
+    if field is None:
+        return f
+    table = weather.TABLE if sensor == PRIMARY else station_weather.table_of(sensor)
+    frozen.check(table)
+    return pd.concat([f, weather.lookup(f.index, weather.load(table), field)], axis=1)
+
+
+def weather_section(sensor, field):
+    """What the live job must ask Open-Meteo for this model: where, which model, which field for which hour
+    (docs/decisions.md, 2026-12-18 (15)). Both hours come from the field, never from the latest forecast: in a
+    late run that can come from a weather run less than 24 hours before the target hour, fresher than training."""
+    latitude, longitude = (LATITUDE, LONGITUDE) if sensor == PRIMARY else station_weather.PLACES[sensor]
+    return {"source": "Open-Meteo", "model": weather.MODEL, "latitude": latitude, "longitude": longitude,
+            "field": f"previous_day{field}",
+            "target_hour": f"previous_day{field}",
+            "own_hour": f"previous_day{field}",
+            "columns": [f"{part}_{name}" for part in ("target", "own") for name in weather.COLUMNS]}
+
+
+def v2_again(saved_path=DEFAULT_MODEL):
+    """Fit v2 again from Pashan's frozen file and compare every fitted number with the saved file. Returns
+    (largest difference, how many numbers were compared). Stops if a tier differs in its features, its rows or
+    its calibration rows, or if any number differs by more than 1e-9."""
+    from tiers import tier_defs
+    f = frozen_features(PRIMARY)
+    spec, _ = build_tiered_spec(f, tier_defs(feature_columns(f)), version="v2", sensor_id=PRIMARY)
+    saved = load_model(saved_path)
+    if [t["name"] for t in spec["tiers"]] != [t["name"] for t in saved["tiers"]]:
+        raise SystemExit("the tiers are not v2's tiers")
+    worst, compared = 0.0, 0
+    for new, old in zip(spec["tiers"], saved["tiers"]):
+        same = (new["features"] == old["features"] and new["trained_on"] == old["trained_on"]
+                and new["band"]["calibration_rows"] == old["band"]["calibration_rows"])
+        if not same:
+            raise SystemExit(f"tier {new['name']}: its features, rows or calibration rows are not v2's")
+        numbers = [(new[k], old[k]) for k in ("mean", "scale", "coef")]
+        numbers += [([new["intercept"]], [old["intercept"]])]
+        numbers += [([new["band"][k]], [old["band"][k]]) for k in ("lo_q", "hi_q")]
+        for a, b in numbers:
+            worst = max(worst, float(np.abs(np.asarray(a, dtype=float) - np.asarray(b, dtype=float)).max()))
+            compared += len(a)
+    if worst > 1e-9:
+        raise SystemExit(f"v2 does not come out again from the frozen file: a number differs by {worst:.1e}")
+    return worst, compared
+
+
 def check_not_overwriting(path, overwrite=False):
     """A model version is immutable: the forecasts table refers to it by name. Refuse to replace a file.
 
@@ -190,7 +252,15 @@ def main():
     ap.add_argument("--version", default="v2")
     ap.add_argument("--out", default=None, help="default: models/<version>.json")
     ap.add_argument("--overwrite", action="store_true", help="replace an existing model file (never a used one)")
+    ap.add_argument("--again", action="store_true",
+                    help="fit v2 again from the frozen file and compare it with models/v2.json; writes nothing")
     args = ap.parse_args()
+
+    if args.again:
+        worst, compared = v2_again()
+        print(f"v2 comes out again from the frozen file: {compared} numbers in 3 tiers, largest difference "
+              f"{worst:.1e}. Nothing written.")
+        return
 
     out = Path(args.out or f"models/{args.version}.json")
     check_not_overwriting(out, args.overwrite)                # before any work: fail fast
