@@ -1688,3 +1688,16 @@ Before this, the check asked for on 18 Dec (the guard on the hourly job): all 37
 job wrote exactly one v2 forecast for each of the 30 target hours from 19 Dec 08:30 to 20 Dec 13:30 UTC. Some
 runs wrote none and the next wrote two or three: the station's late readings, as on the days before the push
 (5 such hours a day from 15 to 17 Dec).
+
+## 2026-12-19 (2) — the archive's values for the live check are saved and frozen
+
+After CI on e2f28e8 was green, `python weather_live_compare.py --archive` asked Open-Meteo once, at 17:57 UTC
+(23:27 IST), which is after 14:00 UTC, the earliest moment the rule allows. The answer is saved as it came in
+`data/weather_live_check_archive.json`: 96 hours, 17 Dec 00:00 to 20 Dec 23:00 UTC, both fields
+(`previous_day1` and `previous_day2`), seven variables each, no value missing, Pashan's grid point
+(18.568176, 73.828125). Only its shape was looked at. Nothing has been compared with the snapshots.
+
+`7a91bad5f12b11c0c33a0fa3430bde0a5cf6462c986a480013a6c3e01dcbe000  data/weather_live_check_archive.json`
+
+The same sha256 is in `data/SHA256SUMS` and in `data/README.md`. The file is Open-Meteo data (CC BY 4.0) and
+goes into git.

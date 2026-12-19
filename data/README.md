@@ -58,6 +58,7 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
 | File | What it is | sha256 |
 |---|---|---|
 | `weather_live_check/SHA256SUMS` | The sha256 of each of the 63 snapshots | `700d47095b68d2fb9e893dbf3a0cd5aeabba90bb6ea873940d57948970612c1d` |
+| `weather_live_check_archive.json` | The archive's values for the same hours: one answer of the Previous Runs API (`gfs_global`, Pashan), 17 Dec 00:00 to 20 Dec 2026 23:00 UTC, asked once on 19 Dec 2026 at 17:57 UTC by `weather_live_compare.py --archive`. Nothing changed ([decisions](../docs/decisions.md), 2026-12-19 (2)) | `7a91bad5f12b11c0c33a0fa3430bde0a5cf6462c986a480013a6c3e01dcbe000` |
 
 ## Not in this repository: the PM2.5 measurements
 
