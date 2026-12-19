@@ -9,6 +9,7 @@ data/*
 !data/README.md
 !data/SHA256SUMS
 !data/weather_gfs_*.csv
+!data/weather_live_check/
 .DS_Store
 logs/
 .coverage

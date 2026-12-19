@@ -1665,3 +1665,26 @@ rule L judges Pashan only.
 `results/rule_l.txt`. It stops if a file it reads is not frozen, or if its result is there already. The
 early-saved hours do not touch it, because it scores against OpenAQ's final values; their repair comes after it,
 before the tag v2.0.
+
+## 2026-12-19 (1) — the live check's snapshots are closed and frozen
+
+The set closed at 18:30 IST (13:00 UTC). The loop was stopped after 22:32 IST; its last answer is from 17:02 UTC.
+The five answers asked after 13:00 UTC (`2026-12-19T130209Z` to `2026-12-19T170202Z`) were moved, not deleted,
+to `data/weather_live_check_after_close/`, which stays out of git: no rule reads them, and the comparison would
+skip them anyway. Then `python weather_live_compare.py` counted the set once more:
+
+- 63 files, all can be read and are complete, 1 place;
+- 59 clock hours with a snapshot (36 needed); no hour of the day missing (UTC);
+- first and last asked: 16 Dec 10:54 and 19 Dec 12:02 UTC.
+
+`python frozen.py --add-folder data/weather_live_check` wrote the folder's list, one sha256 per snapshot. The
+list's own sha256, also in `data/SHA256SUMS` and in `data/README.md`:
+
+`700d47095b68d2fb9e893dbf3a0cd5aeabba90bb6ea873940d57948970612c1d  data/weather_live_check/SHA256SUMS`
+
+The snapshots are Open-Meteo data (CC BY 4.0) and go into git with their list. No snapshot has been compared yet.
+
+Before this, the check asked for on 18 Dec (the guard on the hourly job): all 37 hourly runs since the push of 06d42a8 were green, and the
+job wrote exactly one v2 forecast for each of the 30 target hours from 19 Dec 08:30 to 20 Dec 13:30 UTC. Some
+runs wrote none and the next wrote two or three: the station's late readings, as on the days before the push
+(5 such hours a day from 15 to 17 Dec).

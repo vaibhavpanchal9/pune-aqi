@@ -44,6 +44,21 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
 |---|---|---|
 | `results/rule_w_early_rows.csv` | The 99 usable rows of Pashan's frozen file that use an hour saved before it was complete. Hours and True or False only, no measured value ([decisions](../docs/decisions.md), 2026-12-18 (8)) | `fc91df703c1cd98f7c1c531f507db0671231306d993d526cbdca33bb06e5465b` |
 
+### The weather live check: `weather_live_check/`
+
+- **What it is.** 63 answers of Open-Meteo's Previous Runs API (`gfs_global`, Pashan), asked by
+  [`weather_live_check.py`](../weather_live_check.py) from 16 Dec 2026 10:54 to 19 Dec 2026 12:02 UTC, one file
+  each, named by the time it was asked. They are the weather the live service would have seen at that moment.
+  Same credit and licence as the weather tables above.
+- **What we changed.** Nothing. The five answers asked after the set closed (19 Dec, 13:00 UTC) were moved out of
+  the folder before the freeze and are not in this repository; [`weather_live_compare.py`](../weather_live_compare.py)
+  would not use them anyway ([decisions](../docs/decisions.md), 2026-12-19 (1)).
+- The folder has its own list, `weather_live_check/SHA256SUMS`, one line per file; that list is frozen like a file.
+
+| File | What it is | sha256 |
+|---|---|---|
+| `weather_live_check/SHA256SUMS` | The sha256 of each of the 63 snapshots | `700d47095b68d2fb9e893dbf3a0cd5aeabba90bb6ea873940d57948970612c1d` |
+
 ## Not in this repository: the PM2.5 measurements
 
 OpenAQ's API names no licence for these stations (looked up on 18 Dec 2026), so the files are not published
