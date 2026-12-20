@@ -1701,3 +1701,45 @@ After CI on e2f28e8 was green, `python weather_live_compare.py --archive` asked 
 
 The same sha256 is in `data/SHA256SUMS` and in `data/README.md`. The file is Open-Meteo data (CC BY 4.0) and
 goes into git.
+
+## 2026-12-19 (3) — the live check's result: not too much, rule W uses previous_day1; one confirmation of the launch plan does not hold
+
+**Before the comparison, from the times of asking only.** The archive was asked at 17:57 UTC, so a value is
+final if its run started by 09:57 UTC on 19 Dec (entry 2026-12-18 (3)). All 177 hours that decide (59 snapshots,
+20 to 22 hours ahead) need a run that started on 19 Dec at 06:00 UTC or earlier. Of the 236 hours that are only
+reported, 6 need the run of 19 Dec 12:00 UTC; the script leaves those out and counts them.
+
+**The comparison.** After CI on 9aacaeb was green, `python weather_live_compare.py --compare` ran once and wrote
+`results/weather_live_check.txt`: 59 snapshots, no hour of the day missing, 177 hours that decide, 230 reported,
+6 left out. Each number is the mean absolute difference between the latest forecast in the snapshot and the
+archive's final `previous_day1`, divided by the column's standard deviation in training.
+
+| Column | 20 to 22 h ahead (decides) | 23 to 26 h ahead (reported) |
+|---|---|---|
+| temperature_2m | 0.033 | 0.057 |
+| relative_humidity_2m | 0.017 | 0.033 |
+| precipitation | 0.000 | 0.000 |
+| cloud_cover | 0.152 | 0.299 |
+| surface_pressure | 0.030 | 0.047 |
+| wind_speed_10m | 0.051 | 0.106 |
+| wind_east | 0.034 | 0.061 |
+| wind_north | 0.095 | 0.206 |
+| average of the eight | 0.051 | 0.101 |
+
+The limits are an average above 0.10 or any one above 0.25, on the hours that decide. The average is 0.051 and
+the largest is cloud cover, 0.152: **not too much, rule W uses `previous_day1`.** The reported hours decide
+nothing; there cloud cover is 0.299 and the average 0.101.
+
+`7a669fa2de19c22d33d41862bdb6cf53692166992d84a0b0579ffa409b583a40  results/weather_live_check.txt`
+
+The same sha256 is in `data/SHA256SUMS` and in `data/README.md`.
+
+**The confirmation that entry 2026-12-18 (15) asked for does not hold everywhere.** The hourly job will read
+`previous_day1`, and the comparison tested the latest forecast, so (15) wanted the two to be the same in the
+snapshots, 20 to 22 hours ahead. In 54 of the 59 snapshots they are, value for value. In 5 they are not: 15 of
+the 177 hours, 39 of 1,239 values. Those five were asked at 06:02, 12:02, 12:03, 12:13 and 17:41 UTC, the
+times of day at which a new GFS run comes out. In none of these 15 hours was the snapshot's `previous_day1` the
+archive's final value; the latest forecast was in 7 of them. These counts come from reading the frozen
+snapshots once in Python; no script in the repository writes them yet.
+
+Because of this, rule W was not run today. What happens next is decided in a new entry.

@@ -1,0 +1,24 @@
+The weather live check. Rule: docs/decisions.md, 2026-12-16 and 2026-12-18 (2).
+snapshots used 59 (2026-12-16T105418Z.json to 2026-12-19T120204Z.json), files that could not be used 0
+hours of the day without a snapshot (UTC): none
+archive asked at 2026-12-19 17:57 UTC
+sha256 700d47095b68d2fb9e893dbf3a0cd5aeabba90bb6ea873940d57948970612c1d  list of the snapshots
+sha256 7a91bad5f12b11c0c33a0fa3430bde0a5cf6462c986a480013a6c3e01dcbe000  archive's values
+sha256 8753502dbca4faeb26e5698dbe7983c2f0c69dca9ce2c5b5a16383c8836e0815  weather table
+sha256 4511c99e0868bc1e81e196d90ebbfc5e0035c6036fa2013d90b03002ef691f64  feature file, hours only
+hours compared: 177 that decide, 230 reported, 6 reported hours left out (archive not final)
+
+                      mean abs difference  std in training  20-22 h (decides)  23-26 h (reported)
+temperature_2m                      0.140            4.272              0.033               0.057
+relative_humidity_2m                0.418           25.258              0.017               0.033
+precipitation                       0.000            0.929              0.000               0.000
+cloud_cover                         6.853           45.026              0.152               0.299
+surface_pressure                    0.096            3.256              0.030               0.047
+wind_speed_10m                      0.350            6.808              0.051               0.106
+wind_east                           0.382           11.262              0.034               0.061
+wind_north                          0.455            4.797              0.095               0.206
+average of the eight                                                    0.051               0.101
+
+limits: average above 0.10, or any one above 0.25, or fewer than 36 snapshots, or an hour of the day missing
+not too much
+rule W uses previous_day1
