@@ -1941,3 +1941,98 @@ Transport Nagar-Nigdi's windows 1 and 6 (285, 243). A window's MAE counts the sa
 The same sha256 is in `data/SHA256SUMS` and in `data/README.md`. `results/rule_s_folds.csv` holds every window
 of every station with every digit, errors and coverage only; no rule reads it, so it is not in the list of
 frozen files.
+
+## 2026-12-21 (5) — the launch plan after rules W and S: Pashan with v2, Transport Nagar-Nigdi with the full tier alone
+
+Agreed on 21 December, before any model is fitted. The weather stays out (entry (3)), Pashan keeps v2, and one
+new station is served: Transport Nagar-Nigdi, sensor 12236457 (entry (4)). This entry says what of the launch
+plan of 2026-12-18 (15) stands, what falls away, and what is new.
+
+**The Nigdi model.** `models/v3_12236457.json`, version "v3", as (15) says for the case without weather: v2's
+recipe for another station. It is fitted once on every usable row of
+`data/stations/features_12236457_frozen_2026-12-18.csv`, up to 11 Nov 2026 23:30 UTC: the 21 columns, the
+standardised ridge with alpha 1.0, and the 80% band from the last 8 weeks, then a refit on all rows. That is
+what rule S tested.
+
+**The full tier alone.** v2 has three tiers: full (it needs 7 days of readings), day and short. Rule S tested
+the full tier only, so Nigdi's model has the full tier only. Three tiers at Nigdi would need a test of their
+own with its rule written first; that is not for now.
+
+**What rule S did not test: how often Nigdi can be forecast.** Rule S scored the hours that had every column.
+It did not ask how many hours those are. A one-off look at the frozen file, made today by hand and not by a
+script of the repository: since December 2025 the full tier could forecast 51% of the hours that have a
+reading, and 30% in the file's last 8 weeks. At Pashan it is 81% since December 2025. So about half of Nigdi's
+hours, or fewer, will have no forecast. The page shows clearly when Nigdi has no forecast and why (its last 7
+days of readings are not complete), with the time of its last forecast.
+
+**`fit_model.py`.** Today it fits from our own table and writes Pashan's test numbers into the file. For a
+station it fits from the station's frozen file, after checking its fingerprint. It refuses a station that
+`results/rule_s.txt` does not serve, and it reads that result only if it is the frozen one. It writes the
+station's own test numbers from `results/rule_s_folds.csv` into the file, and no weather section. The check
+against scikit-learn stays, a file is never overwritten, and `python fit_model.py --again` must still give v2
+exactly. Tests on made-up numbers come first.
+
+**What falls away from (15).** The weather in the hourly job, the second Pashan model, rule L's comparison,
+and the eight station weather tables. `live_weather.py` and the weather path in `forecast.py` stay in the
+code, tested and unused: no model asks for weather. The README says so.
+
+**What stays from (15).** No change to the tables. A copy of `forecasts` outside the repository before the
+first new row. The same count and sum of the old rows before and after every deploy. `models/live.json` says
+what runs and what is served, and each model runs on its own. The guard on the hourly job: before a push that
+changes it, its dry run gives exactly today's v2 forecasts; after the push, the next run is green and writes
+its v2 forecast.
+
+**Rule L becomes a report.** There is nothing to compare for Pashan. After 14 days Nigdi's live numbers are
+reported, whatever they are, against OpenAQ's final values asked on that day, as 2026-12-18 (16) describes.
+
+**The launch branch** (984d0b5, local). All of it is still needed: `/stations`, `?sensor_id=`, the commit in
+`/status`, the drop-down, a healthcheck line per model. Three things change:
+
+- The warning "quiet for more than 6 hours" changes only for a model that has the full tier alone (today:
+  Nigdi). Such a model is often quiet because its 7 days of readings are not complete, so it is warned about
+  only when it could have forecast and did not. Pashan's line behaves exactly as today, and a test proves it.
+  The healthcheck still says when Nigdi's readings themselves are old.
+- The page's text is written again with the results.
+- Its two database tests have never run. They must run and pass before that code reaches main, not for the
+  first time on main: locally against a Postgres in Docker, and then again in CI at the push.
+
+**The page and the API.** Nigdi is the second entry of the drop-down; Pashan stays the default. `/stations`
+lists both, and `/forecast` and `/stats` answer for Nigdi with `?sensor_id=12236457`. The page shows Nigdi's own
+test numbers from its model file. The seven stations that are not served are in a table of the README with
+their numbers and reasons, and the page has one sentence with a link to it. They are not in the drop-down and
+not in the API. The README explains in one line what v3 is.
+
+**The early-saved hours: the repair stays after the launch and before the tag v2.0** (2026-12-18, first
+entry), now for another reason. The repair changes the measurements table and what the hourly job reads, so
+v2's dry run could no longer be exactly as today and the guard could not hold. It needs its own plan, backup
+and tests, and two working days are left. Waiting loses nothing: our table keeps the first values and OpenAQ
+still gives the final ones. The cost: until the repair, Nigdi's live forecasts start from first-saved values,
+as Pashan's do. The test did not see that, so the live numbers can be a little worse than the test's. The
+README and the page say so.
+
+**The Diwali hours.** A small script writes for each served station, per window: how many scored hours are
+above a fixed level, their share of the error, and the mean of the other windows. Counts and shares only, no
+measured value. The level of 300 was picked after looking at Nigdi's window 6. It comes last, with the README,
+and is cut first if time is short; then the README says it in words, without the numbers.
+
+**The order of deploys,** each asked for first and each undone by a revert:
+
+1. the model file, with `models/live.json` unchanged: nothing runs or is served differently;
+2. the job writes Nigdi's rows: Nigdi goes into `also_run`, after the copy of `forecasts`. Before it, the dry
+   run shows what Nigdi's first run would write, how many rows and for which hours;
+3. the API and the healthcheck from the launch branch, with only Pashan served;
+4. the launch: `models/live.json` serves Nigdi, and the page is built again with the drop-down and the new text;
+5. the README.
+
+The aim is Wednesday 23 December; Thursday 24 is the reserve.
+
+**No forecast for an hour that has already started.** Looked up today, reading only: of the 931 forecasts in
+the table (61 of v1, 870 of v2), none was issued after its target hour had started. The nearest was 0.71
+hours ahead, once for each model: the first run of a model writes a forecast for every hour of the last 24
+whose target is still ahead, and both first runs came 43 minutes before the next target. `forecast.py` keeps an
+hour only if its target is later than the moment the run started; the database stamps `issued_at` a moment
+later. Targets are on the half hour and the job usually runs at one minute past, so the two have not met so
+far. A run that starts late, in the last seconds before a half hour, could still write such a row, because the
+hour is checked against the start of the run and not against the insert. That small gap is open. It is closed
+together with the repair of the early-saved hours, before the tag v2.0. Nigdi's first run will write such near
+forecasts too.
