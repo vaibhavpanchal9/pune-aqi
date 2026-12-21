@@ -1800,3 +1800,38 @@ and v2 has exactly one forecast for each of the 58 target hours from 19 Dec 08:3
 OpenAQ delivered nothing for any sensor, for 8 and for 6 hours (19 Dec 18:00 to 20 Dec 01:00, and 20 Dec 14:00
 to 19:00 UTC). The job ran every hour and added no rows, then wrote 10 and 7 forecasts at once when the
 readings came, 12.5 to 21.5 hours ahead instead of the usual 21.5.
+
+## 2026-12-21 (2) — the measurement for the field the job reads: inside the limits
+
+The script and its tests were pushed first (9a47acc), so the code was public before it read the real
+snapshots. After CI on it was green, `python weather_live_field.py --run` ran once and wrote
+`results/weather_live_field.txt`. Given the latest forecast, the same code gave the live check's eight numbers
+again. Then, for `previous_day1` as it was in each of the 59 snapshots, against the archive's final
+`previous_day1` (177 hours that decide, 230 reported, 6 left out because the archive was not final):
+
+| Column | latest forecast, 20 to 22 h (the live check) | `previous_day1`, 20 to 22 h (decides) | `previous_day1`, 23 to 26 h (reported) |
+|---|---|---|---|
+| temperature_2m | 0.033 | 0.034 | 0.059 |
+| relative_humidity_2m | 0.017 | 0.018 | 0.035 |
+| precipitation | 0.000 | 0.000 | 0.000 |
+| cloud_cover | 0.152 | 0.162 | 0.306 |
+| surface_pressure | 0.030 | 0.031 | 0.046 |
+| wind_speed_10m | 0.051 | 0.058 | 0.109 |
+| wind_east | 0.034 | 0.038 | 0.063 |
+| wind_north | 0.095 | 0.103 | 0.210 |
+| average of the eight | 0.051 | 0.056 | 0.103 |
+
+The average is 0.056 (limit 0.10) and the largest is cloud cover, 0.162 (limit 0.25): **inside the limits. The
+hourly job reads `previous_day1`, as planned in 2026-12-18 (15), and rule W runs on `previous_day1`.** These are
+the numbers the one-off script gave on 19 December, as entry (1) said they would be if nothing was wrong.
+
+**Reported, deciding nothing.** `previous_day1` is the latest forecast in every value in 54 of the 59 snapshots.
+In the other 5 (asked 16 Dec 12:02 and 17:41, 17 Dec 12:13, 18 Dec 06:02 and 12:03 UTC) it is not: 15 of the
+177 hours, 39 of 1,239 values. In those 15 hours the archive's final value is the latest forecast alone in 7,
+`previous_day1` alone in 0, and neither in 8. So the snapshots never show `previous_day1` ahead of the latest
+forecast. In the 162 hours where the two are the same, both are the archive's final value in 66 and neither is
+in 96: that distance to the archive is what the live check measures.
+
+`404be19fd266c06b28af59d920074123a99f80adef74b037a9868dd1ce2f0e61  results/weather_live_field.txt`
+
+The same sha256 is in `data/SHA256SUMS` and in `data/README.md`.

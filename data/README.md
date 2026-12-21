@@ -60,6 +60,7 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
 | `weather_live_check/SHA256SUMS` | The sha256 of each of the 63 snapshots | `700d47095b68d2fb9e893dbf3a0cd5aeabba90bb6ea873940d57948970612c1d` |
 | `weather_live_check_archive.json` | The archive's values for the same hours: one answer of the Previous Runs API (`gfs_global`, Pashan), 17 Dec 00:00 to 20 Dec 2026 23:00 UTC, asked once on 19 Dec 2026 at 17:57 UTC by `weather_live_compare.py --archive`. Nothing changed ([decisions](../docs/decisions.md), 2026-12-19 (2)) | `7a91bad5f12b11c0c33a0fa3430bde0a5cf6462c986a480013a6c3e01dcbe000` |
 | `results/weather_live_check.txt` | The live check's result, written once by `weather_live_compare.py --compare`: the latest forecast in the snapshots against the archive's final `previous_day1`, as eight ratios. Rule W reads from it which field to use ([decisions](../docs/decisions.md), 2026-12-19 (3)) | `7a669fa2de19c22d33d41862bdb6cf53692166992d84a0b0579ffa409b583a40` |
+| `results/weather_live_field.txt` | The same measurement for the field the hourly job reads, written once by `weather_live_field.py --run`: `previous_day1` as it was in each snapshot against the archive's final `previous_day1`, with the live check's limits ([decisions](../docs/decisions.md), 2026-12-21 (1) and (2)) | `404be19fd266c06b28af59d920074123a99f80adef74b037a9868dd1ce2f0e61` |
 
 ## Not in this repository: the PM2.5 measurements
 

@@ -1,0 +1,32 @@
+The weather the hourly job reads. Rule: docs/decisions.md, 2026-12-21 (1).
+previous_day1 as it was in each snapshot, against the archive's final previous_day1 for the same hours
+snapshots used 59 (2026-12-16T105418Z.json to 2026-12-19T120204Z.json), files that could not be used 0
+archive asked at 2026-12-19 17:57 UTC
+sha256 700d47095b68d2fb9e893dbf3a0cd5aeabba90bb6ea873940d57948970612c1d  list of the snapshots
+sha256 7a91bad5f12b11c0c33a0fa3430bde0a5cf6462c986a480013a6c3e01dcbe000  archive's values
+sha256 8753502dbca4faeb26e5698dbe7983c2f0c69dca9ce2c5b5a16383c8836e0815  weather table
+sha256 4511c99e0868bc1e81e196d90ebbfc5e0035c6036fa2013d90b03002ef691f64  feature file, hours only
+sha256 7a669fa2de19c22d33d41862bdb6cf53692166992d84a0b0579ffa409b583a40  the live check's result
+given the latest forecast, this code gives the live check's eight numbers again: yes
+hours compared: 177 that decide, 230 reported, 6 reported hours left out (archive not final)
+
+                      latest forecast 20-22 h (the live check)  previous_day1 20-22 h (decides)  previous_day1 23-26 h (reported)
+temperature_2m                                           0.033                            0.034                             0.059
+relative_humidity_2m                                     0.017                            0.018                             0.035
+precipitation                                            0.000                            0.000                             0.000
+cloud_cover                                              0.152                            0.162                             0.306
+surface_pressure                                         0.030                            0.031                             0.046
+wind_speed_10m                                           0.051                            0.058                             0.109
+wind_east                                                0.034                            0.038                             0.063
+wind_north                                               0.095                            0.103                             0.210
+average of the eight                                     0.051                            0.056                             0.103
+
+limits, the live check's own: average above 0.10, or any one above 0.25
+inside the limits: the hourly job reads previous_day1, as planned
+
+== Is previous_day1 the latest forecast? 20 to 22 hours ahead (reported, decides nothing)
+snapshots 59: the same in every value 54, not the same 5 (asked 16 Dec 12:02, 16 Dec 17:41, 17 Dec 12:13, 18 Dec 06:02, 18 Dec 12:03 UTC)
+hours 177: not the same 15
+values 1239: not the same 39
+in the 15 hours that are not the same, the archive's final value is: the latest forecast only 7, previous_day1 only 0, neither 8
+in the 162 hours that are the same, both are the archive's final value in 66
