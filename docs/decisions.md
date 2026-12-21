@@ -1881,3 +1881,63 @@ The other field, `previous_day2`, and other columns are not tried afterwards to 
 
 The same sha256 is in `data/SHA256SUMS` and in `data/README.md`. `results/rule_w_folds.csv` holds the same
 windows with every digit; no rule reads it, so it is not in the list of frozen files.
+
+## 2026-12-21 (4) — rule S's result: one of the eight stations is served, Transport Nagar-Nigdi
+
+After CI on 2fee603 was green, `python rule_s.py --run` ran once and wrote `results/rule_s.txt` and
+`results/rule_s_folds.csv`. Without weather, as rule W's frozen result says: each station's own frozen feature
+file, v2's 21 columns, Pashan's six windows with the 24-hour gap, the same ridge, a model of its own. v1.0's
+numbers for Pashan came out again first. MAE is the mean of the six windows.
+
+| Station | Scored hours | Same as now | Model | Change | Band, average | Band, worst window | Result |
+|---|---|---|---|---|---|---|---|
+| Mhada Colony (12236443) | 4,520 | 15.252 | 13.818 | -9.4% | 0.760 | 0.518 (window 2) | not served: the band's worst window |
+| Thergaon (12243017) | 4,193 | 16.602 | 16.206 | -2.4% | 0.704 | 0.535 (window 3) | not served: the MAE, and the band twice |
+| Park Street Wakad (12237996) | 2,438 | 11.582 | 11.160 | -3.6% | 0.764 | 0.469 (window 3) | not served: the band's worst window |
+| Revenue Colony-Shivajinagar (12236463) | 4,566 | 11.256 | 11.434 | +1.6% | 0.762 | 0.645 (window 3) | not served: the MAE |
+| Transport Nagar-Nigdi (12236457) | 2,863 | 17.382 | 15.092 | -13.2% | 0.764 | 0.708 (window 4) | **served** |
+| Katraj Dairy (12248370) | 2,198 | 8.141 | 8.022 | -1.5% | 0.740 | 0.481 (window 5) | not served: the MAE, and the band twice |
+| Gavalinagar (12237987) | 2,136 | 13.827 | 12.490 | -9.7% | 0.736 | 0.688 (window 3) | not served: the band's average |
+| Bhumkar Nagar (12238676) | 3,123 | 18.459 | 16.749 | -9.3% | 0.744 | 0.691 (window 6) | not served: the band's average |
+
+The three conditions of 2026-12-13 (2): at least 2,000 scored hours; the mean MAE at least 3% below "same as
+now"; the 80% band holds at least 0.75 on average and at least 0.60 in its worst window.
+
+- **Hours:** all eight pass.
+- **MAE:** five pass (Mhada Colony, Park Street Wakad, Transport Nagar-Nigdi, Gavalinagar, Bhumkar Nagar). Three
+  fail: Thergaon (-2.4%), Katraj Dairy (-1.5%) and Revenue Colony-Shivajinagar, where the model is 1.6% worse
+  than "same as now".
+- **Band:** two pass (Transport Nagar-Nigdi, Revenue Colony-Shivajinagar). Six fail: two on the average alone
+  (Gavalinagar 0.736, Bhumkar Nagar 0.744), two on the worst window alone (Mhada Colony 0.518, Park Street
+  Wakad 0.469), two on both (Thergaon, Katraj Dairy).
+
+**Rule S: one station is served, Transport Nagar-Nigdi.** The other seven are not, each for the reason in the
+table. Four of them lose only on the band: their forecast beats "same as now" by more than 3%, but the band
+does not hold what it promises, so a reader could not trust the range shown. Some miss by little (Bhumkar
+Nagar's band 0.744 against 0.75, Thergaon's MAE -2.4% against -3%). The limits were fixed before the test and
+are not moved, and nothing is tried again with other columns or with weather (2026-12-18 (13)).
+
+**What follows, as written before the test.** At the launch the service has two stations: Pashan with v2, and
+Transport Nagar-Nigdi with a model of its own without weather. Every station's numbers go into the README,
+served or not, with the reason (2026-12-13 (2)).
+
+**One number that looks odd, and why.** In Transport Nagar-Nigdi's window 6 the MAE is 45.250, and 55.497 for
+"same as now": far above every other window. I looked at its frozen file once, by hand: 9 of the window's 243
+scored hours are on 7 and 8 November, the Diwali weekend, with readings above 300, and they make 34% of the
+absolute error of "same as now" in that window. Mhada Colony and Bhumkar Nagar have such hours in their window
+6 too. They are real readings below the limit of 985, so they stay in. The size of this station's mean MAE
+comes mostly from that one window, but not its lead: over the other five windows the model's mean is 9.061
+against 9.759 for "same as now", 7.2% better (worked out from `results/rule_s_folds.csv`). The rule judges the
+six windows as they are and is not run again without those hours. No script in the repository writes the counts
+of the Diwali hours.
+
+**Thin windows,** with fewer than 300 scored hours: Gavalinagar's windows 1, 2 and 3 (135, 175, 221), Bhumkar
+Nagar's window 5 (151), Katraj Dairy's windows 3 and 4 (240, 254), Park Street Wakad's window 6 (255), and
+Transport Nagar-Nigdi's windows 1 and 6 (285, 243). A window's MAE counts the same in the mean whether it has
+135 hours or 1,001.
+
+`59732d71b4ce116a4a5947144a7648290ef7f475185a059f5cca749ba4b476ec  results/rule_s.txt`
+
+The same sha256 is in `data/SHA256SUMS` and in `data/README.md`. `results/rule_s_folds.csv` holds every window
+of every station with every digit, errors and coverage only; no rule reads it, so it is not in the list of
+frozen files.

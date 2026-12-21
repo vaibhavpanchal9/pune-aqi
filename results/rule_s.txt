@@ -1,0 +1,128 @@
+Rule S: which of the eight new stations are served. Rule: docs/decisions.md, 2026-12-13 (2) and
+2026-12-18 (13). Written once by rule_s.py.
+weather: does not go in, as rule W decided in results/rule_w.txt
+sha256 182d1f6c7e5921a400c752ffe82e08c13d18e095057314d13680a3ee37cae6ef  results/rule_w.txt
+sha256 4511c99e0868bc1e81e196d90ebbfc5e0035c6036fa2013d90b03002ef691f64  data/features_12238693_frozen_2026-11-11.csv
+sha256 209fac759eec06ff2816797ca90490d611c64ff643521349ee90cb70a2ce2420  data/stations/features_12236443_frozen_2026-12-18.csv
+sha256 0af3561a00de63adbedd824111e4b6d32982544897ae2d2185679a07b5bedb2f  data/stations/features_12243017_frozen_2026-12-18.csv
+sha256 af466706f0b32ff8202d3cc51f887108d37e2d13ff138491ac30f9341c86cb39  data/stations/features_12237996_frozen_2026-12-18.csv
+sha256 0a6bd432bbc3a6adb94249cc8db500e27f9df1bc954e93e698cb751e71b9d28b  data/stations/features_12236463_frozen_2026-12-18.csv
+sha256 b1508ccd844537128f30d0a42805e347e63aadfd6e476433316998c86f41eecf  data/stations/features_12236457_frozen_2026-12-18.csv
+sha256 7d2b7b5c4f58ae5b9daefed368f492536660d917d35e43cec6f0f4b7cb279bc8  data/stations/features_12248370_frozen_2026-12-18.csv
+sha256 ab20e9eb7c2865ee518fd4c6b66d91288f961e1dca656e94117c83a93003bd18  data/stations/features_12237987_frozen_2026-12-18.csv
+sha256 dfee73b5bc535c69e1f0946878718db0292e104ff3fad5a05637813b6c257d00  data/stations/features_12238676_frozen_2026-12-18.csv
+v1.0 came out again first: Pashan's ridge, "same as now" and band, as recorded, in every window
+
+SERVED: 1 of 8: Transport Nagar-Nigdi
+
+== Mhada Colony (12236443): NOT SERVED. It fails: band: at least 0.75 on average and 0.6 in the worst window
+              from          to  rows  same as now   model  change %  coverage    width
+window                                                                                
+1       2025-12-11  2026-02-03   763       27.139  23.588   -13.085     0.925  124.274
+2       2026-02-06  2026-04-01   485       13.997  17.859    27.587     0.518   42.013
+3       2026-04-02  2026-05-27   812        9.433   8.467   -10.239     0.754   25.738
+4       2026-05-28  2026-07-22   945        5.833   4.940   -15.313     0.760   14.899
+5       2026-07-23  2026-09-16  1001        6.378   5.331   -16.418     0.825   18.709
+6       2026-09-17  2026-11-11   514       28.732  22.724   -20.909     0.776   44.388
+PASS  at least 2000 scored hours: 4520
+PASS  mean MAE at least 3% below same as now (15.252): 13.818 (-9.4%)
+FAIL  band: at least 0.75 on average and 0.6 in the worst window: 0.760 on average, 0.518 in window 2
+mean bias +0.821
+
+== Thergaon (12243017): NOT SERVED. It fails: mean MAE at least 3% below same as now (16.602); band: at least 0.75 on average and 0.6 in the worst window
+              from          to  rows  same as now   model  change %  coverage   width
+window                                                                               
+1       2025-12-11  2026-02-03   752       26.659  26.671     0.045     0.657  67.658
+2       2026-02-05  2026-04-01   611       15.123  15.425     1.997     0.892  61.796
+3       2026-04-02  2026-05-27   937       18.250  16.791    -7.992     0.535  28.800
+4       2026-05-28  2026-07-22   590       11.991  11.248    -6.195     0.759  34.064
+5       2026-07-23  2026-09-16   825        5.163   7.244    40.326     0.622  23.474
+6       2026-09-17  2026-11-11   478       22.427  19.854   -11.474     0.757  34.293
+PASS  at least 2000 scored hours: 4193
+FAIL  mean MAE at least 3% below same as now (16.602): 16.206 (-2.4%)
+FAIL  band: at least 0.75 on average and 0.6 in the worst window: 0.704 on average, 0.535 in window 3
+mean bias -2.570
+
+== Park Street Wakad (12237996): NOT SERVED. It fails: band: at least 0.75 on average and 0.6 in the worst window
+              from          to  rows  same as now   model  change %  coverage   width
+window                                                                               
+1       2025-12-11  2026-02-03   583       15.575  16.846     8.158     0.880  64.875
+2       2026-02-05  2026-04-01   384       10.071  10.890     8.127     0.885  38.818
+3       2026-04-02  2026-05-16   335       14.974  13.190   -11.913     0.469  17.635
+4       2026-06-01  2026-07-22   450        6.706   5.747   -14.296     0.798  15.943
+5       2026-07-23  2026-09-16   431        3.869   4.697    21.387     0.940  19.647
+6       2026-09-17  2026-11-11   255       18.298  15.593   -14.783     0.612  22.333
+PASS  at least 2000 scored hours: 2438
+PASS  mean MAE at least 3% below same as now (11.582): 11.160 (-3.6%)
+FAIL  band: at least 0.75 on average and 0.6 in the worst window: 0.764 on average, 0.469 in window 3
+mean bias +2.729
+
+== Revenue Colony-Shivajinagar (12236463): NOT SERVED. It fails: mean MAE at least 3% below same as now (11.256)
+              from          to  rows  same as now   model  change %  coverage    width
+window                                                                                
+1       2025-12-11  2026-02-03   834       22.394  22.560     0.740     0.867  130.386
+2       2026-02-05  2026-04-01   782       10.776  14.027    30.171     0.671   45.033
+3       2026-04-02  2026-05-27   853        7.448   7.820     4.991     0.645   16.129
+4       2026-05-28  2026-07-22   952        6.551   5.903    -9.904     0.705   14.940
+5       2026-07-23  2026-09-16   477        5.480   5.460    -0.365     0.910   21.929
+6       2026-09-17  2026-11-11   668       14.887  12.834   -13.789     0.775   37.714
+PASS  at least 2000 scored hours: 4566
+FAIL  mean MAE at least 3% below same as now (11.256): 11.434 (+1.6%)
+PASS  band: at least 0.75 on average and 0.6 in the worst window: 0.762 on average, 0.645 in window 3
+mean bias +1.932
+
+== Transport Nagar-Nigdi (12236457): SERVED
+              from          to  rows  same as now   model  change %  coverage   width
+window                                                                               
+1       2025-12-12  2026-02-03   285       14.170  14.849     4.794     0.863  79.195
+2       2026-02-05  2026-04-01   421       14.031  12.805    -8.735     0.717  36.676
+3       2026-04-02  2026-05-27   884        8.592   7.017   -18.336     0.732  19.704
+4       2026-06-03  2026-07-22   363        5.034   4.828    -4.100     0.708  10.777
+5       2026-07-23  2026-09-13   667        6.966   5.804   -16.674     0.793  25.068
+6       2026-09-18  2026-11-11   243       55.497  45.250   -18.464     0.770  76.258
+PASS  at least 2000 scored hours: 2863
+PASS  mean MAE at least 3% below same as now (17.382): 15.092 (-13.2%)
+PASS  band: at least 0.75 on average and 0.6 in the worst window: 0.764 on average, 0.708 in window 4
+mean bias -4.087
+
+== Katraj Dairy (12248370): NOT SERVED. It fails: mean MAE at least 3% below same as now (8.141); band: at least 0.75 on average and 0.6 in the worst window
+              from          to  rows  same as now   model  change %  coverage   width
+window                                                                               
+1       2025-12-11  2026-02-03   594        8.758   7.599   -13.233     0.995  68.486
+2       2026-02-06  2026-04-01   361        7.565   8.639    14.206     0.593  15.271
+3       2026-04-02  2026-05-15   240        7.423   7.791     4.948     0.700  21.281
+4       2026-05-30  2026-07-18   254        2.463   3.149    27.861     0.870  10.220
+5       2026-07-23  2026-09-16   341       11.064   9.571   -13.496     0.481  10.870
+6       2026-09-17  2026-11-11   408       11.573  11.382    -1.653     0.799  36.036
+PASS  at least 2000 scored hours: 2198
+FAIL  mean MAE at least 3% below same as now (8.141): 8.022 (-1.5%)
+FAIL  band: at least 0.75 on average and 0.6 in the worst window: 0.740 on average, 0.481 in window 5
+mean bias +0.140
+
+== Gavalinagar (12237987): NOT SERVED. It fails: band: at least 0.75 on average and 0.6 in the worst window
+              from          to  rows  same as now   model  change %  coverage   width
+window                                                                               
+1       2025-12-12  2025-12-29   135       27.131  22.146   -18.374     0.800  79.221
+2       2026-03-03  2026-03-31   175       13.470  14.318     6.297     0.720  35.837
+3       2026-04-05  2026-05-23   221       10.013  10.889     8.742     0.688  23.598
+4       2026-05-28  2026-07-22   336        3.838   3.969     3.426     0.738  13.690
+5       2026-07-23  2026-09-16   673        4.016   4.030     0.352     0.718  12.133
+6       2026-09-18  2026-11-11   596       24.492  19.587   -20.025     0.755  41.751
+PASS  at least 2000 scored hours: 2136
+PASS  mean MAE at least 3% below same as now (13.827): 12.490 (-9.7%)
+FAIL  band: at least 0.75 on average and 0.6 in the worst window: 0.736 on average, 0.688 in window 3
+mean bias +0.186
+
+== Bhumkar Nagar (12238676): NOT SERVED. It fails: band: at least 0.75 on average and 0.6 in the worst window
+              from          to  rows  same as now   model  change %  coverage    width
+window                                                                                
+1       2025-12-11  2026-01-30   741       30.395  28.207    -7.198     0.849  110.868
+2       2026-02-27  2026-04-01   538       22.797  21.009    -7.844     0.695   55.641
+3       2026-04-13  2026-05-27   515       13.495  12.132   -10.105     0.798   39.541
+4       2026-05-28  2026-06-22   537        8.953   7.603   -15.073     0.715   19.863
+5       2026-09-05  2026-09-16   151        7.052   7.912    12.193     0.715   21.169
+6       2026-09-17  2026-11-11   641       28.060  23.629   -15.794     0.691   46.771
+PASS  at least 2000 scored hours: 3123
+PASS  mean MAE at least 3% below same as now (18.459): 16.749 (-9.3%)
+FAIL  band: at least 0.75 on average and 0.6 in the worst window: 0.744 on average, 0.691 in window 6
+mean bias -1.245
