@@ -1,0 +1,37 @@
+Rule W: the weather forecast as an input, Pashan. Rule: docs/decisions.md, 2026-12-13 (2), 2026-12-16,
+2026-12-18 (7). Written once by rule_w.py.
+weather field: previous_day1, chosen by the live check; model GFS; 21 old columns + 16 weather columns
+sha256 7a669fa2de19c22d33d41862bdb6cf53692166992d84a0b0579ffa409b583a40  results/weather_live_check.txt
+sha256 4511c99e0868bc1e81e196d90ebbfc5e0035c6036fa2013d90b03002ef691f64  data/features_12238693_frozen_2026-11-11.csv
+sha256 8753502dbca4faeb26e5698dbe7983c2f0c69dca9ce2c5b5a16383c8836e0815  data/weather_gfs_pashan.csv
+sha256 fc91df703c1cd98f7c1c531f507db0671231306d993d526cbdca33bb06e5465b  results/rule_w_early_rows.csv
+v2 came out exactly as recorded in results/model_comparison.csv and results/intervals.csv
+
+== MAE and band per window
+              from          to  rows  same as now      v2  with weather  change %  v2 coverage  weather coverage
+window                                                                                                          
+1       2025-12-11  2026-02-03   843       15.981  16.269        16.122    -0.900        0.823             0.847
+2       2026-02-05  2026-04-01   845       10.699   9.762         9.611    -1.543        0.775             0.763
+3       2026-04-02  2026-05-27  1063        9.837   8.575         8.451    -1.442        0.721             0.723
+4       2026-05-28  2026-07-22  1075        5.213   4.728         4.848     2.547        0.847             0.863
+5       2026-07-23  2026-09-16   976        5.286   4.469         4.598     2.883        0.871             0.884
+6       2026-09-17  2026-11-11   730       10.660   9.665         9.805     1.455        0.847             0.767
+
+mean of the windows: same as now 9.613, v2 8.911, with weather 8.906 (-0.1%)
+mean bias: v2 -1.408, with weather -1.437
+
+== The three conditions
+FAIL  mean MAE at most 8.733: 8.906 (v2 8.911)
+FAIL  better than v2 in at least 4 of 6 windows: better in 3
+PASS  not worse than v2 in the winter window (16.269): 16.122
+RULE W: the weather DOES NOT GO IN
+
+== The 80% band (reported, decides nothing)
+v2: mean coverage 0.814, worst window 0.721, mean width 31.4
+with weather: mean coverage 0.808, worst window 0.723, mean width 30.7
+
+== The early-saved hours in the last window (reported, decides nothing)
+                          rows  same as now      v2  with weather
+all rows                   730       10.660   9.665         9.805
+with an early-saved hour    99       20.511  19.735        19.672
+the others                 631        9.114   8.085         8.257

@@ -43,6 +43,7 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
 | File | What it is | sha256 |
 |---|---|---|
 | `results/rule_w_early_rows.csv` | The 99 usable rows of Pashan's frozen file that use an hour saved before it was complete. Hours and True or False only, no measured value ([decisions](../docs/decisions.md), 2026-12-18 (8)) | `fc91df703c1cd98f7c1c531f507db0671231306d993d526cbdca33bb06e5465b` |
+| `results/rule_w.txt` | Rule W's result, written once by `rule_w.py --run`: the weather does not go in. Rule S reads from it whether the stations are tested with weather ([decisions](../docs/decisions.md), 2026-12-21 (3)) | `182d1f6c7e5921a400c752ffe82e08c13d18e095057314d13680a3ee37cae6ef` |
 
 ### The weather live check: `weather_live_check/`
 

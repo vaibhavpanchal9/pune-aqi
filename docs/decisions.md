@@ -1835,3 +1835,49 @@ in 96: that distance to the archive is what the live check measures.
 `404be19fd266c06b28af59d920074123a99f80adef74b037a9868dd1ce2f0e61  results/weather_live_field.txt`
 
 The same sha256 is in `data/SHA256SUMS` and in `data/README.md`.
+
+## 2026-12-21 (3) — rule W's result: the weather does not go in
+
+After CI on cb88933 was green, `python rule_w.py --run` ran once and wrote `results/rule_w.txt` and
+`results/rule_w_folds.csv`. Field `previous_day1`, model GFS, v2's 21 columns plus 16 weather columns, the same
+10,225 rows, six windows, 24-hour gap and ridge. v2 came out first exactly as v1.0 recorded it.
+
+| Window | Rows | Same as now | v2 | With weather | Change |
+|---|---|---|---|---|---|
+| 1: 11 Dec 2025 to 3 Feb 2026 (winter) | 843 | 15.981 | 16.269 | 16.122 | -0.9% |
+| 2: 5 Feb to 1 Apr | 845 | 10.699 | 9.762 | 9.611 | -1.5% |
+| 3: 2 Apr to 27 May | 1,063 | 9.837 | 8.575 | 8.451 | -1.4% |
+| 4: 28 May to 22 Jul | 1,075 | 5.213 | 4.728 | 4.848 | +2.5% |
+| 5: 23 Jul to 16 Sep | 976 | 5.286 | 4.469 | 4.598 | +2.9% |
+| 6: 17 Sep to 11 Nov | 730 | 10.660 | 9.665 | 9.805 | +1.5% |
+| mean of the windows | | 9.613 | 8.911 | 8.906 | -0.1% |
+
+The three conditions of 2026-12-13 (2):
+
+1. **Fail.** The mean must be at most 8.733. It is 8.906, against v2's 8.911: 0.1% better, not 2%.
+2. **Fail.** It must be better than v2 in at least 4 of the 6 windows. It is better in 3, the first three.
+3. **Pass.** In the winter window it is not worse: 16.122 against 16.269.
+
+**Rule W: the weather does not go in.** With these 16 columns the weather forecast changes the mean by 0.1%: it
+is a little better from December to May and a little worse from June to November.
+
+**What follows, as written before the test.** Pashan keeps v2 alone, and no v3 is fitted. Rule S is tested
+without weather, and the station weather is not used (2026-12-18 (9)). Rule L has nothing to compare for
+Pashan and only reports the new stations' live numbers (2026-12-18 (16)). The hourly job needs no weather.
+The other field, `previous_day2`, and other columns are not tried afterwards to rescue the result
+(2026-12-16). The README will say what the weather bought, with these numbers.
+
+**Reported, deciding nothing.**
+
+- The 80% band: v2 holds 0.814 on average (worst window 0.721, mean width 31.4); with weather 0.808 (worst
+  0.723, mean width 30.7). Both are inside 0.77 to 0.85. In window 6 the band with weather holds 0.767, v2's
+  0.847.
+- Mean bias: v2 -1.408, with weather -1.437.
+- The early-saved hours, last window: on its 99 rows that use such an hour, same as now 20.511, v2 19.735, with
+  weather 19.672; on the other 631 rows, 9.114, 8.085 and 8.257. Weather loses to v2 in window 6 on the rows
+  without an early-saved hour too, so those hours do not explain the result.
+
+`182d1f6c7e5921a400c752ffe82e08c13d18e095057314d13680a3ee37cae6ef  results/rule_w.txt`
+
+The same sha256 is in `data/SHA256SUMS` and in `data/README.md`. `results/rule_w_folds.csv` holds the same
+windows with every digit; no rule reads it, so it is not in the list of frozen files.
