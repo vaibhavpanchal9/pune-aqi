@@ -1743,3 +1743,60 @@ archive's final value; the latest forecast was in 7 of them. These counts come f
 snapshots once in Python; no script in the repository writes them yet.
 
 Because of this, rule W was not run today. What happens next is decided in a new entry.
+
+## 2026-12-21 (1) — the live job keeps reading previous_day1; the confirmation of 18 Dec (15) is replaced by a measurement
+
+Written before anything is run today.
+
+**What was found on 19 December** (entry 2026-12-19 (3)). The launch plan, 2026-12-18 (15), has the hourly job
+read `previous_day1` and never the latest forecast. The live check compared the latest forecast with the
+archive. So (15) wanted the two to be equal in the snapshots, 20 to 22 hours ahead. They are equal in 54 of the
+59 snapshots and not in 5.
+
+**The live job keeps reading `previous_day1`,** for the target hour and for the row's own hour, as (15) says.
+Nothing in the plan changes.
+
+**Why this is no look-ahead.** For a given hour, `previous_day1` is the newest run that started at least 24
+hours earlier (2026-12-16). Read live, it is that run or an older one. It cannot be a run that started less
+than 24 hours before the hour, so the job never reads weather fresher than the model was fitted on. The five
+snapshots were asked at 06:02, 12:02, 12:03, 12:13 and 17:41 UTC, the times of day at which a new GFS run comes
+out. In none of their 15 deciding hours was `previous_day1` the archive's final value; the latest forecast was
+in 7. I read this as: when a new run comes out, the latest forecast has it a short time before `previous_day1`
+does, so for that time `previous_day1` is one run older than the latest forecast, never newer. The snapshots
+are an hour apart and cannot say how long that time is. An older run is, on average, a worse forecast, so this
+can cost v3 a little accuracy live and cannot flatter it.
+
+**The confirmation is replaced by a measurement.** "Equal" was a shortcut: if the two were equal everywhere, the
+live check's result would hold for `previous_day1` as well. They are not equal everywhere, so the live check's
+own measurement is made for the field the job reads:
+
+- `previous_day1` as it was in each snapshot, against the archive's final `previous_day1` for the same hours;
+- the same 59 snapshots, the same hours (20 to 22 ahead decide, 23 to 26 are reported), the same eight columns
+  and the same division by the column's standard deviation in training, all with the live check's own code;
+- the live check's own limits: it is inside the limits if the average of the eight is at most 0.10 and every
+  single one is at most 0.25;
+- from frozen files only: the snapshots, the archive's values, the weather table, the feature file (its hours
+  only) and the live check's result. If one of them is not the frozen file, the script stops;
+- first the same code, given the latest forecast, must give the live check's eight numbers again. If it does
+  not, the script stops.
+
+The script is `weather_live_field.py`, tested on made-up numbers. It runs once, writes
+`results/weather_live_field.txt` and never overwrites it. That file is frozen before rule W runs.
+
+**What follows.** Inside the limits: the plan of (15) stands, and rule W runs on `previous_day1`, the field the
+live check chose. Outside the limits: nothing more is run, and what to do is decided in a new entry.
+
+**Reported, deciding nothing.** In how many snapshots, hours and values `previous_day1` is not the latest
+forecast, and in the hours where they differ, which of the two is the archive's final value.
+
+**I have seen this number already.** On 19 December a one-off script that is not in the repository gave it:
+average 0.056, largest 0.162 (cloud cover). So this is not a blind test, and I say so. The limits were not
+chosen after seeing it: they are the live check's, written down on 16 December before any snapshot was
+compared. The script makes the number again inside the repository, so that anyone can check it.
+
+**Before this, the check of the hourly job.** Main was clean and the same as GitHub (9b84036), and `python
+frozen.py` found all 33 frozen files unchanged. All 33 hourly runs since the evening of 19 December were green,
+and v2 has exactly one forecast for each of the 58 target hours from 19 Dec 08:30 to 21 Dec 17:30 UTC. Twice
+OpenAQ delivered nothing for any sensor, for 8 and for 6 hours (19 Dec 18:00 to 20 Dec 01:00, and 20 Dec 14:00
+to 19:00 UTC). The job ran every hour and added no rows, then wrote 10 and 7 forecasts at once when the
+readings came, 12.5 to 21.5 hours ahead instead of the usual 21.5.
