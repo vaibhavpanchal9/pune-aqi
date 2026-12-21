@@ -103,6 +103,12 @@ A new version: `python dataset.py && python tiers.py && python fit_model.py --ve
 DEFAULT_MODEL in modelfile.py and commit both. fit_model.py refuses to overwrite an existing model file:
 a version name means one model forever, because rows in `forecasts` refer to it.
 
+A new station's model (added 21 Dec 2026): `python fit_model.py --station <sensor>` writes
+`models/v3_<sensor>.json` from the station's frozen feature file. It takes no other option. It stops unless
+rule S's frozen result serves that station, and it reads the weather only if rule W's result let it in. Such a
+model has the full tier alone, so it issues nothing for an hour whose last 7 days of readings are not complete
+(docs/decisions.md, 2026-12-21 (5)). The file goes live only when `models/live.json` names it.
+
 ## If the laptop cannot reach the database (13 Nov 2026)
 
 `could not translate host name ... neon.tech` is the laptop's DNS, not Neon and not the pipeline (the

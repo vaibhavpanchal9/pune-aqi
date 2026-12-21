@@ -45,6 +45,7 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
 | `results/rule_w_early_rows.csv` | The 99 usable rows of Pashan's frozen file that use an hour saved before it was complete. Hours and True or False only, no measured value ([decisions](../docs/decisions.md), 2026-12-18 (8)) | `fc91df703c1cd98f7c1c531f507db0671231306d993d526cbdca33bb06e5465b` |
 | `results/rule_w.txt` | Rule W's result, written once by `rule_w.py --run`: the weather does not go in. Rule S reads from it whether the stations are tested with weather ([decisions](../docs/decisions.md), 2026-12-21 (3)) | `182d1f6c7e5921a400c752ffe82e08c13d18e095057314d13680a3ee37cae6ef` |
 | `results/rule_s.txt` | Rule S's result, written once by `rule_s.py --run`: of the eight new stations, one is served, Transport Nagar-Nigdi; every station's numbers and the reason ([decisions](../docs/decisions.md), 2026-12-21 (4)) | `59732d71b4ce116a4a5947144a7648290ef7f475185a059f5cca749ba4b476ec` |
+| `results/rule_s_folds.csv` | Rule S's windows with every digit, one row per station and window: errors and coverage only. `fit_model.py --station` reads a served station's test numbers from it ([decisions](../docs/decisions.md), 2026-12-21 (6)) | `336d0bc0debf9c74cce921a02e8f4d7a667bcad6d8b0bbac3f1b2f4cb0ab8642` |
 
 ### The weather live check: `weather_live_check/`
 

@@ -2036,3 +2036,20 @@ far. A run that starts late, in the last seconds before a half hour, could still
 hour is checked against the start of the run and not against the insert. That small gap is open. It is closed
 together with the repair of the early-saved hours, before the tag v2.0. Nigdi's first run will write such near
 forecasts too.
+
+## 2026-12-21 (6) — `results/rule_s_folds.csv` is frozen, because `fit_model.py` reads it
+
+Entry (4) left this file out of the frozen list because no rule reads it. `fit_model.py --station` now does:
+it writes a served station's test numbers into the model file from this file's six rows for that station
+(the mean of the windows, and the figures over all scored hours: each window weighted by its hours). So the
+file is frozen like every file a result is made from, before any station model is fitted. It is the file rule S
+wrote; it has not changed since commit 765f968.
+
+`336d0bc0debf9c74cce921a02e8f4d7a667bcad6d8b0bbac3f1b2f4cb0ab8642  results/rule_s_folds.csv`
+
+The same sha256 is in `data/SHA256SUMS` and in `data/README.md`.
+
+`fit_model.py --station` takes no choice from outside. It stops unless rule S's result, the frozen one, says
+the station is served; it reads rule W's frozen result to know whether the weather goes in; it checks the
+fingerprint of the station's feature file; and it never writes over a model file. Its tests run on made-up
+numbers. No model has been fitted yet.

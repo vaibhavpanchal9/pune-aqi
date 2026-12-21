@@ -4,6 +4,7 @@
     python fit_model.py                          # reads data/features_12238693.csv -> models/v2.json
     python fit_model.py --version v3 --sensor 12236443
     python fit_model.py --again                  # v2 fitted again from the frozen file must equal models/v2.json
+    python fit_model.py --station 12236457       # a station that rule S serves -> models/v3_12236457.json
 
 What it fits is what was evaluated, refitted on every row each tier can use:
 
@@ -22,11 +23,16 @@ forecast.py's band equals intervals.py's band.
 The file also records where every number came from: rows and dates each tier was trained on, the
 calibration rows, the walk-forward figures read from results/tier_comparison.csv, library versions,
 the git commit. Version 1 (models/v1.json, 9 Nov) was the full tier alone and stays in the repository.
+
+--station fits the model of a new station (docs/decisions.md, 2026-12-21 (5)): v2's recipe from the station's
+frozen file, the full tier alone because rule S tested no other, and the weather only if rule W let it in. It
+takes no choice from outside: rule W's and rule S's frozen results say what is fitted, and for whom.
 """
 
 import argparse
 import json
 import platform
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,6 +45,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 import frozen
+import rule_s
 import station_features
 import station_weather
 import weather
@@ -50,6 +57,8 @@ from weather_live_check import LATITUDE, LONGITUDE
 
 TARGET = "y"
 RIDGE_ALPHA = 1.0             # the same alpha as train.py's make_ridge
+STATION_VERSION = "v3"        # a new station's model: v2's recipe for that station (2026-12-18 (15))
+STATION_TIERS = ("full",)     # rule S tested the full tier only, so a station gets no other (2026-12-21 (5))
 
 
 def fit_pipeline(train, cols):
@@ -214,6 +223,67 @@ def v2_again(saved_path=DEFAULT_MODEL):
     return worst, compared
 
 
+# ----------------------------------------------------------------------------- a new station (2026-12-21 (5))
+def served_by_rule_s(sensor):
+    """Stop unless rule S's result, the frozen one, says that this station is served. Returns its sha256."""
+    sha = frozen.check(rule_s.REPORT)
+    said = dict(re.findall(r"^== .+ \((\d+)\): (SERVED|NOT SERVED)", rule_s.REPORT.read_text(encoding="utf-8"),
+                           flags=re.M))
+    if said.get(str(sensor)) != "SERVED":
+        raise SystemExit(f"rule S does not serve sensor {sensor}: no model is fitted for it")
+    return sha
+
+
+def station_numbers(sensor):
+    """The station's figures in rule S's test, from the file rule S wrote, under the names v2's file uses.
+    mae_folds is the mean of the six windows, which is what the rule judged. The *_served figures are over all
+    scored hours together: each window's figure weighted by its hours."""
+    frozen.check(rule_s.FOLDS)
+    t = pd.read_csv(rule_s.FOLDS)
+    t = t[t["sensor"] == sensor]
+    if len(t) != 6:
+        raise SystemExit(f"{rule_s.FOLDS.name} has {len(t)} windows for sensor {sensor}, not 6")
+    hours = t["n"]
+
+    def over_all_hours(column):
+        return round(float((t[column] * hours).sum() / hours.sum()), 3)
+    return {"mae_folds": round(float(t["mae"].mean()), 3),
+            "persistence_folds": round(float(t["mae_same_as_now"].mean()), 3),
+            "n_served": int(hours.sum()), "mae_served": over_all_hours("mae"),
+            "persistence_served": over_all_hours("mae_same_as_now"),
+            "coverage": round(float(t["coverage"].mean()), 3),
+            "worst_fold_coverage": round(float(t["coverage"].min()), 3),
+            "coverage_served": over_all_hours("coverage"), "width": round(float(t["width"].mean()), 3),
+            "source": f"results/{rule_s.FOLDS.name}"}
+
+
+def station_spec(sensor):
+    """(spec, {tier name: (fitted pipeline, its rows)}) for a station that rule S serves. Every file is checked
+    against its fingerprint before it is read, and nothing is chosen here: the weather and its field come from
+    rule W's result, the station from rule S's."""
+    from tiers import tier_defs
+    tested = served_by_rule_s(sensor)
+    frozen.check(rule_s.RULE_W)                               # first the fingerprint, then what it says
+    goes_in, day = rule_s.rule_w_says(rule_s.RULE_W)
+    field = day if goes_in else None
+    source = weather.FROZEN if sensor == PRIMARY else station_features.path_of(sensor)
+    f = frozen_features(sensor, field)
+    defs = [tier for tier in tier_defs(feature_columns(f)) if tier["name"] in STATION_TIERS]
+    spec, fitted = build_tiered_spec(f, defs, version=STATION_VERSION, sensor_id=sensor)
+    numbers = station_numbers(sensor)
+    for tier in spec["tiers"]:
+        tier["walk_forward"] = {"features": len(tier["features"]), "needs_hours": tier["needs_hours"],
+                                "usable_rows": tier["trained_on"]["rows"], **numbers}
+    spec["cascade"] = {k: numbers[k] for k in ("n_served", "mae_served", "persistence_served", "source")}
+    spec["station"] = rule_s.STATIONS[sensor]
+    spec["fitted_from"] = {"file": frozen.name_of(source), "sha256": frozen.check(source)}
+    spec["tested_by"] = {"rule": "rule S (docs/decisions.md, 2026-12-21 (4))",
+                         "result": f"results/{rule_s.REPORT.name}", "sha256": tested}
+    if goes_in:
+        spec["weather"] = weather_section(sensor, field)
+    return spec, fitted
+
+
 def check_not_overwriting(path, overwrite=False):
     """A model version is immutable: the forecasts table refers to it by name. Refuse to replace a file.
 
@@ -243,8 +313,55 @@ def provenance():
     }
 
 
-def main():
+def largest_gap(spec, fitted):
+    """The self-check: for every tier, the saved numbers must predict what the scikit-learn object predicts."""
     from forecast import predict                              # the code that will use the file
+    gaps = {}
+    for tier in spec["tiers"]:
+        model, rows = fitted[tier["name"]]
+        point, _, _ = predict(tier, rows, clip=False)
+        gaps[tier["name"]] = float(np.abs(point.to_numpy() - model.predict(rows[tier["features"]])).max())
+    worst = max(gaps.values())
+    if worst > 1e-6:
+        raise SystemExit(f"JSON model disagrees with scikit-learn by {worst:.2e}; not saving")
+    return worst, len(gaps)
+
+
+def write_model(spec, fitted, out):
+    """Check the file against scikit-learn, write it, and say what is in it."""
+    worst, n_tiers = largest_gap(spec, fitted)
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(spec, indent=2) + "\n")
+
+    print(f"model {spec['version']} for sensor {spec['sensor_id']}, {spec['horizon_hours']} h ahead, "
+          f"{len(spec['tiers'])} tiers")
+    for tier in spec["tiers"]:
+        b, t, wf = tier["band"], tier["trained_on"], tier["walk_forward"] or {}
+        print(f"  {tier['name']:<5} : {len(tier['features'])} features, needs {tier['needs_hours']} h · "
+              f"trained on {t['rows']} rows through {t['through'][:16]} · "
+              f"band {b['lo_q']:+.3f} / {b['hi_q']:+.3f} ({b['calibration_rows']} calibration rows) · "
+              f"walk-forward MAE {wf.get('mae_folds')}")
+    c = spec["cascade"] or {}
+    print(f"cascade        : MAE {c.get('mae_served')} on {c.get('n_served')} out-of-sample hours "
+          f"(persistence {c.get('persistence_served')}), from {c.get('source')}")
+    print(f"self-check     : max |json - sklearn| = {worst:.1e} over {n_tiers} tiers")
+    print(f"written        : {out}  ({out.stat().st_size} bytes)")
+
+
+def fit_station(sensor):
+    """Fit a new station's model once and write models/v3_<sensor>.json. Returns the path."""
+    out = Path(f"models/{STATION_VERSION}_{sensor}.json")
+    check_not_overwriting(out)                                # before any work: fail fast
+    try:
+        spec, fitted = station_spec(sensor)
+    except (rule_s.Stop, frozen.NotFrozen) as problem:
+        raise SystemExit(f"stopped: {problem}")
+    spec.update(provenance())
+    write_model(spec, fitted, out)
+    return out
+
+
+def main(argv=None):
     from tiers import tier_defs                               # the tier definitions that were evaluated
 
     ap = argparse.ArgumentParser()
@@ -254,12 +371,20 @@ def main():
     ap.add_argument("--overwrite", action="store_true", help="replace an existing model file (never a used one)")
     ap.add_argument("--again", action="store_true",
                     help="fit v2 again from the frozen file and compare it with models/v2.json; writes nothing")
-    args = ap.parse_args()
+    ap.add_argument("--station", type=int, default=None,
+                    help="fit the model of a station that rule S serves, from its frozen file; no other option")
+    args = ap.parse_args(argv)
 
     if args.again:
         worst, compared = v2_again()
         print(f"v2 comes out again from the frozen file: {compared} numbers in 3 tiers, largest difference "
               f"{worst:.1e}. Nothing written.")
+        return
+
+    if args.station is not None:
+        if args.out or args.overwrite or args.version != "v2" or args.sensor != PRIMARY:
+            raise SystemExit("--station takes no other option: the results of rules W and S say what is fitted")
+        fit_station(args.station)
         return
 
     out = Path(args.out or f"models/{args.version}.json")
@@ -276,33 +401,7 @@ def main():
         tier["walk_forward"] = numbers.get(tier["name"])
     spec["cascade"] = numbers.get("cascade (v2)")
     spec.update(provenance())
-
-    # self-check: for every tier, the saved numbers must predict what the scikit-learn object predicts
-    gaps = {}
-    for tier in spec["tiers"]:
-        model, rows = fitted[tier["name"]]
-        point, _, _ = predict(tier, rows, clip=False)
-        gaps[tier["name"]] = float(np.abs(point.to_numpy() - model.predict(rows[tier["features"]])).max())
-    worst = max(gaps.values())
-    if worst > 1e-6:
-        raise SystemExit(f"JSON model disagrees with scikit-learn by {worst:.2e}; not saving")
-
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(json.dumps(spec, indent=2) + "\n")
-
-    print(f"model {spec['version']} for sensor {spec['sensor_id']}, {spec['horizon_hours']} h ahead, "
-          f"{len(spec['tiers'])} tiers")
-    for tier in spec["tiers"]:
-        b, t, wf = tier["band"], tier["trained_on"], tier["walk_forward"] or {}
-        print(f"  {tier['name']:<5} : {len(tier['features'])} features, needs {tier['needs_hours']} h · "
-              f"trained on {t['rows']} rows through {t['through'][:16]} · "
-              f"band {b['lo_q']:+.3f} / {b['hi_q']:+.3f} ({b['calibration_rows']} calibration rows) · "
-              f"walk-forward MAE {wf.get('mae_folds')}")
-    c = spec["cascade"] or {}
-    print(f"cascade        : MAE {c.get('mae_served')} on {c.get('n_served')} out-of-sample hours "
-          f"(persistence {c.get('persistence_served')}), from results/tier_comparison.csv")
-    print(f"self-check     : max |json - sklearn| = {worst:.1e} over {len(gaps)} tiers")
-    print(f"written        : {out}  ({out.stat().st_size} bytes)")
+    write_model(spec, fitted, out)
 
 
 if __name__ == "__main__":
