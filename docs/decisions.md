@@ -2053,3 +2053,35 @@ The same sha256 is in `data/SHA256SUMS` and in `data/README.md`.
 the station is served; it reads rule W's frozen result to know whether the weather goes in; it checks the
 fingerprint of the station's feature file; and it never writes over a model file. Its tests run on made-up
 numbers. No model has been fitted yet.
+
+## 2026-12-21 (7) — the Nigdi model is fitted: `models/v3_12236457.json`
+
+After CI on 4dd836e was green, `python fit_model.py --station 12236457` ran once. It read rule S's and rule
+W's frozen results, the station's frozen feature file (sha256 `b1508ccd…1eecf`) and `results/rule_s_folds.csv`,
+and wrote the file. Its numbers:
+
+- version "v3", Transport Nagar-Nigdi (12236457), 24 hours ahead, no weather section;
+- one tier, "full": v2's 21 columns, and it needs 168 hours of readings;
+- learned from 5,462 rows, from 1 Mar 2025 06:30 to 11 Nov 2026 23:30 UTC;
+- the band's two numbers: -0.357 below and +0.941 above (`lo_q` -0.35658048221997407, `hi_q`
+  0.941043864835324), from 243 calibration rows, the last 8 weeks;
+- the file's numbers predict what scikit-learn predicts: largest difference 0.0;
+- the test numbers of rule S, of two kinds. The mean of the six windows, which is what the rule judged: MAE
+  15.092 against 17.382 for "same as now", band 0.764 with 0.708 in the worst window. Over all 2,863 scored
+  hours together, each window weighted by its hours: MAE 11.333 against 13.098, band 0.757.
+
+`b9ea4f438b873c7cf666ee935ce4f43e372aab80471654147c0439b3a114f72f  models/v3_12236457.json`
+
+**The band is wide and lopsided.** Its upper number is +0.941; v2's is +0.416 (and -0.253 below, from 730
+calibration rows). For a forecast of 60 the band is 39 to 116; with v2's numbers it would be 45 to 85. The
+band comes from the model's errors in the file's last 8 weeks, 17 Sep to 11 Nov 2026. Those 243 hours hold the
+Diwali weekend and the start of the smoky season, when the readings were often far above the forecast. It is
+the recipe that rule S tested and that made v2's band, and nothing about it is changed.
+
+**This final band has never been scored.** Rule S tested the recipe in six windows, each with a band from the
+8 weeks before it. The band in the file comes from the last 8 weeks and has no later hours to be tried on. v2's
+band was in the same place at its launch. The live record will show what it holds.
+
+**Deploy 1.** The file is committed with this entry. `models/live.json` is unchanged and names only v2, so
+nothing runs the new file and nothing serves it. Before the push, the dry run of the hourly job named v2 and
+Pashan alone.
