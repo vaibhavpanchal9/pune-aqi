@@ -1,6 +1,6 @@
 # Tests
 
-408 automated tests (18 Dec 2026). 373 need nothing but Python. 35 need a Postgres, and get a real one.
+427 automated tests (21 Dec 2026). 392 need nothing but Python. 35 need a Postgres, and get a real one.
 
 ## Running them
 
@@ -36,6 +36,7 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_weather_live_check.py` | The hourly weather snapshots: which model, place and hours are asked for; a snapshot is never overwritten; a failed request is tried again and never ends the run | Nothing (fake internet, fake sleep) |
 | `tests/test_weather.py` | The archive of past weather forecasts: only forecasts made a day or two earlier are asked for; a saved month is never asked for again; an answer with other hours, another place or another clock is refused; which hour a row gets; the wind split; a row without weather stops the work | Nothing (fake internet, fake sleep) |
 | `tests/test_weather_live_compare.py` | The weather live check, on made-up numbers: which snapshots count; which hours decide; each limit on its own; nothing is compared while counting; not before the archive's values are final, and only once | Nothing (no internet, never the real snapshots) |
+| `tests/test_weather_live_field.py` | The live check's measurement for the field the hourly job reads, on made-up numbers: it reads `previous_day1` as it was in the snapshot, not the latest forecast; the live check's own limits, each on its own and exactly at the limit; only the hours 20 to 22 decide; the live check's numbers must come out again first; only frozen files, only once; where the two fields differ, which one is the archive's final value | Nothing (no internet, never the real snapshots) |
 | `tests/test_weather_quality.py` | The check of the weather values: impossible values, stuck stretches, a clock that is off, empty and absent hours; every station's table gets Pashan's checks and a line in the overview, written once and only from frozen tables; Pashan's report is still the one in `results/` | Nothing (Pashan's table and report, both in git) |
 | `tests/test_station_hours.py` | The download of the eight stations' final values: month by month without a hole; up to the target of rule S's last row; values kept as they came; a saved station is never asked for again; a failure stops and the next run goes on | Nothing (fake OpenAQ) |
 | `tests/test_frozen.py` | The fingerprint check: one changed character, a swapped file, a file that is gone or new, or a sha256 that is not in the log stops the work; `data/README.md` has a row with the full sha256 of every frozen file | Nothing |
