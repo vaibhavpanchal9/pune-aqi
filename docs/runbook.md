@@ -155,6 +155,12 @@ from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by 
 - **CI does not catch a hand-edited page** if the push changes only `docs/index.html`: CI skips pushes
   that touch only `docs/`. Step 2 is the guard.
 
+## Checking an API deploy (added 18 Dec 2026)
+
+After a push that rebuilds the API, `curl -s https://pune-aqi-api.onrender.com/status` must name the new
+commit in `commit`. Until it does, Render is still building or the build failed, and the old build answers.
+Then `/status`, `/stats` and `/forecast` must answer as before, and the live page must load.
+
 ## Which models run every hour (added 18 Dec 2026)
 
 The hourly job runs every model listed in `models/live.json`, the served ones and those under "also_run", each
@@ -170,6 +176,21 @@ named by `DEFAULT_MODEL` in modelfile.py.
 - **`origin hours : N in the last 24 h -> full 0, no tier N`** and **`nothing to issue this run`** under Nigdi's
   model: its last 7 days of readings are not complete for any hour. That is normal for a model with the full
   tier alone, and the run stays green.
+- **`QUIET: <model> has issued nothing ...`** from the healthcheck: a model with several tiers, like Pashan's v2,
+  has written nothing for more than 6 hours, for example while Open-Meteo gives no weather. The job stays green.
+  The line per model above it says when it last issued, how many hours ahead it has on file, and how many origin
+  hours of the day before got no forecast from it: those are lost, their target hours have passed.
+- **A model with one tier**, like Nigdi's v3 with the full tier alone, is not called quiet: it issues nothing for
+  an hour whose last 7 days of readings are not complete, and that is how it works. Its line also says how many
+  of the hours without a forecast had every column, and how old its station's newest reading is.
+  - **`MISSED: <model> issued nothing for N hours of the day before that had every column`**: the model could
+    have forecast those hours and did not. Look at the runs of that day for `FAILED`. Hours before the model's
+    first forecast, and readings that were saved after their target hour began, are not counted. "Every column"
+    is decided by `forecast.py`'s own code on the readings in the table now.
+  - **`LATE: the newest reading of sensor <id> is N h old`**: that station's readings are more than 6 hours
+    old. Theirs, not ours; the job stays green.
+- **`models : no lines per model (...)`**: the lines per model could not be made. They are extra: the verdict
+  below them is decided as before, by our last good run and the newest reading.
 - **Before a push that changes the hourly job**, run today's job and the new one as dry runs with the same
   `--now`, in one go and not near :01, and compare them: they must give the same v2 forecasts. "Today's" is all
   of today's code, what is live on `origin/main`, not only today's `forecast.py`. Python looks for a module in

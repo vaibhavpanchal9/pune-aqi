@@ -51,11 +51,18 @@ def fake_stats(sensor_id=service.SENSOR):
             "trained_on": {"rows": 10186, "from": "2025-02-25", "through": "2026-11-07"}}
 
 
+def fake_stations():
+    return {"default": service.SENSOR,
+            "stations": [{"sensor_id": sensor, "station": f"Station {sensor}", "model_version": spec["version"],
+                          "weather": (spec.get("weather") or {}).get("field")} for sensor, spec in service.SERVED.items()]}
+
+
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(service, "forecast", fake_forecast)
     monkeypatch.setattr(service, "health", fake_health)
     monkeypatch.setattr(service, "stats", fake_stats)
+    monkeypatch.setattr(service, "stations", fake_stations)
     return TestClient(app_module.app)
 
 
@@ -198,3 +205,69 @@ def test_another_address_may_only_read(client):
 def test_no_cookies_or_logins_are_accepted_from_another_address(client):
     headers = client.get("/health", headers={"Origin": PAGE}).headers
     assert "access-control-allow-credentials" not in headers
+
+
+# ---------------------------------------------------------------- several stations (docs/decisions.md, 2026-12-18 (15))
+OTHER = 12236443                                         # Mhada Colony, as a second served station
+
+
+@pytest.fixture
+def two(client, monkeypatch):
+    """A second served station next to Pashan, as models/live.json may list it after the launch."""
+    weathered = {**service.SPEC, "sensor_id": OTHER, "version": "v3", "weather": {"field": "previous_day1"}}
+    monkeypatch.setattr(service, "SERVED", {service.SENSOR: service.SPEC, OTHER: weathered})
+    return client
+
+
+def test_until_the_launch_the_api_serves_pashan_alone_with_v2():
+    assert list(service.SERVED) == [service.SENSOR] and service.MODEL_VERSION == "v2"
+
+
+def test_forecast_and_stats_answer_for_every_served_station(two):
+    for path in ("/forecast", "/stats"):
+        r = two.get(f"{path}?sensor_id={OTHER}")
+        assert r.status_code == 200 and r.json()["sensor_id"] == OTHER
+
+
+def test_without_a_sensor_id_every_route_answers_for_pashan_as_before(two):
+    assert two.get("/forecast").json()["sensor_id"] == service.SENSOR
+    assert two.get("/stats").json()["sensor_id"] == service.SENSOR
+    assert two.get("/status").json()["data"]["sensor_id"] == service.SENSOR
+
+
+@pytest.mark.parametrize("path", ["/forecast", "/stats"])
+def test_a_station_that_is_not_served_is_404(two, path):
+    r = two.get(f"{path}?sensor_id=999")
+    assert r.status_code == 404 and "no model" in r.json()["detail"]
+
+
+def test_stations_lists_every_served_station_with_the_default_first(two):
+    body = two.get("/stations").json()
+    assert body["default"] == service.SENSOR
+    assert [(s["sensor_id"], s["model_version"], s["weather"]) for s in body["stations"]] == [
+        (service.SENSOR, "v2", None), (OTHER, "v3", "previous_day1")]
+
+
+def test_the_404_names_what_is_served_in_the_same_words_as_before(client):
+    assert client.get("/forecast?sensor_id=999").json()["detail"] == f"no model for sensor 999; served: {service.SENSOR}"
+
+
+def test_nigdis_sensor_is_refused_until_the_launch(client):
+    for path in ("/forecast", "/stats"):
+        r = client.get(f"{path}?sensor_id=12236457")
+        assert r.status_code == 404 and "no model for sensor 12236457" in r.json()["detail"]
+
+
+def test_the_root_names_the_list_of_stations(client):
+    assert "/stations" in client.get("/").json()["endpoints"]
+
+
+# ---------------------------------------------------------------- which commit the API runs
+def test_status_and_health_name_the_commit_the_api_runs(client, monkeypatch):
+    monkeypatch.setattr(service, "COMMIT", "06d42a8f1c")
+    assert client.get("/status").json()["commit"] == client.get("/health").json()["commit"] == "06d42a8f1c"
+
+
+def test_the_commit_is_the_one_render_sets_and_unknown_without_render():
+    assert service.running_commit({"RENDER_GIT_COMMIT": "06d42a8f1c"}) == "06d42a8f1c"
+    assert service.running_commit({}) == service.running_commit({"RENDER_GIT_COMMIT": ""}) == "unknown"

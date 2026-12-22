@@ -1,10 +1,10 @@
 # Tests
 
-447 automated tests (22 Dec 2026). 412 need nothing but Python. 35 need a Postgres, and get a real one.
+484 automated tests (22 Dec 2026). 437 need nothing but Python. 47 need a Postgres, and get a real one.
 
 ## Running them
 
-Everything that needs no database (the 35 database tests are skipped):
+Everything that needs no database (the 47 database tests are skipped):
 
 ```bash
 python -m pytest -q
@@ -28,9 +28,10 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 
 | File | What it pins down | Needs |
 |---|---|---|
-| `tests/test_db_integration.py` | The real SQL: `schema.sql`, readings saved once, an ingest run and its row in `ingestion_runs`, `forecast.py` end to end, the queries behind `/forecast`, `/stats` and `/health`, the local copy, the read-only role | A local Postgres |
+| `tests/test_db_integration.py` | The real SQL: `schema.sql`, readings saved once, an ingest run and its row in `ingestion_runs`, `forecast.py` end to end, the queries behind `/forecast`, `/stats` and `/health`, the local copy, the read-only role; two stations and two Pashan models in one table, each answer from its station's served model; rows of another station and model in the tables change no answer for Pashan; the healthcheck names every live model and counts the hours it missed; a one-tier model with a hole in its week is quiet without a warning, is named when hours with every column got no forecast, is not blamed for hours before its first forecast or for readings that came too late, and its station's old readings are named; when the lines per model fail, one line says so and the verdict, the exit code and every other line are what they were, for green, for upstream lag and for red | A local Postgres |
 | `tests/test_openaq_client.py` | What the OpenAQ client retries, what it never retries, how long it waits, paging | Nothing (fake internet, fake sleep) |
-| `tests/test_api.py` | Status codes and response shapes of the API | Nothing (fake queries) |
+| `tests/test_api.py` | Status codes and response shapes of the API; until the launch it serves Pashan alone with v2; `/forecast` and `/stats` answer for every served station and for Pashan without a `sensor_id`; a station that is not served gets 404, in the same words as before, and so does Nigdi's until the launch; `/stations` lists the served stations, the default first; `/status` and `/health` name the commit the API runs, Render's or `unknown` | Nothing (fake queries) |
+| `tests/test_healthcheck.py` | The healthcheck's line per model. A model with several tiers: its line, and the warning when it has issued nothing for more than 6 hours or never. A model with one tier: its own line, no warning for being quiet, a warning when an hour had every column and got no forecast, and one when its station's readings are old; Pashan's line is the same with or without Nigdi's model in the list; "every column" is decided by the hourly job's own code | Nothing (made-up numbers and readings) |
 | `tests/test_transform.py` | Turning OpenAQ's JSON into rows | Nothing (saved answers in `tests/fixtures/`) |
 | `tests/test_page.py` | The live page: `docs/index.html` is exactly what `page/` builds; `build_page.py --check` tells an up-to-date page from a stale one; the saved copy inside the page is the three answers in `page/saved_answers.json`; the page asks `/status`, `/stats` and `/forecast`, never `/health`; a template without its marks is refused | Nothing (no network) |
 | `tests/test_weather_live_check.py` | The hourly weather snapshots: which model, place and hours are asked for; a snapshot is never overwritten; a failed request is tried again and never ends the run | Nothing (fake internet, fake sleep) |

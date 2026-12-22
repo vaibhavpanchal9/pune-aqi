@@ -4,8 +4,9 @@
     python forecast.py --dry-run          # compute and print, write nothing
     python forecast.py --model models/v2.json --now 2026-11-12T06:00:00Z
 
-Which models: every one in models/live.json, each on its own (docs/decisions.md, 2026-12-18 (15)); until the
-launch that is v2 alone. A model with weather reads it through live_weather.py: both hours from its field,
+Which models: every one in models/live.json, each on its own (docs/decisions.md, 2026-12-18 (15)): the served
+ones first, then those that also run. Since 22 Dec 2026 that is Pashan's v2, then Transport Nagar-Nigdi's v3,
+which has the full tier alone. A model with weather reads it through live_weather.py: both hours from its field,
 never from the latest forecast. If Open-Meteo gives none, that model issues nothing in this run and the next
 run tries again; that does not fail the run. An error in one model fails the run, after the others have run.
 

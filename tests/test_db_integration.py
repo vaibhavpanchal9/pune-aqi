@@ -19,6 +19,7 @@ Safety. These tests create and DROP databases and a role, so:
     db.get_conn() really landed there BEFORE it empties any table. The cloud database is never touched.
 """
 
+import json
 import logging
 import math
 import os
@@ -33,6 +34,7 @@ import pytest
 
 import dataset
 import db
+import fit_model
 import forecast
 import healthcheck
 import ingest
@@ -114,7 +116,7 @@ def conn(scratch_urls, monkeypatch):
     with c.cursor() as cur:
         cur.execute(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE")
     c.commit()
-    for answer in (service.health, service.forecast, service.stats):
+    for answer in (service.health, service.forecast, service.stats, service.stations):
         answer.cache_clear()                                  # an answer remembered from another test is stale
     HOUR["now"] = now().replace(minute=0, second=0, microsecond=0)
     yield c
@@ -729,3 +731,212 @@ def test_the_api_role_can_read_and_cannot_write(conn, scratch_urls):
     still_read_only = make_readonly_role.check(
         make_readonly_role.url_for_role(scratch_urls[SCRATCH], TEST_ROLE, newer), make_readonly_role.TABLES)[1]
     assert still_read_only
+
+
+def test_each_served_station_is_answered_from_its_own_model(conn, monkeypatch):
+    """Two stations and two Pashan models in one table: every answer takes only its station's served model
+    (docs/decisions.md, 2026-12-18 (15)). Nothing written before is touched."""
+    other = 12236443
+    register(conn)
+    register(conn, sensor_id=other, location_id=2, name="Other station")
+    forecast.write_rows(conn, forecast_frame([2, 3], point=50.0))                                   # Pashan, v2
+    forecast.write_rows(conn, forecast_frame([2, 3, 4], point=60.0).assign(model_version="v3"))     # Pashan, v3
+    forecast.write_rows(conn, forecast_frame([2], point=70.0).assign(sensor_id=other, model_version="v3"))
+    monkeypatch.setattr(service, "SERVED", {SENSOR: service.SPEC,
+                                            other: {**service.SPEC, "sensor_id": other, "version": "v3"}})
+    pashan, theirs = service.forecast(SENSOR), service.forecast(other)
+    assert [r["point"] for r in pashan["forecasts"]] == [50.0, 50.0] and pashan["model_version"] == VERSION
+    assert [r["point"] for r in theirs["forecasts"]] == [70.0] and theirs["model_version"] == "v3"
+    assert theirs["station"] == "Other station"
+    assert service.stats(other)["model_version"] == "v3"
+    assert [s["sensor_id"] for s in service.stations()["stations"]] == [SENSOR, other]
+    assert count(conn, "forecasts") == 6
+
+
+def pashans_answers():
+    """Every answer the API gives for Pashan, asked afresh, without the three fields that are read off the clock."""
+    for answer in (service.health, service.forecast, service.stats, service.stations):
+        answer.cache_clear()
+    health = service.health()
+    health = {**health, "checked_at": None, "pipeline": {**health["pipeline"], "hours_since_ok_run": None},
+              "data": {**health["data"], "hours_since_newest": None}}
+    return {"health": health, "forecast": service.forecast(), "stats": service.stats(), "stations": service.stations()}
+
+
+def test_rows_of_another_station_and_model_change_no_answer_for_pashan(conn):
+    """Since deploy 2 the table holds forecasts of Transport Nagar-Nigdi's v3 (docs/decisions.md, 2026-12-22 (1)).
+    With that station's readings and forecasts in the tables, past and ahead, every answer for Pashan is what it
+    was before they came."""
+    other = 12236457
+    register(conn)
+    register(conn, sensor_id=other, location_id=2, name="Other station")
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO ingestion_runs (run_at, source, mode, status, rows_inserted) "
+                    "VALUES (%s, 'openaq', 'live', 'ok', 13)", (ago(0),))
+    conn.commit()
+    db.insert_measurements(conn, hourly_readings(60, 2))
+    for hours_ago in (30, 20, 5):                                            # scored: their hours have a reading
+        add_forecast(conn, ago(hours_ago), 45.0 + hours_ago, 30.0, 70.0)
+    forecast.write_rows(conn, forecast_frame([2, 3, 4], point=50.0))         # still ahead
+    before = pashans_answers()
+    assert before["stats"]["live"]["scored_hours"] == 3 and len(before["forecast"]["forecasts"]) == 3
+
+    db.insert_measurements(conn, [{**r, "sensor_id": other, "value": r["value"] + 50} for r in hourly_readings(60, 1)])
+    theirs = forecast_frame([-30, -20, -5, 1, 2, 3, 4, 5], point=99.0).assign(sensor_id=other, model_version="v3")
+    assert forecast.write_rows(conn, theirs) == 8
+
+    assert pashans_answers() == before
+    assert count(conn, "forecasts") == 14 and count(conn, "forecasts", f"sensor_id = {other}") == 8
+
+
+# ----------------------------------------------------------------------------- the healthcheck and a model with one tier
+OTHER = 12236457
+
+
+def readings_of(sensor_id, oldest, newest, except_hours=()):
+    return [{**r, "sensor_id": sensor_id} for r in hourly_readings(oldest, newest, except_hours)]
+
+
+def saved_after(conn, sensor_id, hours):
+    """In a test every reading is saved now. Say instead that each was saved so many hours after its own hour."""
+    with conn.cursor() as cur:
+        cur.execute("UPDATE measurements SET ingested_at = measured_at + make_interval(hours => %s) "
+                    "WHERE sensor_id = %s", (hours, sensor_id))
+    conn.commit()
+
+
+def their_forecast(conn, origin_hours_ago, version, issued_hours_ago):
+    """A forecast of the other station's model, made from the hour `origin_hours_ago`."""
+    with conn.cursor() as cur:
+        cur.execute("""INSERT INTO forecasts (sensor_id, origin_time, target_time, horizon_hours, point, lower, upper,
+                                              model_version, tier, issued_at)
+                       VALUES (%s, %s, %s, 24, 60, 40, 110, %s, 'full', %s)""",
+                    (OTHER, ago(origin_hours_ago), ago(origin_hours_ago - 24), version, ago(issued_hours_ago)))
+    conn.commit()
+
+
+@pytest.fixture
+def one_tier_live(conn, monkeypatch, tmp_path):
+    """Pashan's v2 and, for another station, a made-up model with the full tier alone, both in the live list.
+    Our job ran an hour ago, Pashan's newest reading is 2 hours old, and the other model wrote its first
+    forecast 60 hours ago."""
+    from tests.test_forecast import readings_until
+    f = forecast.feature_rows(readings_until(pd.Timestamp("2026-11-01", tz="UTC"), hours=24 * 120))
+    spec, _ = fit_model.build_spec(dataset.usable(f), dataset.feature_columns(f), version="vone", sensor_id=OTHER)
+    path = tmp_path / "vone.json"
+    path.write_text(json.dumps(spec))
+    monkeypatch.setattr(healthcheck, "live_models", lambda: {"run": ["models/v2.json", str(path)]})
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    register(conn)
+    register(conn, sensor_id=OTHER, location_id=2, name="Other station")
+    pipeline_state(conn, run_hours_ago=1, reading_hours_ago=2)
+    their_forecast(conn, origin_hours_ago=63, version="vone", issued_hours_ago=60)
+    return "vone"
+
+
+def test_a_one_tier_model_with_a_hole_in_its_week_is_quiet_and_gets_no_warning(conn, capsys, one_tier_live):
+    """Its last forecast is 60 hours old. With several tiers that is a warning; with one tier and no complete
+    week it is how the model works (docs/decisions.md, 2026-12-21 (5))."""
+    hole = range(72, 101)          # the day before is 24 to 47 hours ago: its readings of 48 hours before are all gone
+    db.insert_measurements(conn, readings_of(OTHER, 240, 2, except_hours=hole))
+    saved_after(conn, OTHER, hours=4)
+    code, out = run_healthcheck(capsys)
+    assert code == 0 and "STATUS: OK\n" in out
+    assert f"model vone {OTHER}" in out and "24 hours of the day before without a forecast, 0 of them with every column" in out
+    assert "MISSED" not in out and "QUIET: vone" not in out and "LATE" not in out
+
+
+def test_a_one_tier_model_is_named_when_hours_with_every_column_got_no_forecast(conn, capsys, one_tier_live):
+    db.insert_measurements(conn, readings_of(OTHER, 240, 2))                 # ten days without a hole
+    saved_after(conn, OTHER, hours=4)
+    for origin in (30, 31, 32):                                              # three hours of the day before got theirs
+        their_forecast(conn, origin, "vone", issued_hours_ago=origin - 4)
+    code, out = run_healthcheck(capsys)
+    assert code == 0 and "STATUS: OK\n" in out                               # the job stays green
+    assert "21 hours of the day before without a forecast, 21 of them with every column" in out
+    assert f"MISSED: vone for sensor {OTHER} issued nothing for 21 hours of the day before that had every column" in out
+
+
+def test_hours_from_before_the_models_first_forecast_are_not_held_against_it(conn, capsys, monkeypatch, one_tier_live):
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM forecasts WHERE sensor_id = %s", (OTHER,))   # a scratch database: start the model later
+    conn.commit()
+    their_forecast(conn, origin_hours_ago=13, version="vone", issued_hours_ago=10)
+    db.insert_measurements(conn, readings_of(OTHER, 240, 2))
+    saved_after(conn, OTHER, hours=4)
+    code, out = run_healthcheck(capsys)
+    # the first forecast was written 10 hours ago: only hours whose target came after that count, 24 to 33 hours ago
+    assert code == 0 and "24 hours of the day before without a forecast, 10 of them with every column" in out
+    assert f"MISSED: vone for sensor {OTHER} issued nothing for 10 hours" in out
+
+
+def test_a_reading_that_came_after_its_target_hour_began_is_not_held_against_the_model(conn, capsys, one_tier_live):
+    db.insert_measurements(conn, readings_of(OTHER, 240, 2))                 # all saved now: more than a day late
+    code, out = run_healthcheck(capsys)
+    assert code == 0 and "24 hours of the day before without a forecast, 0 of them with every column" in out
+    assert "MISSED" not in out
+
+
+def test_the_healthcheck_says_when_the_readings_of_a_one_tier_models_station_are_old(conn, capsys, one_tier_live):
+    db.insert_measurements(conn, readings_of(OTHER, 240, 8))                 # the newest is 8 hours old
+    saved_after(conn, OTHER, hours=4)
+    code, out = run_healthcheck(capsys)
+    assert code == 0 and "STATUS: OK\n" in out                               # Pashan's readings are fresh: no upstream lag
+    assert f"LATE: the newest reading of sensor {OTHER} is 8." in out and "h old. The job stays green" in out
+
+
+def without_the_lines_per_model(out):
+    """The healthcheck's output without what the per-model block prints: its lines, its warnings, its one error line."""
+    extra = ("  model ", "  models ", "  QUIET: ", "  MISSED: ", "  LATE: ")
+    return [line for line in out.splitlines() if not line.startswith(extra)]
+
+
+@pytest.mark.parametrize("run_hours_ago, reading_hours_ago, code, verdict", [
+    (1, 2, 0, "  STATUS: OK"),                                                    # green
+    (1, healthcheck.UPSTREAM_HOURS + 1, 0, "  STATUS: OK (our job runs) — UPSTREAM LAG"),   # theirs is late: still green
+    (healthcheck.STALE_HOURS + 1, 2, 1, "  STATUS: BROKEN")])                     # ours is late: red
+def test_when_the_lines_per_model_fail_the_verdict_and_the_exit_code_are_what_they_were(
+        conn, capsys, monkeypatch, run_hours_ago, reading_hours_ago, code, verdict):
+    """The lines per model are extra. If they cannot be made, one line says so, and everything else the
+    healthcheck prints and returns is what it is without them: the same lines, the same verdict, the same code."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    register(conn)
+    pipeline_state(conn, run_hours_ago, reading_hours_ago)
+    code_whole, out_whole = run_healthcheck(capsys)
+
+    def broken(cur):
+        raise RuntimeError("made-up error")
+    monkeypatch.setattr(healthcheck, "model_report", broken)
+    code_broken, out_broken = run_healthcheck(capsys)
+
+    assert code_broken == code_whole == code
+    assert verdict in out_whole and verdict in out_broken
+    assert "  model v2 " in out_whole and "  model " not in out_broken
+    assert out_broken.count("  models              : no lines per model (RuntimeError: made-up error)") == 1
+    assert without_the_lines_per_model(out_broken) == without_the_lines_per_model(out_whole)
+
+
+def test_today_s_healthcheck_printed_these_lines_and_the_new_one_still_prints_them_first(conn, capsys, monkeypatch):
+    """What the healthcheck printed before it had a line per model: the same lines, in the same order."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    register(conn)
+    pipeline_state(conn, run_hours_ago=1, reading_hours_ago=2)
+    lines = without_the_lines_per_model(run_healthcheck(capsys)[1])
+    starts = ["=" * 58, "  PUNE AQI PIPELINE HEALTH", "=" * 58, "  total rows          : 1", "  distinct sensors    : 1",
+              "  data range          : ", "  hours since newest  : 2.0", "  days collecting     : 0", "-" * 58,
+              "  runs in last 24h    : ok=1", "  last run            : ", "-" * 58, "=" * 58, "  STATUS: OK", ""]
+    assert len(lines) == len(starts) and all(line.startswith(start) for line, start in zip(lines, starts))
+
+
+def test_healthcheck_names_every_live_model_and_the_hours_it_missed(conn, capsys, monkeypatch):
+    """One line per model in models/live.json. Origin hours of the day before with a reading and no forecast are
+    counted; a quiet model is named, and the job stays green (docs/decisions.md, 2026-12-18 (15))."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    register(conn)
+    pipeline_state(conn, run_hours_ago=1, reading_hours_ago=2)
+    db.insert_measurements(conn, [reading(SENSOR, ago(h), 40.0) for h in (30, 31, 32)])   # three hours of the day before
+    add_forecast(conn, ago(30) + timedelta(hours=24), 41.0, 30.0, 55.0)                     # one of them got its forecast
+    code, out = run_healthcheck(capsys)
+    assert code == 0 and "STATUS: OK\n" in out
+    assert f"model {VERSION} {SENSOR}" in out and "2 hours of the day before without a forecast" in out
+    assert "QUIET: " in out                         # that forecast was issued 26 hours ago: the model is quiet

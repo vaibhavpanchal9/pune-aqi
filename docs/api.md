@@ -118,3 +118,26 @@ blockers stop a web page from asking any address that starts with `onrender.com/
 EasyPrivacy list, which Brave and uBlock Origin use, has the rule `||onrender.com/health`. In Brave
 the live page could not read `/health`, so it asks `/status`. `/health` stays for `curl` and for
 monitors, which no blocker touches.
+
+## Several stations (live since 22 Dec 2026, with Pashan alone)
+
+Which model serves each station comes from `models/live.json`. Until the launch that is Pashan with v2 alone, so
+every answer stays as it is (docs/decisions.md, 2026-12-18 (15)).
+
+- **`GET /stations`** lists the served stations, the default one first:
+  `{"default": 12238693, "stations": [{"sensor_id", "station", "model_version", "weather"}]}`. `weather` is the
+  field the model reads, `previous_day1` or `previous_day2`, or `null` for a model without weather.
+- **`GET /forecast?sensor_id=`** and **`GET /stats?sensor_id=`** answer for every served station, each from its
+  own model; any other station gets 404. Without `sensor_id` both answer for Pashan, as before.
+- **`/health` and `/status`** stay Pashan's: the pipeline and Pashan's newest reading.
+- **`/stats` → `live_by_version`** lists every version that wrote for the station.
+- Until the launch only Pashan is served. Transport Nagar-Nigdi's sensor, 12236457, gets 404 although its
+  model already writes forecasts every hour (docs/decisions.md, 2026-12-22 (1)).
+- **New on 22 Dec 2026:** `/stats` used to ignore a `sensor_id`; now it answers 404 for a station that is not
+  served and 422 for one that is not a number, as `/forecast` always did.
+
+## Which commit the API runs (live since 22 Dec 2026)
+
+`/health` and `/status` have a field `commit`: the git commit the running API was built from, as Render sets it
+for every build (`RENDER_GIT_COMMIT`), or `unknown` where it is not set, for example on a laptop. After a push
+that rebuilds the API, `/status` must name the new commit; until it does, the old build still answers.

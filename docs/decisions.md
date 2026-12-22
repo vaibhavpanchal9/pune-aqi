@@ -2138,3 +2138,74 @@ anyway. After the push the three answers are compared with the answers saved bef
 **One line that is now out of date.** The top of `forecast.py` still says "until the launch that is v2 alone".
 It is corrected with deploy 3: changing a file of the hourly job for one sentence is not worth a deploy of its
 own.
+
+## 2026-12-22 (2) — deploy 3: the API for several stations and a healthcheck line per model, with Pashan alone served
+
+**The check before it.** All 9 hourly runs since deploy 2 were green. v2 wrote in every run that brought a new
+reading, and in the one run in which both wrote, v2 wrote first (10:01:56 UTC) and Nigdi's v3 three seconds
+later. Nigdi has 6 rows, all from that first run. It has written nothing since, and that is the model, not a
+fault: Nigdi sent no readings from 15 Dec 08:30 to 16 Dec 01:30 UTC, so for every hour from 22 Dec 08:30 UTC on
+the reading of 168 hours before is missing, and the full tier has no hour with every column. It starts again
+with the reading of 23 Dec 02:30 UTC. The 952 rows of the copy are unchanged, with the same sums.
+
+**How the branch came in.** `launch` (984d0b5, local) was brought up to date by merging main into it, locally;
+two documents were merged by hand. Of its 13 files, 9 went into this deploy. The 4 files of the page stay on the
+branch for deploy 4: `build_page.py`, `docs/index.html`, `page/template.html`, `tests/test_page.py`. Against
+main they show no change, and `python build_page.py --check` says the page is up to date.
+
+**The API.** `/stations` lists every served station, the default one first. `/forecast` and `/stats` take
+`?sensor_id=` for a served station; without it they answer for Pashan, as before. `/status` and `/health` name
+the commit the API runs (`commit`: Render's `RENDER_GIT_COMMIT`, or "unknown"). Which stations are served comes
+from `models/live.json`. Until the launch that is Pashan alone, so `/stations` lists Pashan alone and Nigdi's
+sensor is refused with 404, although its model writes forecasts.
+
+**What is new in the old answers, and nothing else is:**
+
+- `/status` and `/health` have one more field, `commit`;
+- `/` names `/stations` among its endpoints, and the description in `/docs` names it too;
+- `/stats?sensor_id=...` used to ignore the sensor and answer for Pashan. Now it answers 404 for a station that
+  is not served and 422 for a sensor that is not a number, as `/forecast` always did. `docs/api.md` says so;
+- the 404 keeps its words: "no model for sensor N; served: 12238693".
+
+Checked before the push: the new code, run on my Mac and reading the cloud database with SELECT only, against
+the live API with the old code, on the same data. `/stats` is the same in every field. `/status` differs in
+`commit` and in the moment of asking, `/forecast` in the moment it was made.
+
+**The healthcheck** has a line for every model in `models/live.json`: when it last issued, how many hours
+ahead it has on file, how many hours of the day before had a reading and no forecast.
+
+- A model with several tiers, Pashan's v2, is named in a warning when it has issued nothing for more than 6
+  hours (`QUIET`). This is the rule of 2026-12-18 (15), unchanged; its tests from the branch pass unchanged.
+- A model with one tier, Nigdi's v3, is never called quiet (2026-12-21 (5)). Its line also says how many of the
+  hours without a forecast had every column, and how old its station's newest reading is. It is warned about
+  when an hour of the day before had every column and got no forecast (`MISSED`), and when its station's
+  readings are more than 6 hours old (`LATE`). Neither turns the job red.
+- "Every column" is decided by the hourly job's own code, `forecast.py`, on the readings in the table now, so
+  the rule is written once. Two kinds of hour are not held against the model: hours whose target had passed
+  before the model wrote its first forecast, and readings that were saved after their target hour had begun.
+  One limit is known: a reading that the value policy judges differently later, when its neighbours have
+  arrived, can be counted differently than the job saw it.
+- The lines per model are extra and sit in a block of their own. If they cannot be made, one line says so
+  ("no lines per model"), and the verdict, the exit code and every other line are what they are today. A test
+  shows it for green, for upstream lag and for red.
+
+**`forecast.py`:** only the sentence at its top that was out of date since deploy 2.
+
+**The tests.** With a local Postgres in Docker, started only for this: 484 passed, none skipped, 47 of them
+database tests. Among the new ones is the test agreed with deploy 2: with the readings and forecasts of another
+station and model in the tables, past and ahead, every answer for Pashan is what it was before. The two database
+tests of the branch ran here for the first time, before their code reached main. Two of my new tests failed
+first, because the hole I had made up in the readings was too short in one and began an hour late in the other;
+the code was right both times, and only the tests' made-up data was corrected.
+
+**The guard,** today's code from GitHub against the new code, on the live data:
+
+- `forecast.py`, two dry runs on the same clock (22 Dec 17:18 UTC): the same 40 lines byte for byte, v2's rows
+  and Nigdi's.
+- `healthcheck.py`, back to back: every line of today's output is in the new output unchanged and in the same
+  order; three lines are added, a rule and one line per model. Nigdi's model had issued nothing for 7.3 hours
+  and got no warning.
+
+**For deploy 4.** On 23 December Nigdi's forecasts on file end at 23 Dec 07:30 UTC (13:00 Indian time). The
+next ones can only be made from the reading of 23 Dec 02:30 UTC on, for 24 Dec 02:30 UTC and later. So for most
+of the day of the launch the page will have no hour ahead for Nigdi. The page must say that plainly, as agreed.

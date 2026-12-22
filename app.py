@@ -11,6 +11,8 @@
                      404 for a sensor without a model, 422 for a sensor_id that is not a number
     GET /stats       live accuracy so far (as issued, never revised) overall, per tier and per model
                      version, next to the walk-forward figures, plus lead time and availability
+    GET /stations    every served station, the default one first; /forecast and /stats take its
+                     sensor_id and answer for Pashan without one (docs/decisions.md, 2026-12-18 (15))
     GET /status      the same answer as /health under a second name, for web pages: content blockers
                      stop a page from asking onrender.com/health (see the route below)
 
@@ -35,7 +37,9 @@ app = FastAPI(
     title="Pune AQI forecast",
     version=service.MODEL_VERSION,
     description=(
-        "PM2.5 forecasts 24 hours ahead for one reference-grade station in Pune, issued hourly by an "
+        f"PM2.5 forecasts 24 hours ahead for "
+        f"{'one reference-grade station' if len(service.SERVED) == 1 else f'{len(service.SERVED)} reference-grade stations'}"
+        " in Pune (/stations), issued hourly by an "
         "unattended pipeline (OpenAQ -> Postgres -> ridge model). Every forecast is stored once and "
         "scored against the reading that arrives a day later: /stats is the live, out-of-sample record."
     ),
@@ -67,6 +71,8 @@ class ForecastResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str = Field(description="ok | upstream_lag | broken")
+    commit: str = Field(description="the git commit this API runs, as Render sets it for every build "
+                                    "(RENDER_GIT_COMMIT); 'unknown' when it is not set")
     checked_at: datetime
     pipeline: dict
     data: dict
@@ -84,6 +90,19 @@ class StatsResponse(BaseModel):
     tiers: list[dict]
     walk_forward: Optional[dict]
     trained_on: dict
+
+
+class StationRow(BaseModel):
+    sensor_id: int
+    station: Optional[str]
+    model_version: str
+    weather: Optional[str] = Field(description="the weather field the model reads, previous_day1 or previous_day2; "
+                                               "none for a model without weather")
+
+
+class StationsResponse(BaseModel):
+    default: int = Field(description="the station every route answers for when no sensor_id is given")
+    stations: list[StationRow]
 
 
 # ----------------------------------------------------------------------------- how long the server took
@@ -112,12 +131,19 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], e
 @app.get("/", include_in_schema=False)
 def root():
     return {"service": "pune-aqi", "docs": "/docs",
-            "endpoints": ["/health", f"/forecast?sensor_id={service.SENSOR}", "/stats"]}
+            "endpoints": ["/health", f"/forecast?sensor_id={service.SENSOR}", "/stats", "/stations"]}
+
+
+def served(sensor_id):
+    """404 unless models/live.json serves a model for this station."""
+    if sensor_id not in service.SERVED:
+        raise HTTPException(status_code=404, detail=f"no model for sensor {sensor_id}; "
+                                                    f"served: {', '.join(map(str, service.SERVED))}")
 
 
 @app.get("/health", response_model=HealthResponse)
 def health():
-    return service.health()
+    return {**service.health(), "commit": service.COMMIT}
 
 
 @app.get("/status", response_model=HealthResponse, summary="The same answer as /health, for web pages")
@@ -129,13 +155,12 @@ def status():
     On its first day the live page could not read /health in Brave, so it asks here instead.
     /health stays for curl and for monitors, which no blocker touches.
     """
-    return service.health()
+    return {**service.health(), "commit": service.COMMIT}
 
 
 @app.get("/forecast", response_model=ForecastResponse)
-def forecast(sensor_id: int = Query(service.SENSOR, description="OpenAQ sensor id; only the modelled station is served")):
-    if sensor_id != service.SENSOR:
-        raise HTTPException(status_code=404, detail=f"no model for sensor {sensor_id}; served: {service.SENSOR}")
+def forecast(sensor_id: int = Query(service.SENSOR, description="OpenAQ sensor id, one of /stations")):
+    served(sensor_id)
     data = service.forecast(sensor_id)
     now = datetime.now(timezone.utc)
     rows = []
@@ -148,5 +173,11 @@ def forecast(sensor_id: int = Query(service.SENSOR, description="OpenAQ sensor i
 
 
 @app.get("/stats", response_model=StatsResponse)
-def stats():
-    return service.stats()
+def stats(sensor_id: int = Query(service.SENSOR, description="OpenAQ sensor id, one of /stations")):
+    served(sensor_id)
+    return service.stats(sensor_id)
+
+
+@app.get("/stations", response_model=StationsResponse, summary="Every served station, the default one first")
+def stations():
+    return service.stations()
