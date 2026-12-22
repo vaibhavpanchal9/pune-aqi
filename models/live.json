@@ -1,5 +1,5 @@
 {
-  "about": "Which models the hourly job runs, and which one the API serves for each station (docs/decisions.md, 2026-12-18 (15)). Until the launch: only v2.",
+  "about": "Which models the hourly job runs, and which one the API serves for each station (docs/decisions.md, 2026-12-18 (15) and 2026-12-21 (5)). Until the launch only Pashan's v2 is served. Transport Nagar-Nigdi's v3 runs every hour and is not served yet.",
   "serve": {"12238693": "models/v2.json"},
-  "also_run": []
+  "also_run": ["models/v3_12236457.json"]
 }

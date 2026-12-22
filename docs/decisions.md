@@ -2085,3 +2085,56 @@ band was in the same place at its launch. The live record will show what it hold
 **Deploy 1.** The file is committed with this entry. `models/live.json` is unchanged and names only v2, so
 nothing runs the new file and nothing serves it. Before the push, the dry run of the hourly job named v2 and
 Pashan alone.
+
+## 2026-12-22 (1) — deploy 2: the hourly job writes Nigdi's rows, and nobody is served them yet
+
+**The check before it.** Main was clean and the same as GitHub (8d7b69d), and all 37 frozen files matched. All
+23 hourly runs since deploy 1 were green, and v2 has exactly one forecast for each of the 21 target hours from
+22 Dec 09:30 to 23 Dec 05:30 UTC.
+
+**The copy of `forecasts`.** All 952 rows (61 of v1, 891 of v2), read with one SELECT on 22 Dec at 08:48 UTC
+and saved as a CSV with the table's ten columns: `forecasts_2026-12-22_0848.csv` in the folder
+`pune-aqi-backups`, which lies next to the repository on my Mac. It is not in git and not uploaded anywhere;
+the table itself is in Neon. To four decimals the sums are 64419.8400 (point), 47754.1598 (lower) and
+91545.9107 (upper). Read back from the file, every value is the table's.
+
+`9d86cdf8c62ea12c9ef5bf29b1a06dc9ba1e71dd0ed64ed71703203b7d9c8cd6  forecasts_2026-12-22_0848.csv`
+
+**What changes.** `models/live.json` alone: Nigdi's file, `models/v3_12236457.json`, goes into "also_run".
+The job runs the served models first and then those that also run, so v2 runs first, as before. No code of
+the job, of the API or of the page changes. With it come one test that follows the new list, two new tests
+(below), and the documents.
+
+**A rule of 18 December is replaced.** On 18 December the rule was: until the launch, `models/live.json` lists
+only v2. As agreed on 21 December (entry (5), deploy 2), it now reads: until the launch only v2 is served, and
+Nigdi's v3 runs unserved from deploy 2 on. The test that held the old rule,
+`test_until_the_launch_only_v2_is_live`, is changed to hold the new one. The rest of that day's rule stands:
+before a push that changes the hourly job, its dry run gives exactly today's v2 forecasts, and after it the
+next run is green and writes its v2 forecast.
+
+**The guard.** Today's list and the new list, as dry runs on the same clock (22 Dec 08:52 UTC), with no ingest
+between them: the first 27 lines of the new run, everything about v2, are the old run byte for byte. The new
+run then adds Nigdi's lines.
+
+**What Nigdi's first run would write,** on that clock: 4 rows, for the target hours 23 Dec 02:30, 03:30, 04:30
+and 05:30 UTC, the nearest 17.6 hours ahead. Of Nigdi's 21 hours of the last 24 with a reading, the full tier
+fits 4; the other 17 have no complete week and get nothing. No row is for an hour that has started: the job
+keeps an hour only if its target is later than the start of the run (2026-12-21 (5), last paragraph). The real
+first run is the next hourly run after the push and writes what is complete then.
+
+**When Nigdi cannot be forecast,** the job prints "full 0, no tier N" and "nothing to issue this run" for it,
+and the run is green. **When Nigdi's model fails,** the error is printed, the run is red, and the healthcheck
+step still runs. In both cases v2's forecast is written first: v2 is first in the list, and each model opens
+its own connection and commits its own rows. Two new tests show it on made-up data
+(`tests/test_forecast_live.py`).
+
+**Why nothing that is served changes.** The API on main asks the `forecasts` table seven questions, and each
+one names Pashan's sensor (`sensor_id = %s`, given 12238693); five of them name v2 as well. `/forecast` answers
+404 for any other sensor, and `/stats` and `/status` take no sensor. The healthcheck on main does not read
+`forecasts` at all. The page asks the three routes without a sensor. This is read from the SQL; a test on a
+real database, with rows of another station and model in the table, comes with deploy 3, which needs Docker
+anyway. After the push the three answers are compared with the answers saved before it.
+
+**One line that is now out of date.** The top of `forecast.py` still says "until the launch that is v2 alone".
+It is corrected with deploy 3: changing a file of the hourly job for one sentence is not worth a deploy of its
+own.

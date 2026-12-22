@@ -158,12 +158,18 @@ from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by 
 ## Which models run every hour (added 18 Dec 2026)
 
 The hourly job runs every model listed in `models/live.json`, the served ones and those under "also_run", each
-on its own (docs/decisions.md, 2026-12-18 (15)). Until the launch the list holds v2 alone. The API still
-serves the model named by `DEFAULT_MODEL` in modelfile.py.
+on its own (docs/decisions.md, 2026-12-18 (15)). The served models run first, in the order of the list, then
+those under "also_run". Since 22 Dec 2026 the list holds Pashan's v2, which is served, and Transport
+Nagar-Nigdi's v3 under "also_run", which is not served yet (2026-12-22 (1)). The API still serves the model
+named by `DEFAULT_MODEL` in modelfile.py.
 
 - **`no weather : <file>: ...`** in the log: Open-Meteo gave nothing usable after three tries, 30 s apart. That
   model issued nothing in this run, the next run tries again, and the run stays green.
-- **`FAILED : <file>`**: an error in that model. The other models still ran; the run is red.
+- **`FAILED : <file>`**: an error in that model. The other models still ran; the run is red. v2 is first in
+  the list, so its forecast is written before a later model can fail.
+- **`origin hours : N in the last 24 h -> full 0, no tier N`** and **`nothing to issue this run`** under Nigdi's
+  model: its last 7 days of readings are not complete for any hour. That is normal for a model with the full
+  tier alone, and the run stays green.
 - **Before a push that changes the hourly job**, run today's job and the new one as dry runs with the same
   `--now`, in one go and not near :01, and compare them: they must give the same v2 forecasts. "Today's" is all
   of today's code, what is live on `origin/main`, not only today's `forecast.py`. Python looks for a module in

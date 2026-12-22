@@ -74,8 +74,10 @@ def run(*args):
 
 
 # ------------------------------------------------------------------ models/live.json
-def test_until_the_launch_only_v2_is_live():
-    assert live_models() == {"serve": {12238693: "models/v2.json"}, "run": ["models/v2.json"]}
+def test_until_the_launch_only_pashans_v2_is_served_and_nigdis_v3_runs_after_it_unserved():
+    """The real list, from deploy 2 on (docs/decisions.md, 2026-12-21 (5)): v2 runs first and is the only one served."""
+    assert live_models() == {"serve": {12238693: "models/v2.json"},
+                             "run": ["models/v2.json", "models/v3_12236457.json"]}
 
 
 def write_list(tmp_path, serve, also_run=()):
@@ -137,6 +139,38 @@ def test_an_error_in_one_model_fails_the_run_but_only_after_the_others_ran(job, 
     assert run() == 1
     assert [t["model_version"].iloc[0] for t in job.written] == ["vweather"]
     assert "FAILED" in capsys.readouterr().out
+
+
+def test_when_the_second_model_fails_the_first_models_rows_are_written_already(job, monkeypatch, capsys):
+    """As from deploy 2: Pashan's model is first in the list, the station's comes after it."""
+    events = []
+    monkeypatch.setattr(forecast, "write_rows",
+                        lambda conn, table: events.append(("written", table["model_version"].iloc[0])) or len(table))
+
+    def broken(sensor_id, since=None):
+        if sensor_id == STATION:
+            events.append(("failed", sensor_id))
+            raise RuntimeError("made-up error")
+        return readings_until(NOW)
+    monkeypatch.setattr(forecast, "load_readings", broken)
+    assert run() == 1
+    assert events == [("written", "vplain"), ("failed", STATION)]
+    assert "FAILED" in capsys.readouterr().out
+
+
+def test_when_the_second_model_has_no_complete_week_it_issues_nothing_and_the_run_is_green(job, monkeypatch, capsys):
+    """The station's model has the full tier alone. With a hole in its last days no hour has every column."""
+    def with_a_hole(sensor_id, since=None):
+        readings = readings_until(NOW)
+        if sensor_id != STATION:
+            return readings
+        hole = (readings.index > NOW - pd.Timedelta(hours=60)) & (readings.index <= NOW - pd.Timedelta(hours=30))
+        return readings[~hole]
+    monkeypatch.setattr(forecast, "load_readings", with_a_hole)
+    assert run() == 0
+    assert [t["model_version"].iloc[0] for t in job.written] == ["vplain"] and len(job.written[0]) > 0
+    shown = capsys.readouterr().out
+    assert "full 0, no tier" in shown and "nothing to issue this run" in shown and "FAILED" not in shown
 
 
 def test_a_dry_run_writes_nothing(job, monkeypatch):
