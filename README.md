@@ -195,6 +195,115 @@ the offset accounts for the whole loss. It was the model's first winter, and tha
 the training data ran from late February to early December. But the autumn window, a time of year the
 model had seen, ran 4 low as well, so this is not settled.
 
+## December 2026: a weather test and eight more stations
+
+After v1.0 two things were tried. For each one, the rule that decides was written into
+[docs/decisions.md](docs/decisions.md) and committed before the test ran. The test is the one above: six
+8-week windows, a 24-hour gap, the same ridge, MAE against "same as now" (persistence). Every number in this
+section is in a result file that a script wrote. The three tables are written by
+[`readme_tables.py`](readme_tables.py) into [results/readme_tables.md](results/readme_tables.md), and a test
+compares them with this page.
+
+### The weather test
+
+**What was tried.** Pashan's model got 16 more columns: the weather forecast for the hour that is forecast,
+and for the hour the forecast starts from. Wind (its speed, and how much of it blows east and north),
+temperature, humidity, rain, cloud cover and pressure, as the GFS weather model had forecast them a day
+earlier ([Open-Meteo](https://open-meteo.com/), CC BY 4.0). Never the weather that was measured: a forecast
+made a day ahead cannot know it, so a test must not use it either.
+
+**The rule, of 13 December.** The weather goes in only if all three hold:
+
+1. the mean of the six windows' MAE is at most 8.733, which is 2% below the model without weather;
+2. it is better than the model without weather in at least 4 of the 6 windows;
+3. it is not worse in the winter window.
+
+| Window | Scored hours | “Same as now” | Without weather | With weather | Change |
+|---|---|---|---|---|---|
+| 1: 11 Dec 2025 to 3 Feb 2026, the winter window | 843 | 15.981 | 16.269 | 16.122 | -0.9% |
+| 2: 5 Feb 2026 to 1 Apr 2026 | 845 | 10.699 | 9.762 | 9.611 | -1.5% |
+| 3: 2 Apr 2026 to 27 May 2026 | 1,063 | 9.837 | 8.575 | 8.451 | -1.4% |
+| 4: 28 May 2026 to 22 Jul 2026 | 1,075 | 5.213 | 4.728 | 4.848 | +2.5% |
+| 5: 23 Jul 2026 to 16 Sep 2026 | 976 | 5.286 | 4.469 | 4.598 | +2.9% |
+| 6: 17 Sep 2026 to 11 Nov 2026 | 730 | 10.660 | 9.665 | 9.805 | +1.5% |
+| **Mean of the six windows** |  | 9.613 | 8.911 | 8.906 | -0.1% |
+
+**The result, of 21 December: the weather does not go in.**
+
+- The mean is 8.906 against 8.911. That is 0.1% better, and the rule asked for 2%.
+- It is better in 3 of the 6 windows, and the rule asked for 4. It helps a little from December to May and
+  hurts a little from June to November.
+- In the winter window it is not worse, so the third condition holds. One of three is not enough.
+- The test was made at Pashan only. By the rule its answer holds for the other stations too: they were
+  tested without weather.
+- Nothing was tried afterwards to rescue it: not the forecast of two days earlier, and no other columns.
+
+The whole result is in [results/rule_w.txt](results/rule_w.txt). Before the test, a three-day check with 59
+snapshots compared the weather the hourly job could read with the weather the test used, against a limit
+fixed beforehand ([results/weather_live_check.txt](results/weather_live_check.txt),
+[results/weather_live_field.txt](results/weather_live_field.txt)). It was inside the limit.
+
+### Eight more stations
+
+**What was tried.** The service collects 13 stations in the Pune area. Pashan has had a forecast since v1.0.
+Four of the other twelve were left out before any test, because more than a quarter of their hours were
+missing in the audit of 28 October: Bhosari, Dhankawadi, Hadapsar and the University
+([results/quality_report_2026-10-30.txt](results/quality_report_2026-10-30.txt) has every station's count of
+readings). Each of the remaining eight got a model of its own: Pashan's recipe, learned from that station's
+readings, without weather.
+
+**The rule, of 13 December.** A station is served only if all three hold:
+
+1. its test has at least 2,000 scored hours;
+2. the mean of the six windows' MAE is at least 3% below "same as now";
+3. its 80% band holds at least 0.75 of the readings on average, and at least 0.60 in its worst window.
+
+| Station | Scored hours | “Same as now” | Model | Change | Band, average | Band, worst window | Result |
+|---|---|---|---|---|---|---|---|
+| Mhada Colony | 4,520 | 15.252 | 13.818 | -9.4% | 0.760 | 0.518 (window 2) | fails: the band's worst window |
+| Thergaon | 4,193 | 16.602 | 16.206 | -2.4% | 0.704 | 0.535 (window 3) | fails: the MAE, the band's average, the band's worst window |
+| Park Street Wakad | 2,438 | 11.582 | 11.160 | -3.6% | 0.764 | 0.469 (window 3) | fails: the band's worst window |
+| Revenue Colony-Shivajinagar | 4,566 | 11.256 | 11.434 | +1.6% | 0.762 | 0.645 (window 3) | fails: the MAE |
+| Transport Nagar-Nigdi | 2,863 | 17.382 | 15.092 | -13.2% | 0.764 | 0.708 (window 4) | **passes** |
+| Katraj Dairy | 2,198 | 8.141 | 8.022 | -1.5% | 0.740 | 0.481 (window 5) | fails: the MAE, the band's average, the band's worst window |
+| Gavalinagar | 2,136 | 13.827 | 12.490 | -9.7% | 0.736 | 0.688 (window 3) | fails: the band's average |
+| Bhumkar Nagar | 3,123 | 18.459 | 16.749 | -9.3% | 0.744 | 0.691 (window 6) | fails: the band's average |
+
+**The result, of 21 December: one of the eight passes, Transport Nagar-Nigdi.** Its model has run in the
+hourly job since 22 December 2026 and writes a forecast for every hour it can.
+
+- All eight have enough hours.
+- Five beat "same as now" by 3% or more. Three do not: Thergaon, Katraj Dairy, and Revenue
+  Colony-Shivajinagar, where the model is worse than "same as now".
+- The band is the harder condition: two pass it and six fail. Four stations (Mhada Colony, Park Street
+  Wakad, Gavalinagar and Bhumkar Nagar) lose on the band alone. Their forecast beats "same as now" by more
+  than 3%, but the range would not hold what it promises.
+- Some miss by little: Bhumkar Nagar's band, Thergaon's MAE. The limits were fixed before the test and were
+  not moved, and nothing was tried again with other columns.
+
+**How to read Nigdi's numbers.**
+
+- The rule judged the mean of the six windows: 15.092 against 17.382. Over all of its scored hours together
+  the numbers are smaller, because the six windows do not hold the same number of hours:
+
+| Station | Scored hours | “Same as now” | Model | Change | Band |
+|---|---|---|---|---|---|
+| Transport Nagar-Nigdi | 2,863 | 13.098 | 11.333 | -13.5% | 0.757 |
+
+- One window weighs heavily in that mean. In window 6, 17 September to 11 November, the MAE is 45.250; in
+  the other five it is between 4.828 and 14.849. That window holds the Diwali weekend.
+- In its winter window Nigdi's model loses to "same as now": 14.849 against 14.170.
+- Nigdi has the full model alone, because nothing else was tested there. A forecast needs ten of the
+  station's readings: the newest one, and those of 1, 2, 3, 6, 12, 24, 48, 144 and 168 hours before it. When
+  one is missing in a gap of more than 3 hours, there is no forecast for that hour, so Nigdi has many hours
+  without one. Pashan has two smaller models for such hours
+  ([When the data has holes](#when-the-data-has-holes)).
+- Some windows are thin. Gavalinagar's first has 135 scored hours, and a window counts the same in the mean
+  whether it has 135 hours or 1,001.
+
+Every window of every station is in [results/rule_s.txt](results/rule_s.txt) and
+[results/rule_s_folds.csv](results/rule_s_folds.csv).
+
 ## The live record
 
 The numbers above are a replay of the past. The live record is the forecasts the running service
@@ -278,7 +387,7 @@ The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The d
 | Show | `page/` (the live page's template, fonts and saved answers), `build_page.py`, `docs/index.html` (the built page) |
 | Check | `tests/`, `.github/workflows/ci.yml` |
 | Run on a schedule | `.github/workflows/ingest.yml` |
-| Record | `docs/`, `results/`, `figures/`, `readme_figures.py` |
+| Record | `docs/`, `results/`, `figures/`, `readme_figures.py`, `readme_tables.py` |
 
 Documents: [decisions](docs/decisions.md) · [runbook](docs/runbook.md) · [API](docs/api.md) ·
 [Docker](docs/docker.md) · [deployment](docs/deploy.md) · [testing](docs/testing.md) ·

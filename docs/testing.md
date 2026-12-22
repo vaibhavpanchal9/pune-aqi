@@ -1,6 +1,6 @@
 # Tests
 
-484 automated tests (22 Dec 2026). 437 need nothing but Python. 47 need a Postgres, and get a real one.
+497 automated tests (23 Dec 2026). 450 need nothing but Python. 47 need a Postgres, and get a real one.
 
 ## Running them
 
@@ -50,6 +50,7 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_station_weather.py` | The stations' weather: each station asked at its own place and saved in its own folder; Pashan's months and table are left alone; a saved month is not asked for again; a table is written once and must be what its months give; the coordinates in the code are the ones in the log; rows without weather are counted for each field | Nothing (fake internet, fake sleep) |
 | `tests/test_early_hours.py` | Counting the hours that were saved too early, and which rows of the feature file use one | Nothing |
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
+| `tests/test_readme_tables.py` | The README's section on December 2026: `results/readme_tables.md` is what the frozen results of rule W and rule S give; the README holds each table exactly as written; `--check` tells a stale file or a stale README; every number with a decimal point in the section is in a result file; the sentences that count (windows better, stations passing each condition) are what the tables hold; the numbers over all scored hours are those in Nigdi's model file; the number of snapshots is the live check's own; a result file that is not the frozen one, or windows that do not give rule S's result, stop the script | Nothing (the files are in git) |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
 ## The database tests

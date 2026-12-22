@@ -2209,3 +2209,33 @@ the code was right both times, and only the tests' made-up data was corrected.
 **For deploy 4.** On 23 December Nigdi's forecasts on file end at 23 Dec 07:30 UTC (13:00 Indian time). The
 next ones can only be made from the reading of 23 Dec 02:30 UTC on, for 24 Dec 02:30 UTC and later. So for most
 of the day of the launch the page will have no hour ahead for Nigdi. The page must say that plainly, as agreed.
+
+## 2026-12-23 (1) — the README gets the results of December before the launch; its tables are written by a script
+
+**Before the launch, not with it.** The live page will link to the README's table of the eight stations. So
+the README gets its section on December 2026 first, in a push of its own that deploys nothing: the link's
+target can be looked at on GitHub before the page that links to it is live. The section reports the weather
+test and the test of the eight stations and says which station passed. It is worded to be true before and
+after the launch: it does not say that Nigdi is shown anywhere. The lines of the README that the launch makes
+untrue ("for one of them", "No weather", "One station") change with the launch; the rest of the README
+follows after it.
+
+**No number typed by hand.** `readme_tables.py` writes the section's three tables into
+`results/readme_tables.md` from rule W's and rule S's frozen results: the weather test window by window, the
+eight stations as rule S judged them (the mean of the six windows, with each result and its reason), and the
+station that passes over all its scored hours together. It stops if a result file is not the frozen one, or
+if the windows do not give the verdict and the numbers that rule S's result prints. The README holds the
+tables exactly as written, and `tests/test_readme_tables.py` compares the three. The same tests check that
+every number with a decimal point in the section is in a result file, and that the sentences which count
+(better in 3 of 6 windows; five stations beat "same as now", two pass the band, four lose on the band alone)
+are what the tables hold. `results/readme_tables.md` is made again whenever the script runs, like the built
+page; its inputs are frozen, so it can only change if the script does.
+
+**Two kinds of number, each named.** Rule S judged the mean of the six windows (Nigdi: 15.092 against 17.382).
+Over all of Nigdi's 2,863 scored hours together, each window weighted by its hours, the numbers are 11.333
+against 13.098. The README gives the rule's numbers where it says why Nigdi passes, and the others in a table
+of their own with its kind in the heading. The page will do the same.
+
+**The check before it** (23 December, 01:30 Indian time): main was clean and the same as GitHub (793f3c7), all
+37 frozen files matched, both hourly runs since deploy 3 were green, and Nigdi had its 6 rows, for 23 December
+08:00 to 13:00 Indian time.
