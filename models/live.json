@@ -1,5 +1,5 @@
 {
-  "about": "Which models the hourly job runs, and which one the API serves for each station (docs/decisions.md, 2026-12-18 (15) and 2026-12-21 (5)). Until the launch only Pashan's v2 is served. Transport Nagar-Nigdi's v3 runs every hour and is not served yet.",
-  "serve": {"12238693": "models/v2.json"},
-  "also_run": ["models/v3_12236457.json"]
+  "about": "Which models the hourly job runs, and which one the API serves for each station (docs/decisions.md, 2026-12-18 (15), 2026-12-21 (5) and 2026-12-23 (2)). Since the launch of 23 December 2026: Pashan with v2, and Transport Nagar-Nigdi with its v3, which has the full tier alone.",
+  "serve": {"12238693": "models/v2.json", "12236457": "models/v3_12236457.json"},
+  "also_run": []
 }

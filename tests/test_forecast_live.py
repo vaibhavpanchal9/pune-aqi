@@ -74,9 +74,10 @@ def run(*args):
 
 
 # ------------------------------------------------------------------ models/live.json
-def test_until_the_launch_only_pashans_v2_is_served_and_nigdis_v3_runs_after_it_unserved():
-    """The real list, from deploy 2 on (docs/decisions.md, 2026-12-21 (5)): v2 runs first and is the only one served."""
-    assert live_models() == {"serve": {12238693: "models/v2.json"},
+def test_since_the_launch_pashans_v2_and_nigdis_v3_are_served_and_run_in_that_order():
+    """The real list, from the launch on (docs/decisions.md, 2026-12-23 (2)). The hourly job runs the same two
+    models in the same order as since deploy 2: v2 first, then Nigdi's v3."""
+    assert live_models() == {"serve": {12238693: "models/v2.json", 12236457: "models/v3_12236457.json"},
                              "run": ["models/v2.json", "models/v3_12236457.json"]}
 
 

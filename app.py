@@ -4,15 +4,17 @@
     pytest tests/test_api.py -v
 
     GET /            what is here
-    GET /health      is the pipeline alive: newest reading, last run, forecasts on file. Always 200;
-                     the "status" field says ok / upstream_lag / broken, same rules as healthcheck.py
+    GET /health      is the pipeline alive: newest reading, last run, forecasts on file. 200 for a
+                     served station; the "status" field says ok / upstream_lag / broken, same rules
+                     as healthcheck.py
     GET /forecast    the forecasts on file for the hours ahead, with the 80% band and the tier
                      of the model that made each one (full / day / short)
                      404 for a sensor without a model, 422 for a sensor_id that is not a number
     GET /stats       live accuracy so far (as issued, never revised) overall, per tier and per model
                      version, next to the walk-forward figures, plus lead time and availability
-    GET /stations    every served station, the default one first; /forecast and /stats take its
-                     sensor_id and answer for Pashan without one (docs/decisions.md, 2026-12-18 (15))
+    GET /stations    every served station, the default one first; /forecast, /stats, /health and
+                     /status take its sensor_id and answer for Pashan without one
+                     (docs/decisions.md, 2026-12-18 (15) and 2026-12-23 (2))
     GET /status      the same answer as /health under a second name, for web pages: content blockers
                      stop a page from asking onrender.com/health (see the route below)
 
@@ -142,12 +144,13 @@ def served(sensor_id):
 
 
 @app.get("/health", response_model=HealthResponse)
-def health():
-    return {**service.health(), "commit": service.COMMIT}
+def health(sensor_id: int = Query(service.SENSOR, description="OpenAQ sensor id, one of /stations")):
+    served(sensor_id)
+    return {**service.health(sensor_id), "commit": service.COMMIT}
 
 
 @app.get("/status", response_model=HealthResponse, summary="The same answer as /health, for web pages")
-def status():
+def status(sensor_id: int = Query(service.SENSOR, description="OpenAQ sensor id, one of /stations")):
     """The same answer as /health under a second name.
 
     Content blockers stop a web page from asking any address that starts with onrender.com/health
@@ -155,7 +158,8 @@ def status():
     On its first day the live page could not read /health in Brave, so it asks here instead.
     /health stays for curl and for monitors, which no blocker touches.
     """
-    return {**service.health(), "commit": service.COMMIT}
+    served(sensor_id)
+    return {**service.health(sensor_id), "commit": service.COMMIT}
 
 
 @app.get("/forecast", response_model=ForecastResponse)

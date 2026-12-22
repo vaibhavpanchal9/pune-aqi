@@ -120,18 +120,21 @@ def _score(row):
 
 # ----------------------------------------------------------------------------- /health
 @cached(CACHE_SECONDS["health"])
-def health():
+def health(sensor_id=SENSOR):
+    """Is the job alive, how old is this station's newest reading, and what its served model has on file.
+    Without a station it answers for Pashan, as it always did."""
+    version = SERVED[sensor_id]["version"]
     now = datetime.now(timezone.utc)
     with closing(get_conn()) as conn, conn.cursor() as cur:
         newest, = _one(cur, "SELECT max(measured_at) FROM measurements WHERE sensor_id = %s AND source = 'openaq'",
-                       (SENSOR,))
+                       (sensor_id,))
         last_ok, runs_24h = _one(cur, """
             SELECT max(run_at) FILTER (WHERE status IN ('ok', 'partial')),
                    count(*)    FILTER (WHERE status IN ('ok', 'partial') AND run_at > now() - interval '24 hours')
             FROM ingestion_runs""")
         ahead, newest_target, last_issued = _one(cur, """
             SELECT count(*) FILTER (WHERE target_time > now()), max(target_time), max(issued_at)
-            FROM forecasts WHERE sensor_id = %s AND model_version = %s""", (SENSOR, MODEL_VERSION))
+            FROM forecasts WHERE sensor_id = %s AND model_version = %s""", (sensor_id, version))
 
     since_run = _hours(None if last_ok is None else now - last_ok)
     since_reading = _hours(None if newest is None else now - newest)
@@ -143,9 +146,9 @@ def health():
         "checked_at": now,
         "pipeline": {"last_ok_run": last_ok, "hours_since_ok_run": since_run, "runs_last_24h": int(runs_24h),
                      "stale_after_hours": STALE_HOURS},
-        "data": {"sensor_id": SENSOR, "newest_reading": newest, "hours_since_newest": since_reading,
+        "data": {"sensor_id": sensor_id, "newest_reading": newest, "hours_since_newest": since_reading,
                  "upstream_lag_after_hours": UPSTREAM_HOURS},
-        "forecasts": {"model_version": MODEL_VERSION, "hours_ahead_on_file": int(ahead),
+        "forecasts": {"model_version": version, "hours_ahead_on_file": int(ahead),
                       "newest_target": newest_target, "last_issued": last_issued},
     }
 

@@ -4,21 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pashan, Pune: the air a day ahead</title>
-<meta name="description" content="A live PM2.5 forecast for the Pashan station in Pune, a day ahead, with a range around every number and a public record of how it has done.">
+<meta name="description" content="Live PM2.5 forecasts for two stations in the Pune area, Pashan and Transport Nagar-Nigdi, a day ahead, with a range around every number and a public record of how they have done.">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://vaibhavpanchal9.github.io/pune-aqi/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://vaibhavpanchal9.github.io/pune-aqi/">
 <meta property="og:title" content="Pashan, Pune: the air a day ahead">
-<meta property="og:description" content="A live PM2.5 forecast for the Pashan station in Pune, a day ahead, with a range around every number and a public record of how it has done.">
+<meta property="og:description" content="Live PM2.5 forecasts for two stations in the Pune area, Pashan and Transport Nagar-Nigdi, a day ahead, with a range around every number and a public record of how they have done.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23CDE3F5'/%3E%3Cpath d='M3 22c5-9 9-9 13-4s8 3 13-6v17H3z' fill='%232B72A6' fill-opacity='.35'/%3E%3Cpath d='M3 22c5-9 9-9 13-4s8 3 13-6' fill='none' stroke='%232B72A6' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 
 <!--
   Pashan, Pune: the air a day ahead. The live page of the pune-aqi project.
 
   One file, no libraries. The page asks the public service three questions
-  (/forecast, /stats, /status) and draws the answers. Every number on it
-  comes from those answers; nothing is typed in by hand.
+  (/forecast, /stats, /status) and draws the answers. Every number that can
+  change comes from those answers. A few numbers are fixed text: the results
+  of the two tests of December 2026, what a model needs to make a forecast,
+  and the cost of the early-saved hours. tests/test_page.py compares each of
+  them with the result file, the model file or the code it comes from.
 
   /status is the service's /health under a second name. Content blockers stop
   a page from asking any address that starts with onrender.com/health, and on
@@ -83,6 +86,8 @@ button:hover{border-color:var(--ink)}
 @media (prefers-color-scheme:dark){.saved{background:#C99336;color:#14212C}}
 .top{margin-bottom:22px}
 .lede{color:var(--ink-2);max-width:42em;margin-top:10px}
+.chooser{margin-top:12px;color:var(--ink-2)}
+.chooser select{font:inherit;margin-left:8px}
 .pulse{display:flex;gap:9px;align-items:baseline;color:var(--ink-2);font-size:.95rem;margin-top:10px}
 .pulse i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ink-3);transform:translateY(-1px)}
 .pulse.ok i{background:var(--ok)}
@@ -301,10 +306,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="page">
 
 <header class="top">
-  <h1>Pashan, Pune: the air a day ahead</h1>
-  <p class="lede">A forecast of PM2.5, the fine dust in the air, for every hour of the coming day at one
-  measuring station in Pune: Pashan. Each forecast is written down a day early and checked against the real
-  reading afterwards.</p>
+  <h1 id="title">Pashan, Pune: the air a day ahead</h1>
+  <!-- shown only when more than one station is served: models/live.json, written in by build_page.py -->
+  <p class="chooser" id="chooser" hidden><label for="station">Station</label><select id="station"></select></p>
+  <p class="lede">A forecast of PM2.5, the fine dust in the air, a day ahead and hour by hour, for two
+  measuring stations in the Pune area: Pashan and Transport Nagar-Nigdi. Each forecast is written down a day
+  early and checked against the real reading afterwards.</p>
   <p class="pulse" id="pulse" hidden><i aria-hidden="true"></i><span id="pulse-text"></span></p>
 </header>
 
@@ -317,6 +324,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="waiting">
       <p class="wait" id="wait-1">Asking the service.</p>
       <p class="wait" id="wait-2"></p>
+      <p class="wait" id="wait-3" hidden></p>
       <div class="actions" id="wait-actions" hidden>
         <button type="button" id="retry">Try again</button>
         <button type="button" id="show-saved">Show a saved copy</button>
@@ -336,6 +344,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <p class="hint">The line is the forecast. The shaded range should hold the real reading eight times in ten.
     Move along the chart, or use the arrow keys, to read another hour. The sky above turns hazier as the
     forecast rises.</p>
+    <!-- shown only when an hour between now and the last forecast has none -->
+    <p class="hint" id="gaps" hidden></p>
     <div id="chart" role="slider" tabindex="0" aria-label="Hour of the forecast"></div>
     <details>
       <summary>Show these hours as a table</summary>
@@ -355,19 +365,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <p class="intro" id="rec-missing" hidden>The record did not arrive this time, so it is not shown. The forecast above is live.</p>
   <div id="rec-body">
   <p class="intro" id="rec-intro"></p>
+  <p class="note" id="rec-short" hidden>This record is short: fewer than seven days of hours. A few bad hours can
+  move these numbers a lot.</p>
 
   <h3>Average miss, in µg/m³</h3>
   <p class="key"><span><i aria-hidden="true"></i>this model</span>
      <span><i class="naive" aria-hidden="true"></i>“same as now”: the reading from 24 hours earlier, repeated</span></p>
   <div id="miss"></div>
+  <p class="note" id="rule-miss" hidden></p>
 
   <h3>Readings inside the range, out of 100</h3>
   <p class="key"><span>The upright mark is the aim: 80.</span></p>
   <div id="inside"></div>
+  <p class="note" id="rule-inside" hidden></p>
 
-  <p class="note">The live miss is larger than the test's because these are weeks of dirty winter air.
+  <p class="note" data-station="12238693">The live miss is larger than the test's because these are weeks of dirty winter air.
   The test covers 48 weeks, most of them with clean air.</p>
+  <p class="note" data-station="12236457" hidden>The test covers 48 weeks, most of them with clean air. This live record
+  starts in winter, when the air is dirtier and the misses are larger.</p>
   <p class="note" id="avail"></p>
+  <p class="note" id="early">One thing is not repaired yet. An hour's value is the average of four quarter-hour readings,
+  and the hourly job often saves it before all four have arrived. It keeps that first value. For about half of the
+  hours the job has saved, the final value is a little different (at Pashan, 2.3 µg/m³ on average). Forecasts start
+  from the first values, and this record is checked against them. Both values will be kept before version 2.0. Until
+  then the numbers here can differ a little from a check against the final values.</p>
 
   <details>
     <summary>The same record for each size of the model</summary>
@@ -386,11 +407,45 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <h2 id="lim-h">Where it loses</h2>
   <p>The model knows two things: this station's own past readings, and the clock. It has no weather.
   So when dirty air arrives within a day, or leaves within a day, the forecast is a day late.</p>
-  <p>In the test it lost to “same as now” in the winter weeks, and in the hours that turned out worst.
+  <p id="weather-test">Weather was tried in December 2026. The model for Pashan was given the weather forecast for each
+  hour as it stood a day earlier: wind, rain, temperature, humidity, cloud and pressure. The test was the same as
+  before: six windows of eight weeks. As the mean of the six windows, the average miss was 8.906 with the weather and
+  8.911 without it, and the weather was better in 3 of the 6 windows. The rule, written down before the test, asked for
+  8.733 or less and for 4 windows. So the weather is not used. The test was made at Pashan only. By the rule its answer
+  holds for the other stations too: they were tested without weather.</p>
+  <p data-station="12238693">In the test it lost to “same as now” in the winter weeks, and in the hours that turned out worst.
   <a href="https://github.com/vaibhavpanchal9/pune-aqi#readme">The README shows where, with the numbers.</a></p>
-  <p>It also covers one station only. The service collects readings from stations all around Pune, but it
-  forecasts just Pashan, the one with the fewest missing hours. Every other station needs its own model,
-  and has to pass the same test, before it is shown here.</p>
+  <p data-station="12236457" id="own-loses" hidden>In the test it lost to “same as now” in the winter window: 14.8 against 14.2.
+  Pashan's model lost in its winter window too. Its largest misses were in the window with the Diwali weekend: 45.2 on
+  average, against 55.5 for “same as now”.</p>
+  <p id="stations-tested">The service collects readings from 13 stations in the Pune area. Pashan was the first with a
+  forecast. Four of the others have more than a quarter of their hours missing and were left out. The remaining eight
+  were tested in December 2026, each with a model of its own, by rules written down before the test. One passed:
+  Transport Nagar-Nigdi. The other seven are not shown here. For three of them the forecast did not beat “same as now”
+  by enough. For six the range did not hold what it promises. Two failed on both.
+  <a href="https://github.com/vaibhavpanchal9/pune-aqi#eight-more-stations">The README lists all eight with their numbers
+  and the reason for each.</a></p>
+
+  <!-- shown only for Transport Nagar-Nigdi, whose model has the full tier alone -->
+  <div data-station="12236457" id="own" hidden>
+  <h3>This station's forecast</h3>
+  <p id="own-learned"></p>
+  <p id="own-test" hidden></p>
+  <p id="own-needs">It gets a forecast only when the readings it needs exist. The forecast for an hour is made a day before,
+  from ten readings of this station: the one of that moment, and those 1, 2, 3, 6, 12, 24, 48, 144 and 168 hours
+  earlier. A gap of up to 3 hours is bridged with the last reading before it. If one of the ten is missing in a longer
+  gap, there is no forecast for that hour. So a long gap in the readings leaves holes in the forecasts for more than a
+  week: on the next day, and again 2, 3, 7 and 8 days after the gap. Pashan's model has two smaller versions for such
+  hours. Nigdi's does not: only the full one was tested here.</p>
+  <p id="own-wide">Its range is wide, and wider above the forecast than below. <span id="own-range"></span> The range is cut
+  from the model's misses in the last 8 weeks it learned from, 17 September to 11 November 2026. Those weeks held the
+  Diwali weekend and the start of the smoky season, when the readings were often far above the forecast.</p>
+  <p id="own-unchecked">This range has never been checked. The test checked the recipe six times, each time with a range cut
+  from the 8 weeks before the window. The range used here was cut last, and no later hours were left to try it on.
+  Pashan's range was in the same place when it went live. The record above will show what it holds.</p>
+  <p id="own-start">Its live record starts on 23 December 2026. Until a week or two of hours have been checked, the numbers
+  above say little.</p>
+  </div>
 </section>
 
 <!-- ============ how it runs ============ -->
@@ -437,6 +492,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 "stats":{"sensor_id":12238693,"model_version":"v2","live":{"scored_hours":355,"mae":15.41,"bias":-0.47,"coverage_80":0.735,"mean_width":45.8,"persistence_mae":16.38,"first_scored":"2026-11-13T03:30:00Z","last_scored":"2026-11-28T01:30:00Z","note":"forecasts whose target hour now has a reading, scored as issued; never revised"},"live_by_tier":[{"tier":"day","scored_hours":18,"mae":8.65,"bias":-1.52,"coverage_80":0.944,"mean_width":41.0,"persistence_mae":8.39,"first_scored":"2026-11-15T18:30:00Z","last_scored":"2026-11-17T02:30:00Z"},{"tier":"full","scored_hours":337,"mae":15.77,"bias":-0.42,"coverage_80":0.724,"mean_width":46.0,"persistence_mae":16.81,"first_scored":"2026-11-13T03:30:00Z","last_scored":"2026-11-28T01:30:00Z"}],"live_by_version":[{"model_version":"v1","scored_hours":61,"mae":19.16,"bias":-10.17,"coverage_80":0.689,"mean_width":42.1,"persistence_mae":22.5,"first_scored":"2026-11-09T05:30:00Z","last_scored":"2026-11-13T23:30:00Z"},{"model_version":"v2","scored_hours":355,"mae":15.41,"bias":-0.47,"coverage_80":0.735,"mean_width":45.8,"persistence_mae":16.38,"first_scored":"2026-11-13T03:30:00Z","last_scored":"2026-11-28T01:30:00Z"}],"lead_time":{"forecasts_issued":383,"mean_issue_delay_hours":3.5,"mean_lead_hours":20.5,"min_lead_hours":0.7},"availability_7d":{"hours_with_forecast":168,"hours":168,"share":1.0},"tiers":[{"name":"full","features":21,"needs_hours":168,"walk_forward":{"features":21,"needs_hours":168,"usable_rows":10225,"mae_folds":8.911,"n_common":5532,"mae_common":8.601,"n_served":5532,"mae_served":8.601,"persistence_served":9.312,"coverage":0.814,"worst_fold_coverage":0.721,"coverage_served":0.812,"width":31.38,"source":"results/tier_comparison.csv"}},{"name":"day","features":18,"needs_hours":24,"walk_forward":{"features":18,"needs_hours":24,"usable_rows":12130,"mae_folds":8.822,"n_common":5532,"mae_common":8.704,"n_served":908,"mae_served":7.885,"persistence_served":9.084,"coverage":0.815,"worst_fold_coverage":0.707,"coverage_served":0.869,"width":31.18,"source":"results/tier_comparison.csv"}},{"name":"short","features":15,"needs_hours":3,"walk_forward":{"features":15,"needs_hours":3,"usable_rows":12920,"mae_folds":8.966,"n_common":5532,"mae_common":8.772,"n_served":382,"mae_served":10.15,"persistence_served":10.669,"coverage":0.814,"worst_fold_coverage":0.711,"coverage_served":0.825,"width":31.908,"source":"results/tier_comparison.csv"}}],"walk_forward":{"n_served":6822,"mae_served":8.592,"persistence_served":9.358,"source":"results/tier_comparison.csv"},"trained_on":{"rows":10225,"from":"2025-02-25T19:30:00+00:00","through":"2026-11-11T23:30:00+00:00"}},
 "forecast":{"sensor_id":12238693,"station":"Panchawati_Pashan, Pune - IITM","model_version":"v2","horizon_hours":24,"band":"80% interval (residual_ratio)","data_as_of":"2026-11-28T01:30:00Z","generated_at":"2026-11-28T07:26:33.462311Z","forecasts":[{"target_time":"2026-11-28T07:30:00Z","target_time_ist":"Sat 28 Nov 13:00 IST","lead_hours":0.1,"point":55.93148120858117,"lower":41.79449348447045,"upper":79.1757431578531,"issued_at":"2026-11-27T10:59:19.028184Z","tier":"full"},{"target_time":"2026-11-28T08:30:00Z","target_time_ist":"Sat 28 Nov 14:00 IST","lead_hours":1.1,"point":49.74824788330999,"lower":37.174106193773085,"upper":70.42285331713781,"issued_at":"2026-11-27T11:01:45.587102Z","tier":"full"},{"target_time":"2026-11-28T09:30:00Z","target_time_ist":"Sat 28 Nov 15:00 IST","lead_hours":2.1,"point":49.679935137102845,"lower":37.12305986772258,"upper":70.32615084598503,"issued_at":"2026-11-27T12:01:48.620801Z","tier":"full"},{"target_time":"2026-11-28T10:30:00Z","target_time_ist":"Sat 28 Nov 16:00 IST","lead_hours":3.1,"point":46.51759401991195,"lower":34.760017760448115,"upper":65.84958947729002,"issued_at":"2026-11-27T13:01:46.053501Z","tier":"full"},{"target_time":"2026-11-28T11:30:00Z","target_time_ist":"Sat 28 Nov 17:00 IST","lead_hours":4.1,"point":45.5292413425663,"lower":34.02147662688443,"upper":64.45049265310492,"issued_at":"2026-11-27T16:01:46.904432Z","tier":"full"},{"target_time":"2026-11-28T12:30:00Z","target_time_ist":"Sat 28 Nov 18:00 IST","lead_hours":5.1,"point":42.796792037009794,"lower":31.979668825087714,"upper":60.582479510349025,"issued_at":"2026-11-27T16:01:46.904432Z","tier":"full"},{"target_time":"2026-11-28T13:30:00Z","target_time_ist":"Sat 28 Nov 19:00 IST","lead_hours":6.1,"point":38.30497378617656,"lower":28.62318219964372,"upper":54.223930792258486,"issued_at":"2026-11-27T16:01:46.904432Z","tier":"full"},{"target_time":"2026-11-28T14:30:00Z","target_time_ist":"Sat 28 Nov 20:00 IST","lead_hours":7.1,"point":49.82960721320046,"lower":37.23490150813866,"upper":70.53802433116621,"issued_at":"2026-11-27T18:01:44.392772Z","tier":"full"},{"target_time":"2026-11-28T15:30:00Z","target_time_ist":"Sat 28 Nov 21:00 IST","lead_hours":8.1,"point":50.50209743723501,"lower":37.73741615068795,"upper":71.48999113239867,"issued_at":"2026-11-27T19:01:52.389283Z","tier":"full"},{"target_time":"2026-11-28T16:30:00Z","target_time_ist":"Sat 28 Nov 22:00 IST","lead_hours":9.1,"point":50.407986083661854,"lower":37.667091956357034,"upper":71.35676855009375,"issued_at":"2026-11-27T21:01:52.743511Z","tier":"full"},{"target_time":"2026-11-28T17:30:00Z","target_time_ist":"Sat 28 Nov 23:00 IST","lead_hours":10.1,"point":54.84874103904644,"lower":40.9854218135051,"upper":77.64303285379236,"issued_at":"2026-11-27T21:01:52.743511Z","tier":"full"},{"target_time":"2026-11-28T18:30:00Z","target_time_ist":"Sun 29 Nov 00:00 IST","lead_hours":11.1,"point":57.986290588738115,"lower":43.32993855753285,"upper":82.08449966145689,"issued_at":"2026-11-27T23:01:49.393793Z","tier":"full"},{"target_time":"2026-11-28T19:30:00Z","target_time_ist":"Sun 29 Nov 01:00 IST","lead_hours":12.1,"point":58.378624663667146,"lower":43.62310804963351,"upper":82.63988173390393,"issued_at":"2026-11-28T00:01:54.610752Z","tier":"full"},{"target_time":"2026-11-28T20:30:00Z","target_time_ist":"Sun 29 Nov 02:00 IST","lead_hours":13.1,"point":58.640318714084614,"lower":43.818657497793296,"upper":83.01033180020065,"issued_at":"2026-11-28T00:01:54.610752Z","tier":"full"},{"target_time":"2026-11-28T21:30:00Z","target_time_ist":"Sun 29 Nov 03:00 IST","lead_hours":14.1,"point":57.33327007381136,"lower":42.84197254864867,"upper":81.1600938805008,"issued_at":"2026-11-28T01:01:40.743068Z","tier":"full"},{"target_time":"2026-11-28T22:30:00Z","target_time_ist":"Sun 29 Nov 04:00 IST","lead_hours":15.1,"point":59.13182211045509,"lower":44.18593072305609,"upper":83.70609643634747,"issued_at":"2026-11-28T02:01:44.455349Z","tier":"full"},{"target_time":"2026-11-28T23:30:00Z","target_time_ist":"Sun 29 Nov 05:00 IST","lead_hours":16.1,"point":55.27537808228419,"lower":41.30422401109644,"upper":78.24697367972985,"issued_at":"2026-11-28T03:01:44.613920Z","tier":"full"},{"target_time":"2026-11-29T00:30:00Z","target_time_ist":"Sun 29 Nov 06:00 IST","lead_hours":17.1,"point":53.8147321895196,"lower":40.212764354939466,"upper":76.17930585561439,"issued_at":"2026-11-28T05:01:41.610862Z","tier":"full"},{"target_time":"2026-11-29T01:30:00Z","target_time_ist":"Sun 29 Nov 07:00 IST","lead_hours":18.1,"point":53.09242808637164,"lower":39.673026563618606,"upper":75.15682329450652,"issued_at":"2026-11-28T05:01:41.610862Z","tier":"full"}]}}
 </script>
+<!-- The served stations, from models/live.json, the default one first. Written in by build_page.py. -->
+<script type="application/json" id="stations">[{"sensor_id": 12238693, "name": "Pashan", "tiers": 3}, {"sensor_id": 12236457, "name": "Transport Nagar-Nigdi", "tiers": 1}]</script>
 
 <!-- ============ 4. the script ============ -->
 <script>
@@ -455,6 +512,18 @@ const $ = id => document.getElementById(id);
 let now = null;          // { health, stats, forecast, saved, tookMs, serverMs }
 let picked = 0;          // which hour of the forecast is shown in the sentence
 let pickedTime = null;   // the same hour as a time, so that "Ask again" can keep it
+let slots = [];          // every hour from the next one to the last forecast: { time, forecast or null }
+
+// The served stations (models/live.json via build_page.py), the default one, Pashan, first. The service answers
+// for the default when no station is named, so for Pashan the page asks exactly what it always asked.
+const STATIONS = JSON.parse($("stations").textContent);
+let station = STATIONS[0];
+const forStation = path => station === STATIONS[0] ? path : path + "?sensor_id=" + station.sensor_id;
+// A model with one tier has no smaller version to fall back on: it has no forecast for an hour whose readings
+// are not all there. Today that is Transport Nagar-Nigdi (docs/decisions.md, 2026-12-21 (5)).
+const alone = () => station.tiers === 1;
+// Is this answer of /status about the chosen station? An older service answers for Pashan whatever it is asked.
+const own = h => Boolean(h && h.data && h.data.sensor_id === station.sensor_id);
 
 // ---------------------------------------------------------------- words for times and numbers
 const formats = {};
@@ -471,6 +540,8 @@ const hourOf = d => Number(part(d, { hour: "2-digit", hourCycle: "h23" }));
 const whole = v => String(Math.round(v));
 const one = v => Number(v).toFixed(1);
 const thousands = v => Number(v).toLocaleString("en-IN");
+const utcDay = t => ["numeric", "long", "numeric"].map((style, k) =>                                        // as in the README
+  part(new Date(t), { [["day", "month", "year"][k]]: style, timeZone: "UTC" })).join(" ");
 const category = v => SCALE.find(([top]) => v <= top)[1];
 
 function spokenHour(d) {
@@ -514,7 +585,7 @@ async function loadLive() {
   try {
     // Ask all three at once, and wait until each has answered or failed. One failure must not sink the page.
     const [health, stats, forecast] = await Promise.allSettled(
-      [ASK.health, ASK.stats, ASK.forecast].map(path => ask(path, stop.signal)));
+      [forStation(ASK.health), forStation(ASK.stats), forStation(ASK.forecast)].map(path => ask(path, stop.signal)));
     if (forecast.status !== "fulfilled") throw forecast.reason;          // without the forecast there is nothing to show
     const arrived = [health, stats, forecast].filter(a => a.status === "fulfilled").map(a => a.value);
     now = { health: health.status === "fulfilled" ? health.value.body : null,
@@ -541,14 +612,18 @@ function showSaved() {
 function showWaiting(line1, line2) {
   document.body.className = "loading";
   $("waiting").hidden = false; $("reading").hidden = true; $("wait-actions").hidden = true;
-  $("wait-1").textContent = line1; $("wait-2").textContent = line2;
+  $("wait-1").textContent = line1; $("wait-2").textContent = line2; $("wait-3").hidden = true;
 }
 
 function showFailure() {
   document.body.className = "failed";
   $("waiting").hidden = false; $("reading").hidden = true; $("wait-actions").hidden = false;
   $("wait-1").textContent = "The service did not answer.";
-  $("wait-2").textContent = "It may be starting, or this device may be offline. You can try again, or look at a saved copy of its answers.";
+  $("wait-2").textContent = station === STATIONS[0]
+    ? "It may be starting, or this device may be offline. You can try again, or look at a saved copy of its answers."
+    : "It may be starting, or this device may be offline. You can try again. The saved copy is of Pashan.";
+  $("wait-3").hidden = true;
+  $("show-saved").hidden = station !== STATIONS[0];                   // the saved copy is Pashan's
 }
 
 // ---------------------------------------------------------------- drawing everything
@@ -565,22 +640,70 @@ function draw() {
   }
   $("saved").hidden = !now.saved;
 
+  slots = hoursAhead(hours);
   drawPulse();
-  drawTable(hours);
+  drawTable();
   drawRecord();
   drawFacts();
+  drawOwn();
   if (hours.length === 0) {
     document.body.className = "nothing";
     $("reading").hidden = true; $("waiting").hidden = false; $("wait-actions").hidden = true;
     $("wait-1").textContent = "No forecast is on file for the hours ahead.";
-    $("wait-2").textContent = "That happens when the station has sent no readings for a while. The record below is still true.";
+    $("wait-2").textContent = alone()
+      ? "This station gets a forecast only when the readings it needs exist. “This station's forecast”, further down, says which ones. The record below is still true."
+      : "That happens when the station has sent no readings for a while. The record below is still true.";
+    // when the last one was written, if /status told us and it is about this station
+    const on = own(now.health) ? now.health.forecasts : null, last = Boolean(on && on.newest_target && on.last_issued);
+    $("wait-3").hidden = !last;
+    if (last) {
+      const target = new Date(on.newest_target), issued = new Date(on.last_issued);
+      $("wait-3").textContent = "The last forecast on file was for " + weekday(target) + " " + dayMonth(target) + ", " + clock(target) +
+        ". It was written on " + weekday(issued) + " at " + clock(issued) + ".";
+    }
     $("chart").replaceChildren();
     return;
   }
   $("reading").hidden = false;
-  $("plot-title").textContent = "The next " + hours.length + " hours";
+  const missing = slots.filter(s => !s.forecast);
+  $("plot-title").textContent = missing.length === 0 ? "The next " + hours.length + " hours"
+    : hours.length + " of the next " + slots.length + " hours " + (hours.length === 1 ? "has" : "have") + " a forecast";
+  drawGaps(missing);
   drawChart();
   pick(picked);
+}
+
+// Every hour from the first one after the moment of asking to the last one with a forecast, with its forecast
+// or without. When no hour is missing this is the list of forecasts, hour for hour.
+function hoursAhead(hours) {
+  if (hours.length === 0) return [];
+  const step = 3600000, asked = new Date(now.forecast.generated_at).getTime();
+  const byTime = new Map(hours.map(f => [new Date(f.target_time).getTime(), f]));
+  const last = Math.max(...byTime.keys());
+  let start = Math.min(...byTime.keys());
+  while (start - step > asked) start -= step;
+  const all = [];
+  for (let t = start; t <= last; t += step) all.push({ time: t, forecast: byTime.get(t) || null });
+  return all;
+}
+
+// The sentence under the chart's title that names the hours without a forecast, and says why.
+function drawGaps(missing) {
+  const box = $("gaps");
+  box.hidden = missing.length === 0;
+  if (missing.length === 0) return;
+  const runs = [];
+  missing.forEach(s => {
+    const run = runs[runs.length - 1];
+    if (run && s.time - run[1] === 3600000) run[1] = s.time; else runs.push([s.time, s.time]);
+  });
+  const name = t => weekday(new Date(t)) + " " + clock(new Date(t));
+  const spans = runs.map(([a, b]) => a === b ? name(a) : name(a) + " to " + name(b));
+  const list = spans.length > 1 ? spans.slice(0, -1).join(", ") + " and " + spans[spans.length - 1] : spans[0];
+  const single = missing.length === 1;
+  box.textContent = "No forecast for " + missing.length + " of these hours: " + list + ". The chart leaves " + (single ? "it" : "them") + " empty. " +
+    (alone() ? (single ? "For that hour, one" : "For each of them, one") + " of the readings this station's model needs was missing. “This station's forecast”, further down, says which ones."
+             : (single ? "For that hour" : "For them") + " the readings the forecast starts from were missing.");
 }
 
 // The line at the top right: is the pipeline alive?
@@ -589,7 +712,10 @@ function drawPulse() {
   if (!h || !h.pipeline.last_ok_run || !h.data.newest_reading) { box.hidden = true; return; }
   const lastRun = new Date(h.pipeline.last_ok_run), newest = new Date(h.data.newest_reading);
   let kind = "ok", words;
-  if (h.status === "ok") {
+  if (h.status !== "broken" && !own(h)) {
+    // this answer is about another station's readings: it can only say that the job runs
+    words = "Running. Last run at " + clock(lastRun) + ".";
+  } else if (h.status === "ok") {
     words = "Running. Last run at " + clock(lastRun) + ". Newest reading: " + clock(newest) + ".";
   } else if (h.status === "upstream_lag") {
     kind = "warn";
@@ -620,6 +746,8 @@ function pick(i) {
   if (f.tier !== "full") written += " Made by " + (MODEL_NAMES[f.tier] || f.tier) + ", a smaller one, because some older readings were missing.";
   $("f-written").textContent = written;
 
+  if (alone()) $("own-range").textContent = "For this hour's forecast of " + whole(f.point) + " it runs from " + whole(f.lower) + " to " + whole(f.upper) + ".";
+
   // the sky: 0 is clear, 1 is thick haze
   $("sky").style.setProperty("--haze", Math.min(Math.max((f.point - 20) / 130, 0), 1).toFixed(3));
 
@@ -642,21 +770,23 @@ function drawChart() {
   const H = narrow ? 270 : 330;
   const m = { top: 34, right: narrow ? 84 : 98, bottom: 46, left: 34 };
   const times = hours.map(f => new Date(f.target_time).getTime());
-  const t0 = times[0], t1 = Math.max(times[times.length - 1], t0 + 3600000);
+  const all = slots.map(s => s.time);                 // every hour on the line of hours; equal to `times` when none is missing
+  const t0 = all[0], t1 = Math.max(times[times.length - 1], t0 + 3600000);
   const top = Math.max(120, Math.ceil(Math.max(...hours.map(f => f.upper)) / 30) * 30);
   const x = t => m.left + (W - m.left - m.right) * (t - t0) / (t1 - t0);
   const y = v => m.top + (H - m.top - m.bottom) * (1 - v / top);
-  const svg = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Forecast and range for the next ${hours.length} hours. The table under the chart has every value.">`];
+  const which = all.length === hours.length ? "the next " + hours.length : hours.length + " of the next " + all.length;
+  const svg = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Forecast and range for ${which} hours. The table under the chart has every value.">`];
 
   // night, as a faint shade behind the plot (18:00 to 06:00)
   const half = 1800000;
   let run = null;
-  hours.forEach((f, i) => {
-    const h = hourOf(new Date(times[i])), dark = h >= 18 || h < 6;
+  all.forEach((t, i) => {
+    const h = hourOf(new Date(t)), dark = h >= 18 || h < 6;
     if (dark && run === null) run = i;
-    if ((!dark || i === hours.length - 1) && run !== null) {
+    if ((!dark || i === all.length - 1) && run !== null) {
       const end = dark ? i : i - 1;
-      const a = Math.max(x(times[run] - half), m.left), b = Math.min(x(times[end] + half), W - m.right);
+      const a = Math.max(x(all[run] - half), m.left), b = Math.min(x(all[end] + half), W - m.right);
       svg.push(`<rect class="night" x="${a.toFixed(1)}" y="${m.top}" width="${(b - a).toFixed(1)}" height="${H - m.top - m.bottom}"/>`);
       if (b - a > 60) svg.push(`<text x="${(a + 8).toFixed(1)}" y="${H - m.bottom - 8}" class="zone">night</text>`);
       run = null;
@@ -676,13 +806,13 @@ function drawChart() {
   // the hours along the bottom, and the day under them
   const step = narrow ? 6 : 3;
   let lastDay = "";
-  hours.forEach((f, i) => {
-    const d = new Date(times[i]);
+  all.forEach(t => {
+    const d = new Date(t);
     if (hourOf(d) % step !== 0) return;
-    svg.push(`<text class="num" x="${x(times[i]).toFixed(1)}" y="${H - m.bottom + 18}" text-anchor="middle">${clock(d)}</text>`);
+    svg.push(`<text class="num" x="${x(t).toFixed(1)}" y="${H - m.bottom + 18}" text-anchor="middle">${clock(d)}</text>`);
     if (shortDay(d) !== lastDay) {
       lastDay = shortDay(d);
-      svg.push(`<text x="${x(times[i]).toFixed(1)}" y="${H - m.bottom + 35}" text-anchor="middle" class="zone">${lastDay}</text>`);
+      svg.push(`<text x="${x(t).toFixed(1)}" y="${H - m.bottom + 35}" text-anchor="middle" class="zone">${lastDay}</text>`);
     }
   });
 
@@ -755,9 +885,16 @@ addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout
 // ---------------------------------------------------------------- the table under the chart
 function cell(text, numeric) { const td = document.createElement("td"); td.textContent = text; if (numeric) td.className = "n"; return td; }
 
-function drawTable(hours) {
-  $("hours").replaceChildren(...hours.map(f => {
-    const tr = document.createElement("tr"), target = new Date(f.target_time), issued = new Date(f.issued_at);
+function drawTable() {
+  $("hours").replaceChildren(...slots.map(s => {
+    const tr = document.createElement("tr"), target = new Date(s.time), f = s.forecast;
+    if (!f) {
+      const none = cell("no forecast");
+      none.colSpan = 5;
+      tr.append(cell(shortDay(target) + ", " + clock(target)), none);
+      return tr;
+    }
+    const issued = new Date(f.issued_at);
     tr.append(cell(shortDay(target) + ", " + clock(target)), cell(whole(f.point), true), cell(whole(f.lower), true), cell(whole(f.upper), true),
               cell(shortDay(issued) + ", " + clock(issued)), cell(MODEL_NAMES[f.tier] || f.tier));
     return tr;
@@ -797,20 +934,41 @@ function drawRecord() {
   const live = (s.live_by_tier || []).find(t => t.tier === "full") || s.live;        // the main model, live
   const main = (s.tiers || []).find(t => t.name === "full");
   const test = main ? main.walk_forward : null;                                      // the same model in the test
+  const checked = live.scored_hours || 0;                                            // a new station starts with none
   const since = live.first_scored ? dayMonth(new Date(live.first_scored)) : "";
+  const written = s.lead_time ? s.lead_time.forecasts_issued : 0;
 
-  $("rec-intro").textContent = "Since " + since + ", " + thousands(live.scored_hours) +
-    " forecasts of the main model have been checked against the reading that arrived a day later. None was changed after it was written.";
+  $("rec-intro").textContent = checked === 0
+    ? "No forecast for this station has been checked yet. A forecast is checked when the reading for its hour arrives. " +
+      thousands(written) + (written === 1 ? " has" : " have") + " been written so far, and none is changed after it was written."
+    : "Since " + since + ", " + thousands(checked) + " forecasts" + ((s.tiers || []).length > 1 ? " of the main model" : "") +
+      " have been checked against the reading that arrived a day later. None was changed after it was written.";
+  $("rec-short").hidden = checked === 0 || checked >= 168;                           // fewer than seven days of hours
 
-  const longest = Math.max(live.mae, live.persistence_mae, test ? test.persistence_served : 0, test ? test.mae_served : 0);
-  const miss = [barPair("Live, since " + since, thousands(live.scored_hours) + " hours", live.mae, live.persistence_mae, longest)];
-  const inside = [meter("Live, since " + since, thousands(live.scored_hours) + " hours", live.coverage_80)];
+  const longest = Math.max(checked ? live.mae : 0, checked ? live.persistence_mae : 0, test ? test.persistence_served : 0, test ? test.mae_served : 0);
+  const miss = [], inside = [];
+  if (checked) {
+    miss.push(barPair("Live, since " + since, thousands(checked) + " hours", live.mae, live.persistence_mae, longest));
+    inside.push(meter("Live, since " + since, thousands(checked) + " hours", live.coverage_80));
+  }
   if (test) {
-    miss.push(barPair("In the test before it went live", thousands(test.n_served) + " hours", test.mae_served, test.persistence_served, longest));
-    inside.push(meter("In the test before it went live", thousands(test.n_served) + " hours", test.coverage_served));
+    // these are over all scored hours of the test together; the rules judged the mean of its six windows
+    const over = "over all " + thousands(test.n_served) + " scored hours";
+    miss.push(barPair("In the test", over, test.mae_served, test.persistence_served, longest));
+    inside.push(meter("In the test", over, test.coverage_served));
   }
   $("miss").replaceChildren(...miss);
   $("inside").replaceChildren(...inside);
+
+  // a station that came in by rule S: the numbers the rule judged, each named
+  const judged = Boolean(test && test.mae_folds !== undefined && test.persistence_folds !== undefined);
+  $("rule-miss").hidden = !judged; $("rule-inside").hidden = !judged;
+  if (judged) {
+    $("rule-miss").textContent = "The rule that let this station in judged the mean of the six test windows: " +
+      one(test.mae_folds) + " against " + one(test.persistence_folds) + " for “same as now”.";
+    $("rule-inside").textContent = "As the mean of the six windows the range held " + whole(100 * test.coverage) +
+      " in 100. In its worst window: " + whole(100 * test.worst_fold_coverage) + " in 100.";
+  }
 
   const a = s.availability_7d;
   $("avail").textContent = a ? "In the last seven days a forecast was on file for " + a.hours_with_forecast + " of " + a.hours + " hours." : "";
@@ -828,15 +986,13 @@ function drawFacts() {
   const h = now.health, s = now.stats, f = now.forecast, parts = [];
   if (f.station) parts.push("The station's official name is " + f.station + ".");
   if (h) parts.push("The job ran " + h.pipeline.runs_last_24h + " times in the last 24 hours.");
-  if (h && h.data.hours_since_newest !== undefined)
+  if (own(h) && h.data.hours_since_newest !== undefined && h.data.hours_since_newest !== null)
     parts.push("The newest reading is " + one(h.data.hours_since_newest) + " hours old: the station publishes late.");
-  const utcDay = t => ["numeric", "long", "numeric"].map((style, k) =>                                      // as in the README
-    part(new Date(t), { [["day", "month", "year"][k]]: style, timeZone: "UTC" })).join(" ");
   if (s && s.trained_on) parts.push("The model learned from " + thousands(s.trained_on.rows) + " hours of readings, " +
     utcDay(s.trained_on.from) + " to " + utcDay(s.trained_on.through) + ".");
   $("facts").textContent = parts.join(" ");
 
-  $("l-docs").href = API + "/docs"; $("l-forecast").href = API + "/forecast"; $("l-stats").href = API + ASK.stats; $("l-health").href = API + ASK.health;
+  $("l-docs").href = API + "/docs"; $("l-forecast").href = API + forStation(ASK.forecast); $("l-stats").href = API + forStation(ASK.stats); $("l-health").href = API + forStation(ASK.health);
 
   const asked = new Date(f.generated_at);
   let line = (now.saved ? "These answers are from " : "Asked on ") + weekday(asked) + " " + dayMonth(asked) + " at " + clock(asked) + ".";
@@ -854,6 +1010,45 @@ $("retry").addEventListener("click", loadLive);
 $("again").addEventListener("click", loadLive);
 $("go-live").addEventListener("click", loadLive);
 $("show-saved").addEventListener("click", showSaved);
+
+// "This station's forecast": its sentences with numbers, for a station whose model has one tier.
+function drawOwn() {
+  if (!alone()) return;
+  const s = now.stats, main = s && (s.tiers || []).find(t => t.name === "full"), test = main ? main.walk_forward : null;
+  $("own-learned").textContent = station.name + " has the same recipe as Pashan, fitted to its own readings" +
+    (s && s.trained_on ? ": " + thousands(s.trained_on.rows) + " hours from " + utcDay(s.trained_on.from) + " to " + utcDay(s.trained_on.through) + "." : ".");
+  const judged = Boolean(test && test.mae_folds !== undefined && test.persistence_folds !== undefined);
+  $("own-test").hidden = !judged;
+  if (judged) $("own-test").textContent = "In the test, over all " + thousands(test.n_served) + " scored hours, its average miss was " +
+    one(test.mae_served) + " against " + one(test.persistence_served) + " for “same as now”, and its range held " +
+    whole(100 * test.coverage_served) + " readings in 100. The rule judged the mean of the six test windows: " + one(test.mae_folds) +
+    " against " + one(test.persistence_folds) + ", with a range that held " + whole(100 * test.coverage) + " in 100 on average and " +
+    whole(100 * test.worst_fold_coverage) + " in 100 in its worst window. The two kinds of number differ because the six windows do not hold the same number of hours.";
+  if (!(now.forecast.forecasts || []).length) $("own-range").textContent = "";        // no hour ahead: no example of the range
+}
+
+// The parts of the page that are about one station only carry its sensor in data-station.
+function showParts() {
+  document.querySelectorAll("[data-station]").forEach(part => { part.hidden = part.dataset.station !== String(station.sensor_id); });
+}
+
+// The station chooser: a plain drop-down, shown only when more than one station is served.
+function choose(index) {
+  station = STATIONS[index];
+  const title = station.name + ", Pune: the air a day ahead";
+  $("title").textContent = title;
+  document.title = title;
+  showParts();
+  now = null; picked = 0; pickedTime = null;                       // nothing of the last station stays on the page,
+  $("pulse").hidden = true;                                        // not its status line either: this station's answers draw it again
+  loadLive();
+}
+showParts();
+if (STATIONS.length > 1) {
+  $("station").replaceChildren(...STATIONS.map((s, k) => new Option(s.name, String(k))));
+  $("station").addEventListener("change", e => choose(Number(e.target.value)));
+  $("chooser").hidden = false;
+}
 
 // Adding ?saved to the address opens the saved copy straight away.
 if (new URLSearchParams(location.search).has("saved")) showSaved(); else loadLive();

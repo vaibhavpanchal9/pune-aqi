@@ -26,10 +26,10 @@ def fake_forecast(sensor_id=service.SENSOR):
             "band": "80% interval (residual_ratio)", "data_as_of": NOW - timedelta(hours=22), "forecasts": rows}
 
 
-def fake_health():
+def fake_health(sensor_id=service.SENSOR):
     return {"status": "ok", "checked_at": NOW,
             "pipeline": {"last_ok_run": NOW, "hours_since_ok_run": 0.3, "runs_last_24h": 27, "stale_after_hours": 12},
-            "data": {"sensor_id": service.SENSOR, "newest_reading": NOW, "hours_since_newest": 3.1,
+            "data": {"sensor_id": sensor_id, "newest_reading": NOW, "hours_since_newest": 3.1,
                      "upstream_lag_after_hours": 9},
             "forecasts": {"model_version": "v1", "hours_ahead_on_file": 13, "newest_target": NOW, "last_issued": NOW}}
 
@@ -209,6 +209,7 @@ def test_no_cookies_or_logins_are_accepted_from_another_address(client):
 
 # ---------------------------------------------------------------- several stations (docs/decisions.md, 2026-12-18 (15))
 OTHER = 12236443                                         # Mhada Colony, as a second served station
+NIGDI = 12236457                                         # Transport Nagar-Nigdi, served since the launch
 
 
 @pytest.fixture
@@ -219,8 +220,10 @@ def two(client, monkeypatch):
     return client
 
 
-def test_until_the_launch_the_api_serves_pashan_alone_with_v2():
-    assert list(service.SERVED) == [service.SENSOR] and service.MODEL_VERSION == "v2"
+def test_since_the_launch_the_api_serves_pashan_with_v2_and_nigdi_with_v3():
+    """The real list (docs/decisions.md, 2026-12-23 (2)). Pashan stays the station that is answered without a sensor."""
+    assert {sensor: spec["version"] for sensor, spec in service.SERVED.items()} == {12238693: "v2", NIGDI: "v3"}
+    assert (service.SENSOR, service.MODEL_VERSION) == (12238693, "v2")
 
 
 def test_forecast_and_stats_answer_for_every_served_station(two):
@@ -229,16 +232,28 @@ def test_forecast_and_stats_answer_for_every_served_station(two):
         assert r.status_code == 200 and r.json()["sensor_id"] == OTHER
 
 
+@pytest.mark.parametrize("path", ["/status", "/health"])
+def test_status_and_health_answer_for_every_served_station_too(two, path):
+    r = two.get(f"{path}?sensor_id={OTHER}")
+    assert r.status_code == 200 and r.json()["data"]["sensor_id"] == OTHER and "commit" in r.json()
+    assert two.get(path).json()["data"]["sensor_id"] == service.SENSOR             # without a sensor: Pashan, as before
+
+
 def test_without_a_sensor_id_every_route_answers_for_pashan_as_before(two):
     assert two.get("/forecast").json()["sensor_id"] == service.SENSOR
     assert two.get("/stats").json()["sensor_id"] == service.SENSOR
     assert two.get("/status").json()["data"]["sensor_id"] == service.SENSOR
 
 
-@pytest.mark.parametrize("path", ["/forecast", "/stats"])
+@pytest.mark.parametrize("path", ["/forecast", "/stats", "/status", "/health"])
 def test_a_station_that_is_not_served_is_404(two, path):
     r = two.get(f"{path}?sensor_id=999")
     assert r.status_code == 404 and "no model" in r.json()["detail"]
+
+
+@pytest.mark.parametrize("path", ["/status", "/health"])
+def test_a_sensor_that_is_not_a_number_is_422_on_status_and_health_as_on_forecast(client, path):
+    assert client.get(f"{path}?sensor_id=abc").status_code == 422
 
 
 def test_stations_lists_every_served_station_with_the_default_first(two):
@@ -249,13 +264,17 @@ def test_stations_lists_every_served_station_with_the_default_first(two):
 
 
 def test_the_404_names_what_is_served_in_the_same_words_as_before(client):
-    assert client.get("/forecast?sensor_id=999").json()["detail"] == f"no model for sensor 999; served: {service.SENSOR}"
+    # the same sentence as when Pashan was served alone; since the launch it names both sensors
+    assert client.get("/forecast?sensor_id=999").json()["detail"] == f"no model for sensor 999; served: {service.SENSOR}, {NIGDI}"
 
 
-def test_nigdis_sensor_is_refused_until_the_launch(client):
+def test_since_the_launch_nigdis_sensor_is_answered_on_every_route(client):
     for path in ("/forecast", "/stats"):
-        r = client.get(f"{path}?sensor_id=12236457")
-        assert r.status_code == 404 and "no model for sensor 12236457" in r.json()["detail"]
+        r = client.get(f"{path}?sensor_id={NIGDI}")
+        assert r.status_code == 200 and r.json()["sensor_id"] == NIGDI
+    for path in ("/status", "/health"):
+        r = client.get(f"{path}?sensor_id={NIGDI}")
+        assert r.status_code == 200 and r.json()["data"]["sensor_id"] == NIGDI
 
 
 def test_the_root_names_the_list_of_stations(client):

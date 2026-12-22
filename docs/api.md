@@ -119,22 +119,28 @@ EasyPrivacy list, which Brave and uBlock Origin use, has the rule `||onrender.co
 the live page could not read `/health`, so it asks `/status`. `/health` stays for `curl` and for
 monitors, which no blocker touches.
 
-## Several stations (live since 22 Dec 2026, with Pashan alone)
+## Several stations (the routes since 22 Dec 2026; two stations since the launch of 23 Dec 2026)
 
-Which model serves each station comes from `models/live.json`. Until the launch that is Pashan with v2 alone, so
-every answer stays as it is (docs/decisions.md, 2026-12-18 (15)).
+Which model serves each station comes from `models/live.json`. Since the launch that is Pashan (12238693) with
+v2 and Transport Nagar-Nigdi (12236457) with its v3. Asked without a station, every route answers for Pashan,
+so every answer for Pashan is what it was (docs/decisions.md, 2026-12-18 (15) and 2026-12-23 (2)).
 
 - **`GET /stations`** lists the served stations, the default one first:
   `{"default": 12238693, "stations": [{"sensor_id", "station", "model_version", "weather"}]}`. `weather` is the
   field the model reads, `previous_day1` or `previous_day2`, or `null` for a model without weather.
 - **`GET /forecast?sensor_id=`** and **`GET /stats?sensor_id=`** answer for every served station, each from its
   own model; any other station gets 404. Without `sensor_id` both answer for Pashan, as before.
-- **`/health` and `/status`** stay Pashan's: the pipeline and Pashan's newest reading.
+- **`GET /health?sensor_id=`** and **`GET /status?sensor_id=`** (since 23 Dec 2026) answer for a served station
+  too: the job is the same for all, `data` is that station's newest reading, and `forecasts` is what that
+  station's served model has on file (`hours_ahead_on_file`, `newest_target`, `last_issued`). So `status` can be
+  `upstream_lag` for one station and `ok` for another. Any other station gets 404, a `sensor_id` that is not a
+  number 422. Without `sensor_id` both answer for Pashan, as before.
 - **`/stats` → `live_by_version`** lists every version that wrote for the station.
-- Until the launch only Pashan is served. Transport Nagar-Nigdi's sensor, 12236457, gets 404 although its
-  model already writes forecasts every hour (docs/decisions.md, 2026-12-22 (1)).
-- **New on 22 Dec 2026:** `/stats` used to ignore a `sensor_id`; now it answers 404 for a station that is not
-  served and 422 for one that is not a number, as `/forecast` always did.
+- **A station's model can have one tier only.** Nigdi's has the full tier alone, so it has no forecast for an
+  hour whose readings are not all there, and `/forecast` then has holes or an empty list. `/stats` → `live` has
+  `scored_hours: 0` and empty numbers until its first forecast has been checked.
+- **Changed on 22 Dec 2026:** `/stats` used to ignore a `sensor_id`; now it answers 404 for a station that is
+  not served and 422 for one that is not a number, as `/forecast` always did.
 
 ## Which commit the API runs (live since 22 Dec 2026)
 

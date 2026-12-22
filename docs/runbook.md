@@ -150,6 +150,22 @@ from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by 
 4. Commit `page/template.html` and `docs/index.html` together. The push is the deploy: Pages serves the
    new page a few minutes later.
 
+Since the launch (23 Dec 2026) the page has two stations and three kinds of text:
+
+- **Numbers that change** come from the service: `/status`, `/stats` and `/forecast`, with `?sensor_id=` for
+  every station but Pashan.
+- **Parts for one station** carry `data-station="<sensor>"` in the template and are shown only for it. The
+  stations themselves come from `models/live.json` when the page is built, each with the number of tiers of
+  its model; a model with one tier gets the sentences about hours without a forecast. A change to
+  `models/live.json` therefore needs `python build_page.py` and a commit of `docs/index.html` in the same push.
+- **Fixed numbers** (the weather test, the eight stations, what a forecast needs, the weeks Nigdi's range was
+  cut from, the cost of the early-saved hours) are typed in the template. `tests/test_page.py` holds each to
+  the result file, the model file or the code it comes from, so a wrong one fails the tests.
+- **A new station needs both deploys.** GitHub Pages publishes the page a minute or two after the push; Render
+  needs longer to build the API. In between, the page lists a station that the service still refuses, and
+  choosing it says "The service did not answer." with a button to try again. Wait until `/status` names the
+  new commit before looking at the new station on the page.
+
 - **`--check` says "NOT what page/ builds"**: the built file was edited by hand, or the build was
   forgotten. Run `python build_page.py`, then read `git diff docs/index.html` before committing.
 - **CI does not catch a hand-edited page** if the push changes only `docs/index.html`: CI skips pushes
@@ -165,9 +181,9 @@ Then `/status`, `/stats` and `/forecast` must answer as before, and the live pag
 
 The hourly job runs every model listed in `models/live.json`, the served ones and those under "also_run", each
 on its own (docs/decisions.md, 2026-12-18 (15)). The served models run first, in the order of the list, then
-those under "also_run". Since 22 Dec 2026 the list holds Pashan's v2, which is served, and Transport
-Nagar-Nigdi's v3 under "also_run", which is not served yet (2026-12-22 (1)). The API still serves the model
-named by `DEFAULT_MODEL` in modelfile.py.
+those under "also_run". Since the launch of 23 Dec 2026 the list serves Pashan's v2 and Transport
+Nagar-Nigdi's v3, and nothing only "also runs" (2026-12-23 (2)). The API serves what the list serves;
+`DEFAULT_MODEL` in modelfile.py only says which station is answered when none is named: Pashan.
 
 - **`no weather : <file>: ...`** in the log: Open-Meteo gave nothing usable after three tries, 30 s apart. That
   model issued nothing in this run, the next run tries again, and the run stays green.

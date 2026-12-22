@@ -2239,3 +2239,93 @@ of their own with its kind in the heading. The page will do the same.
 **The check before it** (23 December, 01:30 Indian time): main was clean and the same as GitHub (793f3c7), all
 37 frozen files matched, both hourly runs since deploy 3 were green, and Nigdi had its 6 rows, for 23 December
 08:00 to 13:00 Indian time.
+
+## 2026-12-23 (2) — deploy 4, the launch: Nigdi is served, and the page shows both stations
+
+**What changes.** `models/live.json` serves Transport Nagar-Nigdi (12236457) with its v3 next to Pashan with
+v2. The hourly job runs the same two models in the same order as since deploy 2, so nothing changes for it.
+The API answers for Nigdi, and the page gets a drop-down with the two stations. Pashan stays the station that
+is answered when none is named.
+
+**The API: `/status` and `/health` take a station.** With `?sensor_id=` they answer for a served station: its
+own newest reading, and what its own model has on file. The page needs that for Nigdi, to say when its
+readings are late and when its last forecast was written. Without a station they answer for Pashan, and
+Pashan's three answers do not change in any field. A station that is not served gets 404, as on `/forecast`.
+
+**The page's text** was agreed before anything was built. Four changes came from reading the first draft: "in
+the Pune area" (Nigdi is in Pimpri-Chinchwad; the titles keep the stations' official names); the note on the
+early-saved hours says whose doing they are (the hourly job saves an hour before all four quarter-hour
+readings have arrived); the weather paragraph says the test was made at Pashan only and that by the rule its
+answer holds for the other stations; and the paragraph on the stations says why four were never tested.
+Reading the built page once more changed that note in two places, so that it says what was measured: the job
+"often" saves an hour early, not "sometimes", and "about half" is "of the hours the job has saved" (573 of
+1,104 at Pashan), not of all hours in the database.
+
+**What the page shows for an hour without a forecast,** for both stations: the chart keeps the hour on its
+line of hours and draws nothing there; the title counts ("5 of the next 21 hours have a forecast"); a sentence
+names the hours and says why; the table has a row "no forecast"; and when no hour ahead has one, the card says
+so, with the reason and the time of the last forecast. For Pashan this changes nothing unless Pashan has
+missing hours. A station whose model has one tier, Nigdi, also gets a part of its own, "This station's
+forecast": what it learned from, its test numbers of both kinds, the ten readings a forecast needs, why its
+range is wide and wider above, that this range has never been checked, and that its live record starts on
+23 December 2026.
+
+**A record with nothing in it.** Nigdi starts with no checked forecast. The page then says so and shows the
+test's rows alone. With fewer than 168 checked hours, one week, it says that the record is short.
+
+**Numbers: which kind, and where from.** Every test number on the page says whether it is over all scored
+hours or the mean of the six windows. Numbers that can change come from the service. A few are fixed text, and
+`tests/test_page.py` holds each one to its source: the weather test to rule W's result, the count of stations
+to rule S's result and the audit, Nigdi's two windows to rule S's windows, what a forecast needs to
+`dataset.py` and Nigdi's model file, the weeks its range was cut from to the model file, the cost of the
+early-saved hours to `results/early_hours.txt`. One of them was wrong in the draft: Nigdi's Diwali window is
+45.2 to one decimal, not 45.3. The result file prints 45.250, which is itself rounded from 45.24998, and a
+rounded number must not be rounded again. The test now computes it from the file.
+
+**Five tests held a rule that the launch changes, and change with it:** the real list of live models, "until
+the launch the API serves Pashan alone", "Nigdi's sensor is refused until the launch", the words of the 404
+(the same sentence, which now names both sensors), and "until the launch the page lists Pashan alone".
+
+**Checked before the push.**
+
+- All tests with the database tests against a local Postgres in Docker: 517 passed, none skipped, 48 of them
+  database tests, one of them new (`/status` for another served station).
+- The hourly job: `models/live.json` is the only file of the job that differs from GitHub. With today's list
+  and with the new list, on one clock (22 Dec 20:43 UTC), the dry run of `forecast.py` is the same 38 lines
+  byte for byte, and so is the output of `healthcheck.py`.
+- The API: the new code with the new list, run on my Mac and reading the cloud database with SELECT only,
+  against the live API. `/stats` is the same in every field; `/status` and `/forecast` differ only in the
+  moment of asking and in the commit's name.
+- Pashan's view of the page: today's page and the new page, fed the same saved answers in a real browser. The
+  addresses asked, the title, the status line, the card, the chart's title and its drawing, the table, the
+  record's first sentence, the availability, the record per tier, the steps, the facts and the footer are the
+  same. What differs is what was agreed: the drop-down, the opening sentence, the name of the test rows, the
+  note on the early-saved hours, and "Where it loses". With hours missing, also the title, the sentence that
+  names them, the table's rows and the chart's line of hours.
+- Nigdi's page in its states, in the same browser: every hour ahead, most hours without a forecast, nothing
+  ahead, nothing checked yet, a short record, late readings, an older service that answers `/status` for
+  Pashan, no answer, a service that refuses the station, the wait after a change of station, and back to
+  Pashan. `page/check.js` holds these states now and ends with "errors: none".
+
+**A fault found by these checks, and fixed before the push.** After a change of station the status line of
+the station before stayed on the page: during the wait for the new station's answers, and for as long as they
+failed. So Nigdi's title could stand over "Newest reading: 23:00", which was Pashan's. A change of station now
+takes the status line off the page, and the new station's answers draw it again. `page/check.js` had missed it
+because its "no answer" state did not print the status line. It prints it now, and it has two more states: a
+service that refuses the second station, and the wait after a change of station, in both directions. Those new
+lines showed a fault in the check itself: after a visit to the second station its made-up service kept
+answering with that station's numbers, for Pashan too. That is corrected. The page was right there.
+
+**The minutes after the push.** GitHub Pages publishes the page a minute or two after the push. Render needs
+longer to build the API. In between, the page lists Nigdi and the old API still refuses it with 404. Choosing
+Nigdi then says "The service did not answer. It may be starting, or this device may be offline. You can try
+again. The saved copy is of Pashan.", with no status line and no forecast. Pashan's view is not touched. The
+two cannot go out in two pushes: the page's list of stations is built from `models/live.json`, and a test
+holds the built page to it.
+
+**Playwright** was downloaded for that look, with my yes: the package into `node_modules/`, which git ignores,
+and one browser without a window, 108 MB, into the Mac's cache. Both are removed when the launch is done.
+
+**The first day.** Nigdi's six forecasts on file are for 23 December, 08:00 to 13:00 Indian time. The next
+ones can be made from the reading of 08:00 on, for 24 December 08:00 and later (2026-12-22 (2), last
+paragraph). So on its first afternoon the page shows a hole of about 16 hours for Nigdi, and says why.

@@ -789,6 +789,34 @@ def test_rows_of_another_station_and_model_change_no_answer_for_pashan(conn):
     assert count(conn, "forecasts") == 14 and count(conn, "forecasts", f"sensor_id = {other}") == 8
 
 
+def test_status_for_another_served_station_is_about_that_station_and_pashans_stays_pashans(conn):
+    """Since the launch /status and /health take a served station (docs/decisions.md, 2026-12-23 (2)): its own
+    newest reading and what its own model has on file. Without a station the answer is Pashan's, as before."""
+    nigdi = 12236457                                                         # served with v3 in the real list
+    assert {sensor: spec["version"] for sensor, spec in service.SERVED.items()} == {SENSOR: VERSION, nigdi: "v3"}
+    register(conn)
+    register(conn, sensor_id=nigdi, location_id=2, name="Other station")
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO ingestion_runs (run_at, source, mode, status, rows_inserted) "
+                    "VALUES (%s, 'openaq', 'live', 'ok', 13)", (now() - timedelta(hours=1),))
+    conn.commit()
+    db.insert_measurements(conn, [reading(SENSOR, now() - timedelta(hours=2), 40.0),
+                                  reading(nigdi, now() - timedelta(hours=service.UPSTREAM_HOURS + 3), 90.0)])
+    forecast.write_rows(conn, forecast_frame([2, 3], point=50.0))                                        # Pashan, v2
+    forecast.write_rows(conn, forecast_frame([5], point=99.0).assign(sensor_id=nigdi, model_version="v3"))
+    forecast.write_rows(conn, forecast_frame([6, 7], point=77.0).assign(sensor_id=nigdi))                # not its served model
+
+    pashan, theirs = service.health(), service.health(nigdi)
+    assert (pashan["status"], pashan["data"]["sensor_id"], pashan["data"]["hours_since_newest"]) == ("ok", SENSOR, 2.0)
+    assert (pashan["forecasts"]["model_version"], pashan["forecasts"]["hours_ahead_on_file"]) == (VERSION, 2)
+    assert (theirs["status"], theirs["data"]["sensor_id"]) == ("upstream_lag", nigdi)                  # its own readings are late
+    assert theirs["data"]["hours_since_newest"] == service.UPSTREAM_HOURS + 3.0
+    assert (theirs["forecasts"]["model_version"], theirs["forecasts"]["hours_ahead_on_file"]) == ("v3", 1)
+    assert theirs["forecasts"]["newest_target"] == ago(-5)
+    named = service.health(SENSOR)                                           # Pashan asked for by name: the same answer
+    assert {k: v for k, v in named.items() if k != "checked_at"} == {k: v for k, v in pashan.items() if k != "checked_at"}
+
+
 # ----------------------------------------------------------------------------- the healthcheck and a model with one tier
 OTHER = 12236457
 

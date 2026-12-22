@@ -3,7 +3,7 @@
 [![ci](https://github.com/vaibhavpanchal9/pune-aqi/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhavpanchal9/pune-aqi/actions/workflows/ci.yml)
 
 Every hour this project collects PM2.5 readings from 13 air-quality stations around Pune, forecasts
-the next day for one of them with a range around each number, stores every forecast before the actual
+the next day for two of them with a range around each number, stores every forecast before the actual
 is known, and serves it through a public API and a live page.
 
 **Live page:** https://vaibhavpanchal9.github.io/pune-aqi/ (the next day hour by hour, the range around
@@ -161,8 +161,11 @@ against 9.08, and 10.15 against 10.67).
   80% band holds 74% of the actuals ([results/error_direction.csv](results/error_direction.csv)).
   These are 253 of the 5,532 test hours, 4.6%, and they are the hours people care about most.
 - **No weather.** The model sees only past PM2.5 and the calendar. When the level jumps or drops from
-  one day to the next, it cannot see that coming.
-- **One station.** 13 stations are collected; one is modelled.
+  one day to the next, it cannot see that coming. Weather forecasts were tried in December 2026 and did
+  not pass their rule ([The weather test](#the-weather-test)).
+- **Two stations of thirteen.** 13 stations are collected and two are served: Pashan, and since
+  23 December 2026 Transport Nagar-Nigdi. Seven more were tested and did not pass, and four were left
+  out for their missing hours ([Eight more stations](#eight-more-stations)).
 - **An untested month.** Six 8-week windows cover 48 weeks. 12 November to 10 December has never been
   a test window.
 
@@ -270,7 +273,8 @@ readings, without weather.
 | Bhumkar Nagar | 3,123 | 18.459 | 16.749 | -9.3% | 0.744 | 0.691 (window 6) | fails: the band's average |
 
 **The result, of 21 December: one of the eight passes, Transport Nagar-Nigdi.** Its model has run in the
-hourly job since 22 December 2026 and writes a forecast for every hour it can.
+hourly job since 22 December 2026 and writes a forecast for every hour it can. Since 23 December 2026 the
+live page and the API show it.
 
 - All eight have enough hours.
 - Five beat "same as now" by 3% or more. Three do not: Thergaon, Katraj Dairy, and Revenue

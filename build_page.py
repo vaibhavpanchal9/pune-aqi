@@ -9,7 +9,10 @@ The page is one file with no libraries, served by GitHub Pages. Two things are p
   - the typefaces (Khand 600, Hind 400 and 600; latin subset; SIL Open Font License 1.1), so the page
     asks no other server for anything but the forecast;
   - a saved copy of three real answers of the service (page/saved_answers.json). The page shows it
-    only when the service cannot be reached and the reader asks for it, and always marks it as saved.
+    only when the service cannot be reached and the reader asks for it, and always marks it as saved;
+  - the served stations, from models/live.json, the default one (Pashan) first, each with the number of
+    tiers of its model. With more than one station the page shows a plain drop-down to choose the station
+    (docs/decisions.md, 2026-12-18 (15) and 2026-12-23 (2)).
 
 Edit page/template.html and build. Never edit docs/index.html by hand: tests/test_page.py fails when
 the built page and its sources disagree.
@@ -52,10 +55,24 @@ def saved_copy():
     return saved
 
 
+def stations():
+    """The served stations as the page expects them: a JSON list of {sensor_id, name, tiers}, the default one
+    first. `tiers` is how many tiers the station's model has. With one, the model has no smaller version to fall
+    back on, and the page says why some hours have no forecast (docs/decisions.md, 2026-12-21 (5))."""
+    from modelfile import DEFAULT_MODEL, live_models, load_model, tiers_of
+    from station_hours import STATIONS
+    default = load_model(DEFAULT_MODEL)["sensor_id"]
+    names = {default: "Pashan", **STATIONS}
+    serve = live_models()["serve"]
+    order = sorted(serve, key=lambda sensor: sensor != default)                    # the default first, then as listed
+    return json.dumps([{"sensor_id": sensor, "name": names.get(sensor, str(sensor)),
+                        "tiers": len(tiers_of(load_model(serve[sensor])))} for sensor in order], ensure_ascii=False)
+
+
 def render():
-    """The whole page as text: the template with the fonts and the saved copy put in."""
+    """The whole page as text: the template with the fonts, the saved copy and the served stations put in."""
     page = (SOURCES / "template.html").read_text(encoding="utf-8")
-    for mark, value in (("/*FONTS*/", font_faces()), ("/*SAVED*/", saved_copy())):
+    for mark, value in (("/*FONTS*/", font_faces()), ("/*SAVED*/", saved_copy()), ("/*STATIONS*/", stations())):
         if page.count(mark) != 1:
             raise ValueError(f"page/template.html must contain {mark} exactly once, found {page.count(mark)}")
         page = page.replace(mark, value)
