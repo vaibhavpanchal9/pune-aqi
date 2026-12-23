@@ -1,6 +1,6 @@
 # Tests
 
-531 automated tests (23 Dec 2026, with deploy 5). 483 need nothing but Python. 48 need a Postgres, and get a real one.
+539 automated tests in Python (24 Dec 2026). 491 need nothing but Python. 48 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 25 so far.
 
 ## Running them
 
@@ -22,6 +22,13 @@ How many tests each file holds:
 
 ```bash
 python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
+```
+
+The frontend, in `web/` (Node 26; `npm ci` first):
+
+```bash
+npm test            # its tests
+npm run check       # lint, type check, tests, build and the size limit, as CI runs them
 ```
 
 ## What is tested where
@@ -52,6 +59,7 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
 | `tests/test_readme_tables.py` | The README's section on December 2026: `results/readme_tables.md` is what the frozen results of rule W and rule S give; the README holds each table exactly as written; `--check` tells a stale file or a stale README; every number with a decimal point in the section is in a result file; the sentences that count (windows better, stations passing each condition) are what the tables hold; the numbers over all scored hours are those in Nigdi's model file; the number of snapshots is the live check's own; a result file that is not the frozen one, or windows that do not give rule S's result, stop the script | Nothing (the files are in git) |
 | `tests/test_readme.py` | The README outside its section on December 2026, each number held to the file it comes from: Nigdi's numbers at the top are the ones rule S judged; the stations and the model files it names are the live ones; its count of tests is what pytest collects, and its count of frozen files is the list's; v3 is Pashan's recipe learned from Nigdi's readings; Nigdi's winter window and what its band held are rule S's; the live range, the weeks and hours it was cut from and the example for a forecast of 60 come from the two model files; what a forecast needs is what the code uses, and the hours that had it are those in `results/station_features.txt`; the day of rule L's report follows from the day of the launch; the cost of the early-saved hours is the one in `results/early_hours.txt`, and their two days are the ones in the decisions log and in `data/README.md`; what it calls not built is not built; every script is in the table of what is where; every link points at a heading or a file that is there | Nothing (the files are in git; one test asks pytest to list every test) |
+| `tests/test_no_skips.py` | The one rule in `conftest.py`: where `PYTEST_NO_SKIPS` is set, a run in which any test was skipped fails and says why, also when a whole file skips itself; without the variable the same run is green; a run that is red for another reason stays as it is; CI sets the variable where the Python tests run; the database tests are the only tests that can be skipped | Nothing (tiny test files in an empty folder, each run in a process of its own) |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
 ## The database tests
@@ -70,9 +78,21 @@ These tests create and drop databases, so three rules keep real data safe:
 
 `.github/workflows/ci.yml` starts an empty `postgres:16-alpine` next to the tests (a service container), at the same address as the local one. The tests run on Python 3.12 and 3.14.
 
-Coverage, measured on 19 Nov 2026 with Python 3.14: 60.19% with the database tests, 46.88% without them. The floor in CI is 55%. So if the database tests were ever skipped by mistake, the job fails instead of passing quietly.
+**No test may be skipped in CI.** The job sets `PYTEST_NO_SKIPS=1`, and with it a run in which any test was skipped fails (`conftest.py`). The database tests are the only tests that can be skipped, so this is what shows that they ran. `tests/test_no_skips.py` holds both. On a laptop the variable is not set, and without Docker "48 skipped" is normal.
+
+Coverage has a floor of 55% in CI. It stops coverage from sliding backwards. It was also meant to catch skipped database tests: on 19 Nov 2026, with Python 3.14, coverage was 60.19% with them and 46.88% without. That stopped working as the other tests grew. On 23 Dec 2026 coverage without the database tests was 66.29% (Python 3.14, on the Mac), above the floor. So the floor no longer shows whether they ran; the rule above does.
+
+The frontend has a job of its own, `web`: lint and format (Biome), type check (TypeScript, strict), tests (Vitest), build, and a size limit. It builds the page and deploys nothing.
 
 CI skips a push that only changes `docs/**` or `*.md` files. So a push that changes only `docs/index.html`, a page edited by hand, is not caught by CI. The guard there is to run `python build_page.py --check` and `tests/test_page.py` before the commit. A normal change to the page touches `page/template.html` as well, and that push does run CI.
+
+## The frontend's tests
+
+In `web/src/`, beside the code they test. So far, with the skeleton:
+
+- `styles/tokens.test.ts`: every colour that carries text has at least 4.5 to 1 against cream and against paper, and every colour of a mark or border at least 3 to 1; sage and line are never the colour of text; the contrast numbers in the decisions log are the ones the colours give.
+- `styles/motion.test.ts`: no style file moves anything outside `@media (prefers-reduced-motion: no-preference)`.
+- `App.test.tsx`: the page has one title, and its opening sentence is there.
 
 ## Not tested, and why
 

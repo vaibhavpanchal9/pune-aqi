@@ -2569,3 +2569,67 @@ afterwards, in a commit of their own.
   questions", because the page will also ask `/stations`. Two new sentences are needed: one line with numbers
   on how it has done, on the first screen, and words of its own for a station that the service refuses. All
   four come on the list.
+
+## 2026-12-24 (2) — the page: four additions to the plan, the downloads, and the skeleton
+
+**Four additions** (Vaibhav, 24 December, with the yes to the plan). They change the steps of today's first
+entry.
+
+- **The look comes early.** As soon as the first screen exists, the top and the answer, with the real colours
+  and typefaces, a picture of it is opened on my screen, desktop and phone, and the work stops for my yes before
+  the rest is built. The look is the reason for this work.
+- **So the stages change their order:** 1 the skeleton and CI; 2 the first screen, and the stop for the look;
+  3 the data and the words; 4 the rest of the page, its states and the other three elements; 5 the look in a
+  real browser, the size and the documents.
+- **The switch comes in two parts, as with the launch.** First `web/` and its CI job reach main, while the old
+  page stays live and nothing is deployed, so that CI proves that the project builds there. Only after that
+  come the deploy workflow and my change in the Pages setting. This replaces "the switch, as a deploy of its
+  own" in the first entry.
+- **CI fails when a Python test is skipped.** Found on 23 December, after the push of deploy 5: without the
+  database tests the coverage was 66.29% (Python 3.14, on my Mac). That is above CI's floor of 55%, so a green
+  coverage step no longer shows that the database tests ran. `docs/testing.md` still said it did, from the
+  numbers of 19 November (46.88% without them).
+
+**No path in `web/` makes Render build the API again.** Render builds for the eleven paths under `buildFilter`
+in `render.yaml`. None of them is in `web/`, and nothing in `web/` is named like one of them. `.dockerignore`,
+`Dockerfile` and `render.yaml` are not touched for the frontend, because a change to any of them is a deploy of
+the API. One cost of that: `web/` is not in `.dockerignore`, so a `docker build` on my Mac now sends
+`web/node_modules` along. CI's build has no such folder. `web/` goes into `.dockerignore` with the next deploy
+of the API.
+
+**The downloads,** with my yes. 105 packages, 209 MB on disk in `web/node_modules` after a clean install; git
+ignores the folder. No install script was run and none is approved: `web/.npmrc` forbids them for every
+install, in CI too. One package has such a script, `fsevents`. The Newsreader font package, 1.8 MB in a
+temporary folder: two font files (22,480 and 23,624 bytes) and the licence are kept. Hind's two files were in
+the repository already. Playwright's browser comes when stage 5 starts.
+
+**Stage 1, the skeleton.** On the local branch `react-page`.
+
+- `web/`: `package.json` with every version exact and its lockfile; Vite, TypeScript in strict mode, Biome; the
+  colours, typefaces and sizes in one file, `src/styles/tokens.css`; the four font files, with their licences
+  in `public/licences/`; a first component with the title and the opening sentence, both in today's words.
+- 25 frontend tests. Every colour of text has at least 4.5 to 1 on cream and on paper, every mark and border at
+  least 3 to 1, and sage and line are never the colour of text. The contrast numbers of the first entry are
+  the ones the colour file gives: a changed colour fails the test.
+- Motion is asked for, never assumed: a style file may move something only inside
+  `@media (prefers-reduced-motion: no-preference)`, and a test holds every style file to that. So with reduced
+  motion nothing moves. The usual way, switching motion off again with `!important`, was dropped for it.
+- The size of the build is measured by `web/scripts/size.mjs` against the ceilings of the first entry. The
+  skeleton: JavaScript 67,662 bytes gzipped, styles 930, fonts 78,932, the page 826; in all 148,350 bytes for a
+  first visit. The JavaScript is React itself. So about 32 KB of the 100 KB are left for the page's own code.
+- The source maps go out with the build. The built files are small and hard to read; with the maps, a
+  browser's developer tools show the readable sources. That gives back a part of "view source".
+- CI: a third job, `web`, in `.github/workflows/ci.yml`: lint and format, type check, tests, build, size
+  limit. It deploys nothing. It runs for the first time when the branch reaches main.
+- The rule against skipped tests is in `conftest.py`: where `PYTEST_NO_SKIPS` is set, a run in which any test
+  was skipped fails and says why. CI sets it for the Python tests. `tests/test_no_skips.py`, 8 tests, holds
+  the rule, that CI sets the variable, and that the database tests are the only tests that can be skipped. On
+  my Mac, with Docker off and the variable set, the run is red (exit code 1); without it, green.
+- `docs/testing.md` is corrected: the floor no longer shows whether the database tests ran, and the new rule
+  does. The comment in the CI file that said the same is corrected too.
+- One fault found on the way: the size script's first version failed in this folder, whose name has blanks
+  in it (`%20` in the path). It reads its folder the right way now.
+
+**The tests.** Python: 539 collected; without a database 491 passed and 48 were skipped (Docker was off); the
+lint is clean. Frontend: 25 passed; lint, type check, build and size limit pass. The old page is untouched:
+`build_page.py --check` says it is up to date, and all 37 frozen files match.

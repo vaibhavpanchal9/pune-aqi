@@ -1,0 +1,57 @@
+/* The page's colours, typefaces and sizes, in one place.
+
+   Every colour that carries text or a mark is checked by tokens.test.ts: text has at least 4.5 to 1
+   against cream and against paper, marks and borders at least 3 to 1. Sage and line are too faint for
+   that, so they are for fills and hairlines only, and never the only sign of anything.
+
+   The colours of India's scale are not here. They belong to the scale's meter alone. */
+:root {
+  /* surfaces: cream is the page; paper is the answer, the charts and the tables */
+  --cream: #f5f0e1;
+  --paper: #fcfaf2;
+
+  /* text */
+  --ink: #26331c;
+  --ink-2: #515b45;
+  --olive: #5c6b2e;
+
+  /* the forecast, links and buttons */
+  --green: #30682b;
+
+  /* marks */
+  --stone: #8a8c74;
+  --edge: #7b8160;
+  --sage: #b7c4a0;
+  --line: #ddd5bd;
+
+  /* the status line: readings are late, the job has stopped */
+  --late: #7a5a10;
+  --stopped: #983727;
+
+  /* typefaces: Newsreader for the headings and the one-sentence answers, Hind for all other text and every number */
+  --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "Hind", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* sizes of text */
+  --text-small: 0.9rem;
+  --text: 1.0625rem;
+  --text-large: 1.3rem;
+  --heading: 1.7rem;
+  --title: 2.3rem;
+  --figure: clamp(3.6rem, 17vw, 6.4rem);
+
+  /* space */
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-5: 24px;
+  --gap-6: 36px;
+  --gap-7: 56px;
+  --gap-8: 88px;
+
+  /* the widest a line of text may be, and the widest the page may be */
+  --measure: 40rem;
+  --page: 62rem;
+  --radius: 10px;
+}

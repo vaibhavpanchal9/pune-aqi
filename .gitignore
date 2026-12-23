@@ -20,3 +20,7 @@ htmlcov/
 CLAUDE.local.md
 .claude/settings.local.json
 node_modules/
+
+# the frontend (web/): its packages are node_modules/ above; its build and the pictures of the browser look stay here too
+web/dist/
+web/browser/pictures/

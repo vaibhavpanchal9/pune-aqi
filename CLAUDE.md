@@ -15,9 +15,10 @@ Read the README and the newest entries of the decisions log before changing how 
 - **Read before touching the models, the hourly job or the API:** `docs/decisions.md`, entries
   "2026-12-13 (2)" (the plan and the rules W, S and L), "2026-12-21 (5)" (the plan after the tests),
   "2026-12-23 (2)" (the launch) and "2026-12-23 (3)" (what waits).
-- **Next: the page rebuilt as a React project.** It is the next piece of work and starts now (Vaibhav,
-  23 Dec 2026). It does not depend on the report, the repair or the tag below. Until it is built, the
-  page is `page/` as it is.
+- **In work: the page rebuilt as a React project, in `web/`.** It is not live: until the switch, the live
+  page is `page/` as it is. The rules it is built by, and its steps: `docs/decisions.md`, entries
+  "2026-12-24" and "2026-12-24 (2)". Read them before touching `web/`. It does not depend on the
+  report, the repair or the tag below.
 - **What waits, in this order:**
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
@@ -31,7 +32,9 @@ Read the README and the newest entries of the decisions log before changing how 
 
 - `source .venv/bin/activate` first. Python 3.14 here; the API's Docker image is Python 3.12; CI runs both.
 - Tests: `python -m pytest -q`. One file: `python -m pytest tests/test_api.py -q`. The database
-  tests are skipped unless `TEST_DATABASE_URL` points at a local Postgres (`docs/testing.md`). CI runs them all.
+  tests are skipped unless `TEST_DATABASE_URL` points at a local Postgres (`docs/testing.md`). CI runs them all,
+  and in CI a run with any skipped test fails (`PYTEST_NO_SKIPS`, `conftest.py`).
+- The frontend: `cd web`, `npm ci`, then `npm run check` (lint, type check, tests, build, size limit). Node 26.
 - Lint: `python -m pyflakes *.py tests/*.py`
 - The live page: edit `page/template.html`, then `python build_page.py`. `--check` only compares.
 - Health of the live pipeline: `python healthcheck.py` (it reads the cloud database).
@@ -63,6 +66,8 @@ Stop and ask before each of these, and say exactly what it will do:
   Before a change to the schema, copy the `forecasts` table to a file outside the repository.
 - A change to what the API serves or what the hourly job writes: model version, stations, tiers.
 - A new dependency, a new outside service, or anything that could cost money. Free tiers only.
+- Any download: an npm package, a font, a browser. No package may run a script while it is installed
+  (`web/.npmrc`); never approve one.
 
 ## Never
 
@@ -85,6 +90,10 @@ Stop and ask before each of these, and say exactly what it will do:
   is the live record and cannot be made again.
 - Never move or delete the tag `v1.0`, never force-push, never rewrite history.
 - Never edit `docs/index.html` by hand. It is built from `page/`.
+- The page's words: every sentence and number on the page was approved and stays in the same words. What is
+  to be removed, reworded or added comes to Vaibhav as a list, for a yes. The page shows no measured PM2.5
+  value, gives no health advice of our own, and asks no address but our API (`docs/decisions.md`, 2026-12-24).
+- For the frontend, never touch `.dockerignore`, `Dockerfile` or `render.yaml`: a change there deploys the API.
 - No number goes into the README unless a script in this repository wrote it into `results/`.
 
 ## How results are made here

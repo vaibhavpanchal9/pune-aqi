@@ -1,7 +1,7 @@
 name: ci
 
-# Every push that changes code runs the whole test suite on two Python versions and builds the API image.
-# Pushes that only touch docs, notes, results or figures are skipped.
+# Every push that changes code runs the whole test suite on two Python versions, builds the API image,
+# and checks and builds the frontend in web/. Pushes that only touch docs, notes, results or figures are skipped.
 #
 # The tests job starts its own empty Postgres (a "service container") next to the tests, so the SQL is
 # run for real: tests/test_db_integration.py applies schema.sql to it and exercises every query.
@@ -51,6 +51,9 @@ jobs:
           --health-retries 12
     env:
       TEST_DATABASE_URL: postgresql://aqi:localdev@127.0.0.1:5433/aqi
+      # Here no test may be skipped: with this set, conftest.py turns a run with a skipped test red.
+      # So the database tests cannot be left out without this job failing (docs/testing.md).
+      PYTEST_NO_SKIPS: "1"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -63,7 +66,8 @@ jobs:
         run: python -m pyflakes *.py tests/*.py
       - name: tests with coverage
         # The floor stops coverage from sliding backwards; the real number is in the log.
-        # It also catches the database tests being skipped by mistake: without them coverage is far below it.
+        # It no longer shows that the database tests ran: without them coverage was 66.29% on 23 Dec 2026,
+        # above the floor. PYTEST_NO_SKIPS, above, does that now. -rs prints the reason for any skip.
         run: python -m pytest -q -rs --cov=. --cov-report=term --cov-fail-under=55
 
   image:
@@ -73,3 +77,31 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build -t pune-aqi-api .
+
+  # The frontend in web/: the same five checks as `npm run check` on a laptop. It builds the page and
+  # deploys nothing. No package runs a script while it is installed (web/.npmrc).
+  web:
+    name: web (lint, types, tests, build, size)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: lint and format (Biome)
+        run: npm run lint
+      - name: type check (TypeScript, strict)
+        run: npm run typecheck
+      - name: tests (Vitest)
+        run: npm test
+      - name: build
+        run: npm run build
+      - name: size limit
+        run: npm run size
