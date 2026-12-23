@@ -2431,3 +2431,141 @@ numbers first; the repair of the early-saved hours; the tag v2.0.
 **The page as a React project is not in that order** (Vaibhav, 23 December). It is the next piece of work and
 starts now. It does not depend on the report, the repair or the tag. It is planned and not started: until it
 is built, the page is `page/` as it is.
+
+## 2026-12-24 — the page moves from one file to a React project: why, what is given up, and the rules it is built by
+
+**The decision** (Vaibhav, 24 December). The live page is built again as a frontend project of its own: React
+and TypeScript, built with Vite, in the folder `web/`, with components, styles and tests in separate files. The
+backend stays as it is: FastAPI, Postgres, the hourly job. Entry 2026-12-23 (3) named this as the next piece of
+work. This entry says why, what is given up, and the rules it is built by. Nothing is built yet.
+
+**Why.**
+
+- A first-time visitor who knows nothing about air quality or machine learning must understand the page. In ten
+  seconds they should know what this is, what the air will be like tomorrow at this station, and whether the
+  forecast can be trusted. Today's page has all of that, but the answer does not come first.
+- The page should be a real frontend project. Today it is one file of 1,052 lines, with its markup, its styles
+  and its script together. Its parts cannot be tested one by one: `tests/test_page.py` checks its text, and how
+  it behaves in a browser is looked at by hand, with `page/check.js`.
+- It should look designed: simple, with a few elements that explain something, and none for decoration.
+
+**What is given up.**
+
+- One file that anyone can read with "view source". The browser will get built files, made small and hard to
+  read. The readable sources are in `web/`.
+- "No libraries" and no build step. The page will run on React, 2 packages. 12 more build and test it, and 2
+  more are on my Mac for the look in a real browser. With what these need, that is 105 packages and about
+  208 MB on my Mac, none of it in git. Building needs Node.
+- A small page. Today it is 130,841 bytes, 71,353 gzipped, with its fonts, in one file. The new page is expected
+  at about 180 KB with its fonts. That is an estimate from before anything is built. The real size is measured
+  in step 2 and then held by a limit in CI.
+- The check that the page in the repository is byte for byte what its sources build (`build_page.py --check`).
+  The new page is built by a workflow and is not kept in git.
+- Serving the page straight from `docs/`. A workflow deploys it, and that needs one change in the repository's
+  Pages setting, made by me.
+- A build without the npm registry. Every version is pinned, and a lockfile is kept.
+
+**What does not change.**
+
+- Every rule in `CLAUDE.md`. A yes before every commit, every push and every download.
+- The hourly job, the model files and the tables are not touched. The API's answers stay as they are, and
+  nothing new is needed from it. If an element ever needs something new from the API, it is proposed first.
+- Every sentence and number on today's page was approved (2026-12-23 (2)) and stays in the same words. A
+  sentence may move, fold away, or stand next to a picture. What is to be removed or reworded comes as a list,
+  for a yes. New sentences come on a list too.
+- Every fixed number on the page stays held to its source file by a test.
+- The page publishes no measured PM2.5 value: it shows forecasts, and the record as averages. OpenAQ names no
+  licence for these stations (2026-12-18 (5)). An element that would need past readings hour by hour is not
+  built without asking.
+- No health advice of our own. Words on what a level means for health only as a quote of CPCB's own description
+  of the scale, with a link, and with the note that the scale is made for 24-hour averages.
+- The page asks nothing from the internet but our API. Fonts and icons are packed in, with their licences. No
+  analytics, no cookies. Everything stays free.
+- The page still does all that it does today (2026-12-23 (2)): both stations; the status line; the forecast for
+  an hour with its range; the hours ahead, with the hours that have no forecast and why; the record, also when
+  nothing is checked yet or it is short; the state when no hour ahead has a forecast; where it loses, the
+  weather test, the eight stations, this station's forecast, the early-saved hours, how it runs, the credits;
+  the wait, the retry and the saved copy. New: the stations come from `/stations`, Pashan first, and the station
+  is in the address (`?sensor_id=`), so that a link can open Nigdi.
+- From phone to desktop, by keyboard, with a screen reader, and with reduced motion.
+
+**How it is built.**
+
+- To run: `react` and `react-dom` 19.3.1, and nothing else. No router, because it is one page. No chart library:
+  the charts are small SVG drawings written by hand, as today. No date library: the browser's own `Intl` with
+  `Asia/Kolkata`, as today. No CSS framework.
+- To build and test: `vite` 8.4.5, `@vitejs/plugin-react` 6.4.0, `typescript` 7.1.2 in strict mode, `vitest`
+  5.1.2, `jsdom` 31.3.0, `@testing-library/react` 16.3.3 with `@testing-library/dom` 10.4.2,
+  `@testing-library/user-event` 14.6.15, `@testing-library/jest-dom` 8.0.0, `@types/react` 19.3.4 and
+  `@types/react-dom` 19.3.0.
+- To lint and format: `@biomejs/biome` 2.6.12, and not ESLint. On 24 December ESLint's TypeScript plugin asks
+  for TypeScript below 6.1, and its accessibility plugin does not accept ESLint 10.
+- Only on my Mac, for the look in a real browser: `@playwright/test` 1.66.1 and `@axe-core/playwright` 4.14.1.
+- These are the newest stable versions in the npm registry on 24 December. All are pinned. Node 26.
+- The types of the API's four answers are written by hand and checked in three ways. TypeScript compiles every
+  real saved answer against them. A database test compares each saved answer's keys and kinds of values with
+  what `service.py` builds. And the page checks an answer's shape before it draws, and treats a wrong shape as
+  no answer.
+- All fixed text is in one file, `web/src/text/fixed.json`, word for word. `tests/test_web_text.py` holds each
+  number in it to its source, as `tests/test_page.py` does today. A frontend test shows that every sentence of
+  that file is on the page.
+- The same words: a script lists every sentence and sentence piece of today's page. A test says each one is in
+  the new project unchanged, or on the approved list.
+- Saved answers: real ones with their date, and made-up ones marked as made-up. Among the real ones are those of
+  24 December: Nigdi with no hour ahead and nothing checked, late readings at both stations, and a station that
+  the service refuses.
+- CI gets a frontend job: lint, type check, tests, build, and a size limit. JavaScript at most 100 KB gzipped,
+  styles 12 KB, fonts 90 KB. The final limits are the real build plus 10%, and never above these.
+- Local work uses the saved answers, or passes the requests on to the live API through Vite's own proxy. The
+  API's CORS setting is not touched.
+
+**The design.**
+
+- The answer comes first. One idea per screen. Long notes fold away under titles that already say the point.
+- The order: the top (title, stations, status line); the answer; the hours ahead; how it has done so far; where
+  it loses; how it runs; the credits.
+- Six elements that explain. Each works without motion and has its words as text. India's scale as a meter, with
+  a marker at the forecast. Ten dots for "eight times in ten". A picture of the air that gets hazier as the
+  forecast rises. "Written, then checked", as a small timeline with real times. Plain words on tap for PM2.5,
+  µg/m³, the range, "same as now" and the average miss. The model against "same as now" as two bars.
+- A map of the two stations is left out. It needs map data from outside, with a licence of its own, and it
+  explains little.
+- Colours, each with its contrast on cream and on paper. Cream `#F5F0E1` is the page and paper `#FCFAF2` the
+  answer, the charts and the tables. Ink `#26331C`: 11.72 and 12.78. A second ink `#515B45`: 6.29 and 6.85.
+  Olive `#5C6B2E`: 5.12 and 5.59. Green `#30682B`: 5.87 and 6.40. Stone `#8A8C74`, the bars of "same as now":
+  3.03 and 3.30. Edge `#7B8160`, the borders: 3.58 and 3.90. For the status line's words `#7A5A10` (5.59 and
+  6.09) and `#983727` (6.33 and 6.90). Sage `#B7C4A0` and line `#DDD5BD` are for fills and hairlines only.
+- Text has at least 4.5 to 1, marks and borders at least 3 to 1. A test will compute this from the colour file.
+- The brief's green `#3E6B3A` became `#30682B`. As text it passed (5.47). As a chart line it was a little too
+  grey: 0.091, where the chart check asks for 0.10.
+- The colours of India's scale are used only in the meter, each with its name.
+- Typefaces: Newsreader for the headings and the one-sentence answers, and Hind for all other text and every
+  number. Both are under the SIL Open Font License and are packed in. Khand is dropped.
+
+**Deploying.** A GitHub Actions workflow builds and deploys the page, and the build is not committed. So no
+tool writes into `docs/`, where this log and the other documents are, and `docs/index.html`, the old page,
+stays as the way back. It needs one change by me, in the repository's Settings, under Pages, under "Build and
+deployment": the Source becomes "GitHub Actions". The way back is the same place: "Deploy from a branch",
+`main`, `/docs`, Save. GitHub's documentation does not say whether the old page stays up between that change
+and the first deploy, so a gap of a few minutes is possible. After the switch, GitHub Pages serves the built
+page only. The documents in `docs/` stay in the repository.
+
+**The steps.** Step 2: the page is built on a local branch, in five stages, each a commit of its own after a
+yes: the skeleton; the data and the words; the page and its states; the six elements; the look in a real
+browser, the size and the documents. It ends with pictures of both stations on desktop and phone and of every
+special state, the test counts, the lists of sentences removed, reworded or new, and the size of the build.
+Step 3: the switch, as a deploy of its own, checked like the launch: CI green, both stations in Chrome, the
+links, no console messages, the API unchanged, the next hourly run green. The old page stays live and in the
+repository until the new one is proven. Its files (`page/`, `build_page.py`, `tests/test_page.py`) are removed
+afterwards, in a commit of their own.
+
+**Still open, and what is built until it is answered.**
+
+- Proposed in the plan and built unless I say otherwise: the two typefaces above; two buttons side by side for
+  the two stations, not a drop-down; `?sensor_id=` in the address, the API's own name; no map.
+- Not decided: whether CPCB's own words on each level are quoted under the meter. They stay out until I have
+  seen the exact quotes and said yes.
+- Two sentences will no longer be true and need new wording: "One file, no libraries." and "answers three
+  questions", because the page will also ask `/stations`. Two new sentences are needed: one line with numbers
+  on how it has done, on the first screen, and words of its own for a station that the service refuses. All
+  four come on the list.
