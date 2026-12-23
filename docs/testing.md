@@ -1,6 +1,6 @@
 # Tests
 
-517 automated tests (23 Dec 2026). 469 need nothing but Python. 48 need a Postgres, and get a real one.
+531 automated tests (23 Dec 2026, with deploy 5). 483 need nothing but Python. 48 need a Postgres, and get a real one.
 
 ## Running them
 
@@ -51,6 +51,7 @@ python -m pytest --collect-only -q | grep "::" | cut -d: -f1 | sort | uniq -c
 | `tests/test_early_hours.py` | Counting the hours that were saved too early, and which rows of the feature file use one | Nothing |
 | `tests/test_local_tools.py` | `.env` is changed one line at a time; the copy script only writes to this machine; which request "p95" is | Nothing |
 | `tests/test_readme_tables.py` | The README's section on December 2026: `results/readme_tables.md` is what the frozen results of rule W and rule S give; the README holds each table exactly as written; `--check` tells a stale file or a stale README; every number with a decimal point in the section is in a result file; the sentences that count (windows better, stations passing each condition) are what the tables hold; the numbers over all scored hours are those in Nigdi's model file; the number of snapshots is the live check's own; a result file that is not the frozen one, or windows that do not give rule S's result, stop the script | Nothing (the files are in git) |
+| `tests/test_readme.py` | The README outside its section on December 2026, each number held to the file it comes from: Nigdi's numbers at the top are the ones rule S judged; the stations and the model files it names are the live ones; its count of tests is what pytest collects, and its count of frozen files is the list's; v3 is Pashan's recipe learned from Nigdi's readings; Nigdi's winter window and what its band held are rule S's; the live range, the weeks and hours it was cut from and the example for a forecast of 60 come from the two model files; what a forecast needs is what the code uses, and the hours that had it are those in `results/station_features.txt`; the day of rule L's report follows from the day of the launch; the cost of the early-saved hours is the one in `results/early_hours.txt`, and their two days are the ones in the decisions log and in `data/README.md`; what it calls not built is not built; every script is in the table of what is where; every link points at a heading or a file that is there | Nothing (the files are in git; one test asks pytest to list every test) |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
 ## The database tests
@@ -78,4 +79,3 @@ CI skips a push that only changes `docs/**` or `*.md` files. So a push that chan
 - One-off scripts that were run by hand and print for a person: `explore_api.py`, `audit_sensors.py`, `backfill.py`, `quality_report.py`, `apply_schema.py`, `runsql.py`.
 - The `main()` of the training and evaluation scripts. Their functions are tested; the printing is not.
 - How the page looks and behaves in a browser. `page/check.js` shows every state of the page in a real browser, for Pashan and for the second station (every hour ahead, hours without a forecast, nothing ahead, nothing checked yet, late readings, no answer, a service that refuses the station, the wait after a change of station), and a person reads what it prints and looks at the pictures. It needs Node and Playwright, which the project does not otherwise use, so it is not in CI.
-- `healthcheck.py` itself. Its rule is the one `service.health()` uses, and that one is tested. A test for the script is still owed.

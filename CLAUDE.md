@@ -7,10 +7,25 @@ Read the README and the newest entries of the decisions log before changing how 
 
 ## Where the work stands
 
-- **v1.0** is tagged (30 Nov 2026) and live: one station (Pashan, sensor 12238693), model `models/v2.json`.
-- **Now:** growing the project: weather forecasts as an input, and more stations. The plan, and the
-  three rules that decide what is adopted (W, S and L), are in `docs/decisions.md`, entry
-  "2026-12-13 (2)". Read that entry before touching the models, the hourly job or the API.
+- **v1.0** is tagged (30 Nov 2026): one station (Pashan, sensor 12238693), model `models/v2.json`.
+- **Live since the launch of 23 Dec 2026** (commit 2f5f93f): two stations. Pashan with `models/v2.json`
+  (three tiers) and Transport Nagar-Nigdi (sensor 12236457) with `models/v3_12236457.json` (the full
+  tier alone). `models/live.json` says what the hourly job runs and what the API serves. The weather was
+  tested and is not used (rule W). Seven more stations were tested and are not served (rule S).
+- **Read before touching the models, the hourly job or the API:** `docs/decisions.md`, entries
+  "2026-12-13 (2)" (the plan and the rules W, S and L), "2026-12-21 (5)" (the plan after the tests),
+  "2026-12-23 (2)" (the launch) and "2026-12-23 (3)" (what waits).
+- **Next: the page rebuilt as a React project.** It is the next piece of work and starts now (Vaibhav,
+  23 Dec 2026). It does not depend on the report, the repair or the tag below. Until it is built, the
+  page is `page/` as it is.
+- **What waits, in this order:**
+  1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
+     values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
+     one run ("2026-12-18 (16)").
+  2. The repair of the early-saved hours: both values kept for every hour ("2026-12-18", first entry).
+     It also closes the gap in which a late run could store a forecast after its hour began. Until the
+     report is done, hours are saved as they are now.
+  3. The tag v2.0.
 
 ## Commands
 
@@ -58,7 +73,8 @@ Stop and ask before each of these, and say exactly what it will do:
   documentation. Never open Render, Neon, cron-job.org, GitHub settings, mail, or any page that could show
   a secret.
 - Tests never use the cloud database. Database tests run only against a local Postgres.
-- Never overwrite a file in `models/`. A new model is a new version file. `models/v2.json` is live.
+- Never overwrite a file in `models/`. A new model is a new version file. `models/v2.json` and
+  `models/v3_12236457.json` are live.
 - Never change or regenerate `data/features_12238693_frozen_2026-11-11.csv`
   (sha256 `4511c99e0868bc1e81e196d90ebbfc5e0035c6036fa2013d90b03002ef691f64`): every number of v1.0
   comes from it. If it is missing or its fingerprint differs, stop and say so.

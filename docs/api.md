@@ -1,14 +1,15 @@
 # The API
 
-Three read-only endpoints over the `forecasts` table, served by FastAPI (`app.py`, queries in
-`service.py`). Interactive documentation is generated from the code at `/docs`.
+Read-only endpoints over the `forecasts` table, served by FastAPI (`app.py`, queries in
+`service.py`). Three at first: `/health`, `/forecast` and `/stats`. `/status` and `/stations` came
+later and are described further down. Interactive documentation is generated from the code at `/docs`.
 
 Run it locally:
 
 ```bash
 uvicorn app:app --reload          # http://127.0.0.1:8000/docs
-pytest tests/test_api.py -v       # 8 tests, no database needed
-python service.py                 # the three responses as JSON, straight from the database
+pytest tests/test_api.py -v       # no database needed
+python service.py                 # the answers for Pashan as JSON, straight from the database
 ```
 
 Times are UTC in ISO 8601 (`...Z`); `/forecast` adds a human-readable IST label per row.

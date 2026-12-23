@@ -2329,3 +2329,105 @@ and one browser without a window, 108 MB, into the Mac's cache. Both are removed
 **The first day.** Nigdi's six forecasts on file are for 23 December, 08:00 to 13:00 Indian time. The next
 ones can be made from the reading of 08:00 on, for 24 December 08:00 and later (2026-12-22 (2), last
 paragraph). So on its first afternoon the page shows a hole of about 16 hours for Nigdi, and says why.
+
+## 2026-12-23 (3) — deploy 5: the rest of the README and the documents; Nigdi's first live day was not as expected
+
+**What it is.** The last of the five deploys of 2026-12-21 (5). It changes documents and adds tests that hold
+the README's new numbers. It deploys nothing: no file of the hourly job, of the API's image or of the page
+changes.
+
+**The check before it** (23 December, 21:36 Indian time). Main was clean and the same as GitHub (2f5f93f), and
+all 37 frozen files matched. All 20 hourly runs since the launch were green. v2 wrote in each of the 15 runs
+that brought a new reading for Pashan, a few seconds after the reading was saved: one forecast for each of the
+17 hours from 24 December 00:00 to 16:00 Indian time, all from the full tier. The other 5 runs brought no new
+reading for Pashan and wrote nothing, which is normal. The 952 rows of the copy of 22 December are unchanged,
+with the same sums. Of the 987 forecasts in the table, none was written after its hour had begun. One thing
+that is not ours: the runs of 20:31 and 21:31 brought no new reading for any of the 13 stations, and the newest
+reading is of 16:00.
+
+**Nigdi's first live day was not as expected.** Entry 2026-12-22 (2) said Nigdi's forecasts would start again
+with the reading of 23 December 08:00 Indian time. They did not, because that reading never came. The station
+sent nothing for the ten hours from 05:00 to 14:00. It also sent nothing for 02:00 and 03:00, a gap short
+enough to be bridged.
+
+- Nigdi still has its 6 forecasts, all from its first run on 22 December, for 23 December 08:00 to 13:00.
+  Nothing has been written since.
+- None of the six is checked, and none can be while those hours have no reading: all six lie in the gap.
+- It is the station and not the job. The healthcheck counts 18 hours of the day before without a forecast, and
+  0 of them with every column. The readings of 00:00, 01:00 and 04:00 lack the reading of 168 hours before
+  (the gap of 15 and 16 December). Those of 15:00 and 16:00 lack readings of 1, 2, 3 and 6 hours before.
+- What the gap costs from here, worked out with the hourly job's own code on the table's readings and made-up
+  readings for every hour to come (a one-off look, not a script of the repository). The first readings a
+  forecast can start from are those of 03:00 and 04:00 on 24 December. Then every reading from 15:00 on that
+  day, except those of 05:00 to 14:00 on 25, 29 and 30 December. Each forecast is for the same hour a day
+  later. If OpenAQ still sends the missing hours, the job saves them and this changes.
+
+The README says this in words, under "Where Nigdi's model loses, and what is not known yet", and points here.
+
+**The README.** What is new or changed:
+
+- the top: both models with their own test numbers, and the count of tests. Nigdi's band stands there as
+  76.4%, which is the 0.764 that rule S printed, so that the cell reads the same way for both stations;
+- "How it works" and "Try it": a model file for each station, named by `models/live.json`; `/stations`;
+- a new part, "Where Nigdi's model loses, and what is not known yet": the winter window, the band under 0.80
+  in five of its six windows, the wide range that has never been scored, the hours without a forecast and why,
+  the first live day, the short live record, and a list of what is not known;
+- "The live record": Nigdi's record, rule L as a report with its day, and the early-saved hours with the
+  numbers of `results/early_hours.txt`;
+- a new part, "What is not built or not finished": the repair, the gap in which a forecast could be stored just
+  after its hour began, words of its own for a refused station, smaller models for Nigdi, the weather code
+  that is tested and unused; and what waits, with the page as a React project named as planned and not started;
+- "How it is built" and "What is where": the two model files and the list, the frozen files, every script.
+
+The parts about how the page is built are as they were.
+
+**Every new number is held.** `tests/test_readme.py`, 14 tests. Each number in the new text comes from a result
+file, a model file, `models/live.json`, `data/SHA256SUMS` or the code, and a test compares the two. The count
+of tests is asked from pytest itself. On a copy of the README, 43 wrong numbers, words and links were tried, and
+each one made its test fail.
+
+**The days of the early-saved hours, checked before the commit.** `results/early_hours.txt` names no day. They
+were found and measured on 16 December: that is the day of entry 2026-12-16 (2), `data/README.md` says OpenAQ
+gave the values on 16 December, and the three saved files and the result were written that day. The 18th
+is the day the repair was decided (the first entry of 18 December) and the day the script was committed. The
+README names both days, and a test holds them to the log and to `data/README.md`.
+
+**The tests.** 531 are collected. Without a database 483 passed and 48 were skipped: the database tests did not
+run on my Mac, because Docker was off, and no file that they test has changed. The lint is clean, the page is
+what `page/` builds, the README's three tables are as the script writes them, and all 37 frozen files match.
+The push runs CI, because a test file is new, and CI runs every test on both Pythons.
+
+**The day of the report: 8 January 2027.** Entry 2026-12-18 (16) fixed the 14 days as the days after the
+launch, and said they move with it. The launch came on 23 December, a day earlier than planned. So the hours
+are those of 24 December to 6 January, and the check is on 8 January, the first whole day on which every one
+of them is at least 24 hours old. The plan had 25 December to 7 January, and 9 January. Vaibhav agreed to
+8 January on 23 December.
+
+**The Diwali numbers are not made.** The small script of 2026-12-21 (5) was to come last and to be cut first.
+It is cut, and Vaibhav agreed on 23 December. The README says it in words, as before: one window weighs heavily
+in Nigdi's mean, and that window holds the Diwali weekend.
+
+**A note for a later change, in Vaibhav's words (23 December):** "in the minutes when the page is newer than
+the API, a refused station is told 'The service did not answer', which is not exactly true. Words of its own
+for a refused station are a later change." The README names it under what is not built.
+
+**The local branch `launch`** (ef3baf8, never pushed) is no longer needed. Its page files went to main with
+deploy 4, taken with `git restore --source launch`, so git does not see the branch as merged. It is not
+deleted yet.
+
+**The other documents.** `CLAUDE.md`: where the work stands after the launch, what waits, and that two model
+files are live. `docs/testing.md`: the count of tests, a row for the new test file, and one line taken out. It
+said a test for `healthcheck.py` was still owed. The script itself runs in the database tests, and its lines
+per model are tested in `tests/test_healthcheck.py`. `docs/api.md`: its first lines named three endpoints and
+8 tests. There are five routes now, and the count is gone.
+
+**One line that stays out of date.** A comment in `service.py` still says "until the launch, Pashan with v2
+alone". The file is in the API's image, so changing it would build and deploy the API again. It is corrected
+with the next deploy that touches the API, as the sentence in `forecast.py` was on 22 December.
+
+**What waits,** in this order: the report of 8 January 2027, with `rule_l.py` written and tested on made-up
+numbers first; the repair of the early-saved hours; the tag v2.0.
+
+**The page as a React project is not in that order** (Vaibhav, 23 December). It is the next piece of work and
+starts now. It does not depend on the report, the repair or the tag. It is planned and not started: until it
+is built, the page is `page/` as it is.

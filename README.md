@@ -15,12 +15,14 @@ spell can take up to a minute)
 | | |
 |---|---|
 | **Data** | 150,000+ hourly readings since February 2025 from 13 reference-grade stations (CPCB / MPCB / IITM), through OpenAQ. Collected every hour, unattended, since 26 October 2026. |
-| **Model** | Ridge regression on the station's own past: lags, rolling means, time of day and season. 24 hours ahead, with an 80% band. |
-| **Accuracy** | 7.3% better than "same as now" over 48 test weeks (MAE 8.91 against 9.61 µg/m³). The 80% band held 81% of the actuals. |
+| **Model** | Ridge regression on a station's own past: lags, rolling means, time of day and season. 24 hours ahead, with an 80% band. Each of the two stations has a model of its own. |
+| **Accuracy** | Pashan: 7.3% better than "same as now" over 48 test weeks (MAE 8.91 against 9.61 µg/m³), and the 80% band held 81% of the actuals. Transport Nagar-Nigdi: 13.2% better as the mean of its six test windows (15.092 against 17.382), and its band held 76.4% of the actuals. |
 | **Live record** | Each forecast is written once and scored when the actual arrives. The running record is public at `/stats` and on the live page. |
-| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every code push, about 190 automated tests, 35 of them against a real Postgres. |
+| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every code push, more than 500 automated tests, 48 of them against a real Postgres. |
 
-Where the model loses is in this README too: [Where it loses](#where-it-loses).
+Where the models lose is in this README too: [Pashan's](#where-it-loses),
+[Nigdi's](#where-nigdis-model-loses-and-what-is-not-known-yet), and
+[what is not built or not finished](#what-is-not-built-or-not-finished).
 
 ## How it works
 
@@ -30,7 +32,7 @@ flowchart LR
     O[("OpenAQ v3 API")] -->|new readings| J
     J -->|readings, forecasts,<br/>one row per run| D[("Postgres<br/>on Neon")]
     D -->|read-only role| A["FastAPI on Render<br/>Docker image"]
-    A --> U["/forecast  /stats  /health"]
+    A --> U["/forecast  /stats  /health  /stations"]
     U -->|read by| P["Live page<br/>on GitHub Pages"]
 ```
 
@@ -38,13 +40,16 @@ flowchart LR
    The primary key throws away what is already there, so the job can run as often as it likes. Every
    run leaves a row in `ingestion_runs`, and `healthcheck.py` tells "our job broke" from "the source
    is late".
-2. **Forecast.** `forecast.py` builds the features for the newest hours and applies the model file
-   `models/v2.json`. Each new reading gives one forecast for the same hour of the next day. The
-   station's data arrives about 4 hours late, so about 20 hours of forecasts are always ahead of the
-   clock.
+2. **Forecast.** `forecast.py` builds the features for the newest hours and applies each station's
+   model file. `models/live.json` names them: `models/v2.json` for Pashan and
+   `models/v3_12236457.json` for Transport Nagar-Nigdi. Each new reading gives one forecast for the
+   same hour of the next day, if the older readings the model needs are there. A station's data
+   arrives about 4 hours late, so with no holes in the readings about 20 hours of forecasts are
+   ahead of the clock.
 3. **Store.** A forecast is written once. A later run cannot change it, so the live accuracy is the
    accuracy of what was really said at the time.
-4. **Serve.** `app.py` reads the database through a role that can only read.
+4. **Serve.** `app.py` reads the database through a role that can only read. It answers for both
+   stations, and for Pashan when no station is named.
 5. **Show.** `docs/index.html` is a page on GitHub Pages. The reader's browser asks the API its three
    questions, and the page draws the answers. It has no server of its own.
 
@@ -56,11 +61,17 @@ In a browser: the [live page](https://vaibhavpanchal9.github.io/pune-aqi/). From
 curl https://pune-aqi-api.onrender.com/forecast    # the hours ahead: point, lower, upper, issued when
 curl https://pune-aqi-api.onrender.com/stats       # how the forecasts already made have turned out
 curl https://pune-aqi-api.onrender.com/health      # is the pipeline alive, is the data fresh
+curl https://pune-aqi-api.onrender.com/stations    # the stations that have a forecast
+curl "https://pune-aqi-api.onrender.com/forecast?sensor_id=12236457"    # the same for Transport Nagar-Nigdi
 ```
 
-Every field is described in [docs/api.md](docs/api.md).
+Without `sensor_id` the first three answer for Pashan. Every field is described in
+[docs/api.md](docs/api.md).
 
 ## Results
+
+This section is about Pashan's model, as tagged in v1.0. The second station's test is in
+[December 2026](#december-2026-a-weather-test-and-eight-more-stations).
 
 Every number in this section comes from one frozen data file: 10,225 usable hours of the
 Panchawati_Pashan station through 11 November 2026. The run of all eight evaluation scripts on it is
@@ -153,6 +164,9 @@ its own hours. On the hours only they could serve, both smaller models still bea
 against 9.08, and 10.15 against 10.67).
 
 ### Where it loses
+
+This list is Pashan's. Nigdi's is
+[further down](#where-nigdis-model-loses-and-what-is-not-known-yet).
 
 - **Winter.** In the winter test window the ridge does not beat persistence (16.27 against 15.98), and
   in January it loses.
@@ -308,10 +322,64 @@ live page and the API show it.
 Every window of every station is in [results/rule_s.txt](results/rule_s.txt) and
 [results/rule_s_folds.csv](results/rule_s_folds.csv).
 
+## Where Nigdi's model loses, and what is not known yet
+
+Transport Nagar-Nigdi is served by `models/v3_12236457.json`. "v3" is Pashan's recipe learned from Nigdi's own
+readings: the same 21 columns, the same ridge, and a band cut the same way, from 5,462 hours up to
+11 November 2026. It has the full model alone. It passed rule S
+([Eight more stations](#eight-more-stations)), and this is where it loses.
+
+- **Winter.** In its winter test window it lost to "same as now": 14.849 against 14.170. Pashan's model lost in
+  its winter window too. Both run live in winter now.
+- **The band held less than it aims at.** The band aims at 0.80. In the test it held 0.764 as the mean of the
+  six windows and 0.757 over all scored hours, and it was under 0.80 in five of the six windows. The rule asked
+  for 0.75, so it passed.
+- **The range on the live page is wide, and it has never been scored.** The live model's band is cut from its
+  errors in the last 8 weeks it learned from, 17 September to 11 November 2026: 243 hours, with the Diwali
+  weekend and the start of the smoky season in them. So it is wide, and wider above the forecast than below.
+  For a forecast of 60 it runs from 39 to 116; with Pashan's numbers it would run from 45 to 85. The test
+  tried the recipe six times, each time with a band cut from the 8 weeks before the window. This last band had
+  no later hours left to be tried on. Pashan's band was in the same place when it went live. Only the live
+  record can show what it holds.
+- **Many hours have no forecast.** A forecast is made from ten of the station's readings: the newest one, and
+  those of 1, 2, 3, 6, 12, 24, 48, 144 and 168 hours before it. A gap of up to 3 hours is bridged with the last
+  reading before it. When one of the ten is missing in a longer gap, that hour gets no forecast. So one long
+  gap in the readings leaves holes in the forecasts for more than a week: on the next day, and again 2, 3, 7
+  and 8 days after the gap. Nigdi's readings have many gaps. Of the 15,173 hours in the file the model learned
+  from, 5,462 had all ten readings and a reading a day later to check against. At Pashan it is 10,225 of
+  15,173 ([results/station_features.txt](results/station_features.txt)). Pashan has two smaller models for
+  such hours ([When the data has holes](#when-the-data-has-holes)). Nigdi has none, because only the full
+  model was tested there.
+- **The first live day showed it.** On 23 December 2026 the station sent no readings from the early morning
+  into the afternoon. The model wrote no new forecast that day. The forecasts it had written the day before
+  were for hours in that gap, so by the evening none of them could be checked
+  ([docs/decisions.md](docs/decisions.md), 2026-12-23 (3)).
+- **The live record is days old.** It starts on 23 December 2026. A live forecast also starts from the first
+  value the job saved for an hour, which is often not the final one
+  ([The early-saved hours](#the-early-saved-hours)). The test started from final values. So the live numbers
+  can be a little worse than the test's.
+
+Not known yet:
+
+- what the live band holds, and how the model does in a live winter. The report of 8 January 2027 will say
+  ([below](#transport-nagar-nigdi-since-23-december-2026));
+- how often a live hour gets a forecast. Rule S scored the hours that had every reading. No script has counted
+  how many hours of a live week those are;
+- where inside its hours the model loses. Pashan's errors were taken apart by level and by direction
+  ([Where it loses](#where-it-loses)). Nigdi's were not;
+- whether smaller models would help at Nigdi as they do at Pashan. That needs a test of its own;
+- what the early-saved hours cost at Nigdi. They were measured at three other stations.
+
 ## The live record
 
 The numbers above are a replay of the past. The live record is the forecasts the running service
-actually issued, each stored before its hour arrived.
+actually issued, each stored before its hour arrived. The current numbers are always on the
+[live page](https://vaibhavpanchal9.github.io/pune-aqi/) and at
+[/stats](https://pune-aqi-api.onrender.com/stats), and for Nigdi at
+[/stats?sensor_id=12236457](https://pune-aqi-api.onrender.com/stats?sensor_id=12236457). The reasoning
+behind each step is in [docs/decisions.md](docs/decisions.md).
+
+### Pashan
 
 On 29 November 2026, the day set for the live checkpoint, for the model that has been live since
 13 November ([the printout of that moment](results/live_2026-11-29.txt)):
@@ -327,17 +395,97 @@ On 29 November 2026, the day set for the live checkpoint, for the model that has
 - **Availability:** a forecast for 163 of the last 168 hours. The 5 without one were on the morning of
   29 November: the station's readings paused the day before, and a forecast needs recent readings.
 
-The current numbers are always on the [live page](https://vaibhavpanchal9.github.io/pune-aqi/) and at
-[/stats](https://pune-aqi-api.onrender.com/stats). The reasoning behind each step is in
-[docs/decisions.md](docs/decisions.md).
+### Transport Nagar-Nigdi, since 23 December 2026
+
+Nigdi's record starts with the launch, with nothing checked. Until a week or two of hours have been checked,
+its numbers say little.
+
+**The report after 14 days (rule L).** Rule L was written on 13 December, before the tests. After 14 live days
+a new Pashan model with weather would keep the station only if it was at least as good as the old one, and
+the live numbers of every new station would be reported, whatever they are. The weather did not go in, so
+Pashan has one model and there is nothing to compare. The report is what is left of the rule. Its details
+were fixed before the launch:
+
+- **The hours:** the 14 days from 24 December 2026 to 6 January 2027, every hour for which Nigdi's model wrote
+  a forecast and OpenAQ has a usable reading.
+- **The truth:** OpenAQ's final values, asked once on the day of the check and frozen before any error is
+  worked out. Not the stored values, which can be early ones ([below](#the-early-saved-hours)).
+- **The day of the check:** 8 January 2027, the first whole day on which every one of these hours is at least
+  24 hours old.
+- **What is reported:** the MAE, the MAE of "same as now" on the same hours, the bias, and what the band held
+  and how wide it was. The numbers go into `results/rule_l.txt` and into this README, whatever they are.
+
+Until then the page and `/stats` show the record as it grows, checked against the stored values.
+
+### The early-saved hours
+
+One thing in the stored readings is wrong and not repaired yet. A station sends four quarter-hour values per
+hour. OpenAQ publishes the hour from the quarters it has, and corrects it when the rest arrive. The hourly job
+saves the first value it sees and keeps it: "inserts skip what exists" also freezes an unfinished hour. This
+was found on 16 December 2026 and measured the same day, by asking OpenAQ again for every hour of three
+stations ([results/early_hours.txt](results/early_hours.txt)):
+
+| Station | Hours the job saved | Differ from OpenAQ's value now | Share | Average difference | Largest | More than 5 apart |
+|---|---|---|---|---|---|---|
+| Pashan | 1,104 | 573 | 0.519 | 2.289 | 14.9 | 52 |
+| Mhada Colony | 1,090 | 519 | 0.476 | 1.435 | 34.0 | 17 |
+| Thergaon | 1,052 | 503 | 0.478 | 1.282 | 28.0 | 17 |
+
+Differences are in µg/m³. A difference up to 0.05 counts as rounding.
+
+- **Only the hours the job saved itself.** None of the hours loaded in the backfill differs.
+- **The younger the hour, the more often.** At Pashan 0.894 of the hours saved 2 to 3 hours after their stamp
+  differ, 0.276 of those saved an hour later, and none of those saved 5 hours after it or later.
+- **It is noise, not a shift.** At Pashan the average difference with its sign is 0.007.
+- **The test of v1.0.** 99 of the frozen file's 10,225 rows use such an hour. All 99 are in the test part of
+  window 6, which has 730 rows. No training row of any window uses one, and no row of windows 1 to 5.
+- **Pashan's live record.** On that day 650 forecasts had been checked, 407 of them against such an hour.
+  Against OpenAQ's values the MAE would be 14.582 instead of 14.714, and the share inside the band 0.778
+  instead of 0.766. So the published record is a little worse than the corrected one, not better.
+- **The test of the eight stations** used final values, asked again from OpenAQ. A live forecast starts from
+  the first value. So that test can be a little kinder than real life.
+- **Not measured:** Nigdi. The job saves its hours in the same way.
+
+**The repair** was decided on 18 December 2026. It keeps both values for every hour: the first one, which is
+what the forecast saw, and the final one, which is the truth. It comes after the report of 8 January 2027 and
+before the tag v2.0, so that all 14 days of the report run the same way. Waiting loses nothing: the first
+values are in the table, and OpenAQ still gives the final ones. The report is checked against the final
+values, so the early hours do not touch it.
+
+## What is not built or not finished
+
+- **The repair of the early-saved hours** ([above](#the-early-saved-hours)): decided, not started.
+- **"Stored before its hour" has a small gap.** `forecast.py` keeps an hour only if it begins after the moment
+  the run started. The row is stored a few seconds later. So a run that starts in the last seconds before an
+  hour could store a forecast for an hour that has just begun. No stored forecast is of that kind so far
+  (looked up on 23 December 2026), and the smallest lead of a station's model is public at `/stats`
+  (`min_lead_hours`). The gap is closed together with the repair.
+- **Words of its own for a refused station.** When the service refuses a station, the page says "The service
+  did not answer", which is not exactly true. It shows in the minutes after a deploy in which the page is
+  newer than the API: the page lists a station that the old API does not serve yet. A sentence of its own for
+  that case is a later change.
+- **Smaller models for Nigdi.** Pashan's model falls back to two smaller ones when older readings are missing.
+  Nigdi's has the full model alone, because rule S tested nothing else there. Three tiers at Nigdi need a
+  test of their own, with its rule written first.
+- **Weather in the live job.** The code that would give a live model its weather forecast is in the
+  repository with its tests: `live_weather.py`, and the weather paths in `forecast.py` and `fit_model.py`.
+  The weather did not pass its rule, no model asks for it, and so none of that code runs live.
+
+What waits, in this order: the report of 8 January 2027, whose script `rule_l.py` is not written yet; the
+repair of the early-saved hours; then the tag v2.0. Also planned and not started: the live page rebuilt as a
+React project. The parts of this README that describe the page describe it as it is today.
 
 ## How it is built
 
 - **Loads that are safe to repeat.** The key of a reading is (sensor, hour, source), and inserts skip
   what exists. Re-running a job, or a backfill that crashed halfway, cannot create duplicates.
-- **The model is a file of numbers.** `models/v2.json` holds the scaler and the coefficients.
-  `forecast.py` applies them with NumPy, and the result is checked against scikit-learn when the file
+- **A model is a file of numbers.** `models/v2.json` (Pashan) and `models/v3_12236457.json` (Nigdi) hold
+  the scaler and the coefficients, and `models/live.json` says which file serves which station.
+  `forecast.py` applies them with NumPy, and the result is checked against scikit-learn when a file
   is written. Model files are never overwritten: a new model is a new version.
+- **Rules before results, on frozen files.** In December 2026 each rule was committed before its test
+  ran. Every file a rule reads is frozen first: its sha256 is in `data/SHA256SUMS` and in the decisions
+  log, and the scripts stop if a file is not the frozen one. `python frozen.py` checks all 37.
 - **Forecasts are write-once.** The key of a forecast is (sensor, target hour, model version).
 - **Least privilege.** The API connects with a database role that can only read.
 - **One image, tested as it is built.** The Docker build runs the API tests; if they fail there is no
@@ -383,13 +531,16 @@ The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The d
 
 | Part | Files |
 |---|---|
-| Collect | `openaq_client.py`, `transform.py`, `ingest.py`, `backfill.py`, `db.py`, `schema.sql`, `healthcheck.py` |
-| Know the data | `quality_report.py`, `audit_sensors.py`, `runsql.py`, `sql/` |
-| Build and judge models | `dataset.py`, `splits.py`, `baselines.py`, `evaluate.py`, `train.py`, `error_analysis.py`, `intervals.py`, `tiers.py`, `band_calibration.py`, `band_weekly.py`, `error_direction.py` |
-| Ship the model | `fit_model.py`, `modelfile.py`, `models/`, `forecast.py` |
+| Collect | `openaq_client.py`, `transform.py`, `ingest.py`, `backfill.py`, `db.py`, `schema.sql`, `apply_schema.py`, `healthcheck.py` |
+| Know the data | `explore_api.py`, `quality_report.py`, `audit_sensors.py`, `runsql.py`, `sql/`, `early_hours.py` (the early-saved hours) |
+| Build and judge models | `dataset.py`, `splits.py`, `metrics.py`, `baselines.py`, `evaluate.py`, `train.py`, `error_analysis.py`, `intervals.py`, `tiers.py`, `band_calibration.py`, `band_weekly.py`, `error_direction.py` |
+| Freeze what a rule reads | `frozen.py`, `data/SHA256SUMS`, `data/README.md` |
+| The weather test (rule W) | `weather.py`, `weather_quality.py`, `weather_live_check.py`, `weather_live_compare.py`, `weather_live_field.py`, `rule_w.py` |
+| The eight stations (rule S) | `station_hours.py`, `station_features.py`, `station_weather.py`, `rule_s.py` |
+| Ship the model | `fit_model.py`, `modelfile.py`, `models/` (the model files, and `live.json`: what runs and what is served), `forecast.py`, `live_weather.py` (weather for a live model: tested, not used) |
 | Serve | `service.py`, `app.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `make_readonly_role.py`, `seed_local.py`, `bench.py` |
 | Show | `page/` (the live page's template, fonts and saved answers), `build_page.py`, `docs/index.html` (the built page) |
-| Check | `tests/`, `.github/workflows/ci.yml` |
+| Check | `tests/`, `conftest.py`, `.github/workflows/ci.yml` |
 | Run on a schedule | `.github/workflows/ingest.yml` |
 | Record | `docs/`, `results/`, `figures/`, `readme_figures.py`, `readme_tables.py` |
 
@@ -399,7 +550,7 @@ Documents: [decisions](docs/decisions.md) · [runbook](docs/runbook.md) · [API]
 
 ---
 
-Built by [Vaibhav Panchal](https://github.com/vaibhavpanchal9), October to November 2026.
+Built by [Vaibhav Panchal](https://github.com/vaibhavpanchal9), October to December 2026.
 
 **The readings** came through [OpenAQ](https://openaq.org). Its API names the Central Pollution Control Board
 (CPCB) as their provider, and the Indian Institute of Tropical Meteorology (IITM) and the Maharashtra Pollution
