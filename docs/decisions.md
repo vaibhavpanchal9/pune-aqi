@@ -2633,3 +2633,54 @@ the repository already. Playwright's browser comes when stage 5 starts.
 **The tests.** Python: 539 collected; without a database 491 passed and 48 were skipped (Docker was off); the
 lint is clean. Frontend: 25 passed; lint, type check, build and size limit pass. The old page is untouched:
 `build_page.py --check` says it is up to date, and all 37 frozen files match.
+
+## 2026-12-24 (3) — the page's work goes to main stage by stage; its pictures are made with the Chrome on my Mac
+
+**The work must not live on my Mac alone** (Vaibhav, 24 December). After each stage's commit it goes to GitHub
+as well. It goes to main, and not to a branch of its own, because a push of these paths starts CI there and
+nothing else:
+
+- Render builds the API only for the eleven paths under `buildFilter` in `render.yaml`. Stage 1 changes 31
+  paths. None of them is one of the eleven, read from the top of the repository, and none is even named like
+  one. `tests/test_web_paths.py` holds that for every file in `web/` from now on.
+- The hourly job, `.github/workflows/ingest.yml`, starts by its schedule or by hand, never by a push. It loads
+  11 Python files of the repository and reads the three model files, its requirements and its own workflow
+  file. Stage 1 changes none of them.
+- `.github/workflows/ci.yml` starts on a push to main. None of its steps deploys, publishes or writes to the
+  database: it runs the tests, builds the API's image without sending it anywhere, and now checks and builds
+  the frontend.
+- GitHub Pages serves `docs/` from main. `docs/index.html` does not change, so the live page stays what it is.
+
+So on main the frontend job in CI runs from stage 1 on, on GitHub's machines. That is the first part of the
+switch (entry (2)), in small pieces. A branch on GitHub would be as safe, but CI does not run for a branch.
+
+The cost: an unfinished `web/` is on main. The README says so. "Also planned and not started: the live page
+rebuilt as a React project" becomes "Also in work and not live: the live page rebuilt as a React project, in
+`web/`", and its table of files names `web/`. The local branch `react-page` stays the place where a stage is
+committed; main moves forward to it with each push, after a yes.
+
+**The pictures** (Vaibhav, 24 December). The look in a real browser uses the Chrome that is on my Mac, started
+by Playwright with an empty temporary profile and no window. Only for this project's own pages on this
+computer: never with my own profile, and no other site. The script for it, `web/browser/look.mjs`, comes into
+the repository with stage 2. It serves the built page here, answers its questions from the saved answers, and
+refuses and reports a request to any other address. It worked on the first try, so no browser is downloaded,
+for stage 5 either.
+
+**The nine questions of the plan: all nine answers are agreed** (Vaibhav, 24 December). Newsreader with Hind;
+two buttons for the stations; `?sensor_id=` in the address; no map; deploying by a workflow with my one
+change in the Pages setting; CPCB's own words on each level stay out until I have seen the exact quotes; new
+wording for the two sentences that stop being true, and the new sentences, come on a list; and the full
+version of the page, with no cut.
+
+**The six colours of India's scale are not CPCB's exact colours, and nothing calls them that** (Vaibhav, 24
+December). CPCB's main site, cpcb.nic.in, could not be read on 24 December: a certificate error on its side.
+Its document "About National Air Quality Index" (`airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf`) could be
+read. It shows the six levels as the coloured rows of a table: green, light green, yellow, orange, red and
+dark red. It names no colour values, and exact ones could not be read out of the file. So the meter's six
+colours are chosen to look like that table: `#00B050`, `#92D050`, `#FFFF00`, `#FF9900`, `#FF0000`, `#C00000`.
+They are not called CPCB's exact colours on the page, in the code or in the README.
+
+The same document gives the limits for PM2.5 as the page has them: 0 to 30, 31 to 60, 61 to 90, 91 to 120,
+121 to 250, and 250 and more. Its footnote says they are for "2h-hourly average values", which can only be a
+slip for 24-hourly: the text above it speaks of standards for "upto 24-hours". It calls the third level
+"Moderately polluted". The page says "Moderate", as it always has; that is not changed here.

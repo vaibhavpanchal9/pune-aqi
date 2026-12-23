@@ -1,6 +1,6 @@
 # Tests
 
-539 automated tests in Python (24 Dec 2026). 491 need nothing but Python. 48 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 25 so far.
+541 automated tests in Python (24 Dec 2026). 493 need nothing but Python. 48 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 25 so far.
 
 ## Running them
 
@@ -60,6 +60,7 @@ npm run check       # lint, type check, tests, build and the size limit, as CI r
 | `tests/test_readme_tables.py` | The README's section on December 2026: `results/readme_tables.md` is what the frozen results of rule W and rule S give; the README holds each table exactly as written; `--check` tells a stale file or a stale README; every number with a decimal point in the section is in a result file; the sentences that count (windows better, stations passing each condition) are what the tables hold; the numbers over all scored hours are those in Nigdi's model file; the number of snapshots is the live check's own; a result file that is not the frozen one, or windows that do not give rule S's result, stop the script | Nothing (the files are in git) |
 | `tests/test_readme.py` | The README outside its section on December 2026, each number held to the file it comes from: Nigdi's numbers at the top are the ones rule S judged; the stations and the model files it names are the live ones; its count of tests is what pytest collects, and its count of frozen files is the list's; v3 is Pashan's recipe learned from Nigdi's readings; Nigdi's winter window and what its band held are rule S's; the live range, the weeks and hours it was cut from and the example for a forecast of 60 come from the two model files; what a forecast needs is what the code uses, and the hours that had it are those in `results/station_features.txt`; the day of rule L's report follows from the day of the launch; the cost of the early-saved hours is the one in `results/early_hours.txt`, and their two days are the ones in the decisions log and in `data/README.md`; what it calls not built is not built; every script is in the table of what is where; every link points at a heading or a file that is there | Nothing (the files are in git; one test asks pytest to list every test) |
 | `tests/test_no_skips.py` | The one rule in `conftest.py`: where `PYTEST_NO_SKIPS` is set, a run in which any test was skipped fails and says why, also when a whole file skips itself; without the variable the same run is green; a run that is red for another reason stays as it is; CI sets the variable where the Python tests run; the database tests are the only tests that can be skipped | Nothing (tiny test files in an empty folder, each run in a process of its own) |
+| `tests/test_web_paths.py` | A push of the frontend cannot build or deploy the API: Render builds for the eleven paths of `render.yaml`, none of them is in `web/`, and no file or folder in `web/` is even named like one | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
 ## The database tests

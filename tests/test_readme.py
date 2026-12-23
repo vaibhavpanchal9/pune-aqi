@@ -273,7 +273,11 @@ def test_what_the_readme_calls_not_built_is_not_built():
     assert not (ROOT / "rule_l.py").exists() and "whose script `rule_l.py` is not written yet" in text
     page = (ROOT / "page" / "template.html").read_text(encoding="utf-8")
     assert "The service did not answer." in page and 'the page says "The service did not answer"' in text
-    assert "the live page rebuilt as a React project" in text and "Also planned and not started" in text
+    # the new page is in work in web/, and the live page is still the one that page/ builds
+    assert (ROOT / "web" / "package.json").exists() and not (ROOT / ".github" / "workflows" / "pages.yml").exists()
+    assert "Also in work and not live: the live page rebuilt as a React project, in `web/`" in text
+    assert "describe the live one, which is still built from `page/`." in text
+    assert "`web/` (React, TypeScript, Vite; its own tests and a job in CI)" in part("## What is where")
 
 
 def test_every_script_of_the_repository_is_in_the_table_of_what_is_where():

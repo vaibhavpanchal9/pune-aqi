@@ -472,8 +472,9 @@ values, so the early hours do not touch it.
   The weather did not pass its rule, no model asks for it, and so none of that code runs live.
 
 What waits, in this order: the report of 8 January 2027, whose script `rule_l.py` is not written yet; the
-repair of the early-saved hours; then the tag v2.0. Also planned and not started: the live page rebuilt as a
-React project. The parts of this README that describe the page describe it as it is today.
+repair of the early-saved hours; then the tag v2.0. Also in work and not live: the live page rebuilt as a
+React project, in `web/` ([docs/decisions.md](docs/decisions.md), 2026-12-24). The parts of this README that
+describe the page describe the live one, which is still built from `page/`.
 
 ## How it is built
 
@@ -540,6 +541,7 @@ The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The d
 | Ship the model | `fit_model.py`, `modelfile.py`, `models/` (the model files, and `live.json`: what runs and what is served), `forecast.py`, `live_weather.py` (weather for a live model: tested, not used) |
 | Serve | `service.py`, `app.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `make_readonly_role.py`, `seed_local.py`, `bench.py` |
 | Show | `page/` (the live page's template, fonts and saved answers), `build_page.py`, `docs/index.html` (the built page) |
+| The new page, in work and not live | `web/` (React, TypeScript, Vite; its own tests and a job in CI) |
 | Check | `tests/`, `conftest.py`, `.github/workflows/ci.yml` |
 | Run on a schedule | `.github/workflows/ingest.yml` |
 | Record | `docs/`, `results/`, `figures/`, `readme_figures.py`, `readme_tables.py` |
