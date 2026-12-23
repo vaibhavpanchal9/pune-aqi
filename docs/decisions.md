@@ -2684,3 +2684,84 @@ The same document gives the limits for PM2.5 as the page has them: 0 to 30, 31 t
 121 to 250, and 250 and more. Its footnote says they are for "2h-hourly average values", which can only be a
 slip for 24-hourly: the text above it speaks of standards for "upto 24-hours". It calls the third level
 "Moderately polluted". The page says "Moderate", as it always has; that is not changed here.
+
+## 2026-12-24 (4) — the page, stage 2: the first screen is built; its look is not approved yet, so it goes to GitHub as a branch
+
+**Stage 2, the first screen.** Built on the local branch `react-page`, from the service's real answers of 24
+December, saved byte for byte in `web/fixtures/2026-12-24/`:
+
+- the top: the title, the two stations as two buttons under the word "Station", the opening sentence, and the
+  status line;
+- the answer for one hour: when, the number, its level with India's scale drawn as a strip of six, the picture
+  of the air, the range with ten dots, and when it was written down;
+- what the page says when no forecast is on file for the hours ahead, and why;
+- the record at a glance: live, or the test's numbers under their own name when nothing is checked yet.
+
+**The look is not approved yet** (Vaibhav, 24 December). I have the pictures and have not said yes. Nothing
+more is built on the page until I answer. The pictures are made by `web/browser/look.mjs` with the Chrome on
+my Mac (entry (3)) and are not in git. For every picture the script also checks three things: no fault that
+axe can find, nothing sticks out to the side, and the picture of the air draws as many specks as its words
+say, none of them cut off.
+
+**So stage 2 goes to GitHub as the branch `react-page`, and not to main** (Vaibhav, 24 December). The work
+must not live on my Mac alone, and main takes a stage only after my yes to it. A push of this branch starts
+nothing:
+
+- `.github/workflows/ci.yml` starts on a push to main only (`branches: [main]`), on a pull request, or by
+  hand. No pull request is opened for this branch. If one were, CI would run its tests and deploy nothing.
+- `.github/workflows/ingest.yml` starts by its schedule or by hand, never by a push.
+- `render.yaml` names no branch for the API. Render's documentation says that such a service follows the
+  branch of its Blueprint, and that `autoDeployTrigger: commit` means a commit "to the service's linked
+  branch". Every deploy so far came from main. And a commit builds the API only if it changes one of the
+  eleven paths under `buildFilter`: stage 2 changes none of them (`tests/test_web_paths.py`). The file has no
+  `previews`, so Render builds no preview either.
+- GitHub Pages builds from main. GitHub lists three workflows for the repository, our two and its own for
+  Pages, and all of the last 30 runs were for main.
+
+What the files cannot show is what is set in Render's dashboard and in GitHub's settings. So it is checked
+after the push as well: no run for the pushed commit, the API on the same commit, the live page unchanged.
+
+**The words: three decisions** (Vaibhav, 24 December).
+
+1. India's levels are defined for 24-hour averages, and the page puts single hours on them. Today's page says
+   so in its footer. On the new page the same three sentences stand directly under the scale, in small text,
+   word for word: "The names “Good” to “Severe” follow India's national scale for PM2.5. That scale is
+   defined for 24-hour averages. Here it is applied to single hours, as a guide." They are on the page once,
+   so not again in the footer. Where no scale is shown, because no forecast is ahead, they are not shown.
+2. The picture of the air gets these words: "48 specks: one for each microgram of fine dust that the forecast
+   expects in a cubic metre of air.", with the number of the hour that is shown. It is the number the page
+   shows, the rounded forecast. Every speck is drawn. The first version stopped at 300, because more cannot
+   be told apart. Above 300 the sentence would then have been untrue, so the stop is gone.
+3. The third level stays "Moderate", as on today's page. CPCB's document calls it "Moderately polluted"
+   (entry (3)).
+
+**Waiting for my yes: the words for a forecast of 1 and of 0.** For 1: "1 speck: one for each microgram of
+fine dust that the forecast expects in a cubic metre of air." For 0: "No specks: the forecast expects less
+than one microgram of fine dust in a cubic metre of air." A forecast of 0 can happen: the hourly job never
+writes a number below 0 (`predict` in `forecast.py`), and the page shows the rounded number. Both sentences
+are in `web/src/text/drafts.json` until I say yes.
+
+**How the words are held.** The page takes its fixed words from three files in `web/src/text/`:
+
+- `fixed.json`: sentences of today's page. `tests/test_web.py` holds each of them to `page/template.html`,
+  word for word, and the three sentences about 24-hour averages to today's paragraph as a whole.
+- `approved.json`: new sentences with my yes. The same test file holds that this log quotes each of them.
+- `drafts.json`: new sentences that wait for my yes.
+
+The sentences that are built from numbers are in `sentences.ts`. Each is tested against today's page's words,
+on the saved answers.
+
+**The saved answers hold no measured value.** Every field of the eight files was looked at: 95 fields. They
+are our forecasts, times, counts, names, and the record as averages. `tests/test_web.py` holds it: a saved
+answer has only fields that were looked at, the newest reading is in it as a time and never as a number, and
+every record is over no checked hour at all or over at least 24. Why the last rule: over a single checked
+hour the record's average is that hour's own miss, and with the forecast the reading could be worked out.
+That finding is about the service itself and gets an entry of its own.
+
+**Seen in the made-up picture at 900, and not changed.** The strip of the scale ends at 500, because its last
+level has no upper end. At 900 the dot stands at the right end of the strip, and the range, 673 to 1273, is
+not drawn: all of it lies beyond the strip.
+
+**The numbers of stage 2.** 93 frontend tests (25 after stage 1). 548 Python tests (541 before): the 7 of
+`tests/test_web.py`. A first visit loads 155,836 bytes, compressed: JavaScript 73,284, styles 2,792,
+typefaces 78,932, against limits of 100,000, 12,000 and 90,000.

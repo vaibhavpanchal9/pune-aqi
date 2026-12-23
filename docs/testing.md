@@ -1,6 +1,6 @@
 # Tests
 
-541 automated tests in Python (24 Dec 2026). 493 need nothing but Python. 48 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 25 so far.
+548 automated tests in Python (24 Dec 2026). 500 need nothing but Python. 48 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 93 so far.
 
 ## Running them
 
@@ -61,6 +61,7 @@ npm run check       # lint, type check, tests, build and the size limit, as CI r
 | `tests/test_readme.py` | The README outside its section on December 2026, each number held to the file it comes from: Nigdi's numbers at the top are the ones rule S judged; the stations and the model files it names are the live ones; its count of tests is what pytest collects, and its count of frozen files is the list's; v3 is Pashan's recipe learned from Nigdi's readings; Nigdi's winter window and what its band held are rule S's; the live range, the weeks and hours it was cut from and the example for a forecast of 60 come from the two model files; what a forecast needs is what the code uses, and the hours that had it are those in `results/station_features.txt`; the day of rule L's report follows from the day of the launch; the cost of the early-saved hours is the one in `results/early_hours.txt`, and their two days are the ones in the decisions log and in `data/README.md`; what it calls not built is not built; every script is in the table of what is where; every link points at a heading or a file that is there | Nothing (the files are in git; one test asks pytest to list every test) |
 | `tests/test_no_skips.py` | The one rule in `conftest.py`: where `PYTEST_NO_SKIPS` is set, a run in which any test was skipped fails and says why, also when a whole file skips itself; without the variable the same run is green; a run that is red for another reason stays as it is; CI sets the variable where the Python tests run; the database tests are the only tests that can be skipped | Nothing (tiny test files in an empty folder, each run in a process of its own) |
 | `tests/test_web_paths.py` | A push of the frontend cannot build or deploy the API: Render builds for the eleven paths of `render.yaml`, none of them is in `web/`, and no file or folder in `web/` is even named like one | Nothing |
+| `tests/test_web.py` | What ties the new page in `web/` to the rest of the repository: the stations it knows are the ones today's page lists; every sentence in `web/src/text/fixed.json` is on today's page word for word, and the three sentences about 24-hour averages are today's paragraph whole; a new sentence is in `approved.json` only if the decisions log quotes it; the saved answers in `web/fixtures/` hold no measured value: only fields that were looked at, the newest reading as a time and never as a number, every record over no checked hour or over at least 24 | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
 ## The database tests
@@ -89,11 +90,20 @@ CI skips a push that only changes `docs/**` or `*.md` files. So a push that chan
 
 ## The frontend's tests
 
-In `web/src/`, beside the code they test. So far, with the skeleton:
+In `web/src/`, beside the code they test. After stage 2, the first screen (93 tests):
 
 - `styles/tokens.test.ts`: every colour that carries text has at least 4.5 to 1 against cream and against paper, and every colour of a mark or border at least 3 to 1; sage and line are never the colour of text; the contrast numbers in the decisions log are the ones the colours give.
 - `styles/motion.test.ts`: no style file moves anything outside `@media (prefers-reduced-motion: no-preference)`.
-- `App.test.tsx`: the page has one title, and its opening sentence is there.
+- `logic/time.test.ts`: a time is shown in Indian time, whatever clock the reader's device has; an evening in UTC is already the next day in India; the model's dates are written by their UTC day.
+- `logic/scale.test.ts`: India's six levels, each ending where today's page says it ends; on the drawn scale every level has the same width; the last level has no end, so the drawn scale stops at 500 and nothing is drawn outside it.
+- `text/sentences.test.ts`: every sentence that is built from numbers, in today's page's words, on the real answers of 24 December 2026: the hour, its level (the one of the rounded number), its range, when it was written, the status line in each state, the record's first sentence.
+- `explain/explain.test.tsx`: the scale names all six levels and marks the forecast's; ten dots, eight filled; the picture of the air has one speck for each microgram, every one drawn (900 for 900), each always in the same place, and its words are right for 1 and for 0.
+- `parts/Answer/Answer.test.tsx`: the answer for an hour; the three sentences about 24-hour averages directly under the scale; the record under the answer; the page with no hour ahead, for a station with one model size and for one with smaller models; a station with nothing checked yet shows the test's numbers by their name.
+- `App.test.tsx`: one title; for Pashan the page asks the three plain addresses it always asked, and `/stations`; the status line; the two stations as two buttons, and the station in the address; a station the page does not know yet; no answer from the service; the sentences about 24-hour averages are on the page once.
+
+A test never asks the internet: `test-setup.ts` replaces `fetch` by one that fails, and each test that needs answers gets the saved ones from `web/fixtures/`.
+
+**The look in a real browser** is not one of these tests and is not in CI: `npm run build && node browser/look.mjs`, in `web/`. It opens the built page in the Chrome that is installed on the Mac, with an empty temporary profile and no window, answers the page from the saved answers, and refuses any other address. It writes pictures into `web/browser/pictures/` (not in git) for a person to look at. For every picture it also checks: no fault that axe can find, nothing sticks out to the side, and the picture of the air draws as many specks as its words say, none of them cut off. It ends with an error if any check fails.
 
 ## Not tested, and why
 

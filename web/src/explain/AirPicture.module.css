@@ -1,0 +1,19 @@
+.figure {
+  margin: 0;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.caption {
+  margin-top: var(--gap-2);
+  font-size: var(--text-small);
+  line-height: 1.35;
+  color: var(--ink-2);
+}

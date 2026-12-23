@@ -1,0 +1,139 @@
+/* The answer: one sheet of paper on the cream page. */
+.answer {
+  margin-top: var(--gap-5);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+/* One hour. On a wide screen the number stands beside the picture of the air; the scale runs under both. */
+.hour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  grid-template-areas:
+    "number picture"
+    "level level"
+    "range range"
+    "written written";
+  gap: var(--gap-5) var(--gap-6);
+  padding: var(--gap-6) var(--gap-6) var(--gap-5);
+}
+
+.number {
+  grid-area: number;
+  align-self: center;
+}
+
+.picture {
+  grid-area: picture;
+}
+
+.level {
+  grid-area: level;
+  display: grid;
+  gap: var(--gap-3);
+}
+
+.range {
+  grid-area: range;
+  display: grid;
+  gap: var(--gap-3);
+}
+
+.written {
+  grid-area: written;
+  max-width: var(--measure);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.when {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+/* the one number the page leads with */
+.about {
+  margin-top: var(--gap-2);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.around {
+  font-size: var(--text-large);
+  color: var(--ink-2);
+}
+
+.point {
+  font-size: var(--figure);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.unit {
+  margin-left: 0.35em;
+  font-size: var(--text-large);
+  color: var(--ink-2);
+}
+
+.sentence {
+  max-width: var(--measure);
+  font-family: var(--serif);
+  font-size: var(--text-large);
+  line-height: 1.35;
+}
+
+/* what the names of the levels are, and are not: said once on the page, directly under the scale */
+.note {
+  max-width: var(--measure);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* When there is no hour to show: a sentence that says so, and why. */
+.plain {
+  padding: var(--gap-6);
+}
+
+.headline {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.reason {
+  max-width: var(--measure);
+  margin-top: var(--gap-3);
+  color: var(--ink-2);
+}
+
+@media (max-width: 760px) {
+  .hour {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "number"
+      "level"
+      "picture"
+      "range"
+      "written";
+    gap: var(--gap-5);
+    padding: var(--gap-4) var(--gap-4) var(--gap-5);
+  }
+
+  .plain {
+    padding: var(--gap-5) var(--gap-4);
+  }
+
+  .when {
+    font-size: 1.25rem;
+  }
+
+  .sentence {
+    font-size: 1.15rem;
+  }
+}

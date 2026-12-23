@@ -19,3 +19,29 @@ npm run check       # all of the above, as CI runs them
 ```
 
 Node 26. Every version in `package.json` is exact.
+
+## The page's words
+
+Every sentence of today's page was approved and stays in the same words (`../docs/decisions.md`, 2026-12-24).
+So no component writes a sentence of its own. The words are in `src/text/`:
+
+| File            | What is in it                                                                                    | Held by                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `fixed.json`    | Sentences of today's page, word for word                                                         | `../tests/test_web.py`: each is in `../page/template.html`      |
+| `approved.json` | New sentences that Vaibhav said yes to                                                           | `../tests/test_web.py`: the decisions log quotes each           |
+| `drafts.json`   | New sentences that wait for his yes                                                              | Nothing: they come to him on a list before the switch           |
+| `sentences.ts`  | Sentences built from the service's numbers, in today's page's words                              | `src/text/sentences.test.ts`, on the saved answers              |
+| `stations.json` | The short names of the stations, as today's page lists them                                      | `../tests/test_web.py`: equal to what `build_page.py` writes    |
+
+## The look in a real browser
+
+```bash
+npm run build && node browser/look.mjs
+```
+
+Pictures of the built page, on a desktop and on a phone, in `browser/pictures/` (not in git). The script uses
+the Chrome that is installed on this computer, with an empty temporary profile and no window, and downloads
+nothing. The page gets its answers from `fixtures/`, and a request to any other address is refused and
+reported. A picture whose name starts with `made-up` shows made-up numbers, for a state the real answers do
+not have. For every picture the script checks: no fault that axe can find, nothing sticks out to the side,
+and the picture of the air draws as many specks as its words say.

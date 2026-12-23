@@ -1,0 +1,129 @@
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap-3) var(--gap-5);
+  align-items: center;
+}
+
+.title {
+  font-size: clamp(1.6rem, 4.4vw, 2.5rem);
+  letter-spacing: -0.005em;
+}
+
+/* the stations: two buttons side by side; underneath they are radio buttons, so the arrow keys move between them */
+.stations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  float: left;
+  margin-right: var(--gap-2);
+  padding: 0;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.choice {
+  position: relative;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: block;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.choice input:checked + span {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.choice input:focus-visible + span {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* the opening sentence, set like the line under a newspaper's headline */
+.lede {
+  grid-column: 1 / -1;
+  max-width: 46rem;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+/* the status line: a dot that says how it stands, and the words that say it too */
+.pulse {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.pulse i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--olive);
+}
+
+.late i {
+  background: var(--late);
+}
+
+.stopped i {
+  background: var(--stopped);
+}
+
+@media (max-width: 760px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-3);
+  }
+
+  /* On a narrow screen the word "Station" is kept for screen readers only: the two names fill the line. */
+  .legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .choice span {
+    padding: 10px 13px;
+    font-size: 0.97rem;
+  }
+
+  .lede {
+    font-size: 1.05rem;
+  }
+}

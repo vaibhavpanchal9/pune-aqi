@@ -1,0 +1,143 @@
+/* India's scale. Its six colours are chosen to look like the coloured rows of CPCB's own table. They are not
+   CPCB's exact colours: CPCB names no colour values (docs/decisions.md, 2026-12-24 (3)). They are used only
+   here, each with the name of its level. Most of them are too pale to be seen on paper by colour alone
+   (yellow: 1.03 to 1), so every block has a thin dark outline. */
+.meter {
+  --good: #00b050;
+  --satisfactory: #92d050;
+  --moderate: #ffff00;
+  --poor: #ff9900;
+  --very-poor: #ff0000;
+  --severe: #c00000;
+  container-type: inline-size;
+}
+
+/* the forecast as a dot, and its range as the line through it, above the strip */
+.track {
+  position: relative;
+  height: 24px;
+}
+
+.range {
+  position: absolute;
+  top: 9px;
+  height: 4px;
+  min-width: 4px;
+  background: var(--ink);
+}
+
+/* a small upright stroke at each end, so that even a short range is seen as a range */
+.range::before,
+.range::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 3px;
+  height: 14px;
+  border-radius: 1.5px;
+  background: var(--ink);
+}
+
+.range::before {
+  left: 0;
+}
+
+.range::after {
+  right: 0;
+}
+
+.dot {
+  position: absolute;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--paper);
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.levels li {
+  position: relative;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+.swatch {
+  display: block;
+  height: 12px;
+  box-shadow: inset 0 0 0 1px var(--ink-2);
+}
+
+.levels li:first-child .swatch {
+  border-radius: 6px 0 0 6px;
+}
+
+.levels li:last-child .swatch {
+  border-radius: 0 6px 6px 0;
+}
+
+.levels li:nth-child(1) .swatch {
+  background: var(--good);
+}
+
+.levels li:nth-child(2) .swatch {
+  background: var(--satisfactory);
+}
+
+.levels li:nth-child(3) .swatch {
+  background: var(--moderate);
+}
+
+.levels li:nth-child(4) .swatch {
+  background: var(--poor);
+}
+
+.levels li:nth-child(5) .swatch {
+  background: var(--very-poor);
+}
+
+.levels li:nth-child(6) .swatch {
+  background: var(--severe);
+}
+
+/* where a level ends, written under its right edge */
+.top {
+  position: absolute;
+  top: 16px;
+  right: -1px;
+  transform: translateX(50%);
+  font-size: 0.74rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  display: block;
+  margin-top: 22px;
+  white-space: nowrap;
+}
+
+.now .name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* On a narrow screen six names do not fit side by side: every second one sits a line lower. */
+@container (max-width: 430px) {
+  .levels li:nth-child(even) .name {
+    margin-top: 40px;
+  }
+}

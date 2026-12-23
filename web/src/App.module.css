@@ -1,17 +1,18 @@
 .page {
   max-width: var(--page);
   margin: 0 auto;
-  padding: var(--gap-6) var(--gap-5) var(--gap-7);
+  padding: var(--gap-6) var(--gap-5) var(--gap-8);
 }
 
-.title {
-  font-size: var(--title);
-}
-
-.lede {
-  max-width: var(--measure);
-  margin-top: var(--gap-4);
+.failed {
+  margin-top: var(--gap-5);
   font-family: var(--serif);
-  font-size: var(--text-large);
-  line-height: 1.4;
+  font-weight: 500;
+  font-size: 1.6rem;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: var(--gap-5) var(--gap-4) var(--gap-7);
+  }
 }

@@ -1,0 +1,22 @@
+{
+  "lede": "A forecast of PM2.5, the fine dust in the air, a day ahead and hour by hour, for two measuring stations in the Pune area: Pashan and Transport Nagar-Nigdi. Each forecast is written down a day early and checked against the real reading afterwards.",
+  "titleEnd": ", Pune: the air a day ahead",
+  "station": "Station",
+  "around": "around",
+  "unit": "µg/m³",
+  "scaleNote": "The names “Good” to “Severe” follow India's national scale for PM2.5. That scale is defined for 24-hour averages. Here it is applied to single hours, as a guide.",
+  "asking": "Asking the service.",
+  "noAnswer": "The service did not answer.",
+  "forecastLabel": "The forecast",
+  "nothingAhead": "No forecast is on file for the hours ahead.",
+  "nothingAheadOneTier": "This station gets a forecast only when the readings it needs exist. “This station's forecast”, further down, says which ones. The record below is still true.",
+  "nothingAheadSeveralTiers": "That happens when the station has sent no readings for a while. The record below is still true.",
+  "recordTitle": "How it has done so far",
+  "missTitle": "Average miss, in µg/m³",
+  "thisModel": "this model",
+  "sameAsNow": "same as now",
+  "insideTitle": "Readings inside the range, out of 100",
+  "aim": "The upright mark is the aim: 80.",
+  "inTheTest": "In the test",
+  "skyHint": "The sky above turns hazier as the forecast rises."
+}

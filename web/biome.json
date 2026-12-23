@@ -11,11 +11,11 @@
       "src/**",
       "scripts/**",
       "browser/**",
-      "fixtures/**",
       "*.ts",
       "*.json",
       "index.html",
-      "!package-lock.json"
+      "!package-lock.json",
+      "!fixtures"
     ]
   },
   "formatter": {
