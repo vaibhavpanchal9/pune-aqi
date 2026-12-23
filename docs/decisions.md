@@ -2765,3 +2765,156 @@ not drawn: all of it lies beyond the strip.
 **The numbers of stage 2.** 93 frontend tests (25 after stage 1). 548 Python tests (541 before): the 7 of
 `tests/test_web.py`. A first visit loads 155,836 bytes, compressed: JavaScript 73,284, styles 2,792,
 typefaces 78,932, against limits of 100,000, 12,000 and 90,000.
+
+## 2026-12-24 (5) — found: single readings can be worked out from what the service publishes; `/stats` stays as it is until the API's deploy in January
+
+**Found on 24 December, while the saved answers were checked for measured values** (entry (4)). The service
+publishes no reading. But from what it does publish, the reading of a single hour can be worked out. Nothing
+in the service is changed now (Vaibhav, 24 December). This entry holds the finding, a proposal, and at its
+end my decision of the same day.
+
+**How it works.** `/stats` gives each record as a count of checked hours and averages over them: the average
+miss (`mae`) and the average of forecast minus reading (`bias`), both rounded to two decimals (`service.py`,
+`SCORE_COLUMNS` and `_r`). `/forecast` gives every forecast before its hour, with all its decimals.
+
+1. *A record over one checked hour.* Its `bias` is that hour's forecast minus that hour's reading. Whoever
+   saved the forecast the day before has the reading, to within 0.005 µg/m³. Every record passes through this
+   once: a new station, a new tier, a new model version.
+2. *Every later hour as well.* Someone who saves `/stats` every hour sees the count go from n to n + 1. Then
+   (n + 1) times the new average, minus n times the old one, is the new hour's miss, and `last_scored` says
+   which hour it was. With the saved forecast that gives the reading. The rounding blurs it by at most
+   0.005 × (2n + 1) µg/m³: 0.245 at 24 hours, 0.835 at 83, 1.315 at 131, 6.065 at 606, 8.205 at 820. Tried
+   with made-up numbers only: in 20,000 tries for each of these lengths the error stayed inside that bound.
+   So a young record gives each new reading away almost exactly, and an old one roughly.
+
+The other numbers of a record say more about the same hour: `coverage_80` whether the reading was inside the
+range, and `persistence_mae` how far it was from the reading 24 hours earlier.
+
+**Where the live records stand** (the answers saved on 24 December). Pashan: the main model 606 checked hours,
+"day" 131, "short" 83, together 820. So a new hour of the "short" model can be worked out to within 0.835
+µg/m³, and one of the main model to within 6.065. It has been so since the service has had `/stats`.
+Transport Nagar-Nigdi: nothing is checked yet, so its record will begin at one hour.
+
+**What today's page shows when few hours are checked.** With none: a sentence that says so, and the test's
+numbers. From the first checked hour on it shows the live record: since when, how many hours, the average
+miss against "same as now" with one decimal, and how many readings in 100 were inside the range. While fewer
+than 168 hours are checked it adds: "This record is short: fewer than seven days of hours. A few bad hours
+can move these numbers a lot." So with one checked hour the page itself shows that hour's miss, without its
+sign. The bias is not on the page, today's or the new one: only `/stats` gives it. And with exactly one
+checked hour the page writes "1 forecasts" and "1 hours".
+
+**When Nigdi's first forecast can be checked** (asked on 24 December at 04:30 Indian time). Six forecasts are
+written, all on 22 December, for 23 December from 08:00 to 13:00. No reading is on file for any of these six
+hours. If the source still delivers one, the hourly job takes it, until 26 December: it reads back 72 hours.
+The source has sent nothing for any of the 13 stations since 23 December, 16:00. A new forecast needs the
+reading of its own hour and of 1, 2, 3, 6, 12, 24, 48, 144 and 168 hours before. With the hourly job's own
+functions, on the hours that are on file, and a reading on file about 4 hours after its hour:
+
+- the source comes back within the hour and delivers the hours it missed: the first new forecast is written
+  about 07:00 on 24 December, for 25 December, 03:00, and is checked about 07:30 on 25 December;
+- it comes back within the hour and the missed hours stay missing: checked about 19:30 on 25 December;
+- it comes back a day later: about 19:30 on 25 December with the missed hours, about 05:30 on 28 December
+  without them.
+
+So not before the morning of 25 December.
+
+**Proposal, not decided: the record moves in steps of 24 checked hours.** `/stats` gives every record over its
+first 24, 48, 72 and so on checked hours, in the order of their hours, and never over a part of a step. A
+record with fewer than 24 checked hours has no averages. The record of all tiers together is the sum of its
+tiers' steps, so that the two cannot be set against each other. Then every change in a published average
+comes from 24 hours at once. What can still be worked out from `/stats` is the average miss of those 24 hours,
+and with the saved forecasts the average reading of those 24 hours: an average, as the record is. A bigger
+step, 168 for a week, makes that coarser and the record older. It closes the two ways above, and not the
+third one below.
+
+What it costs: each record is up to 23 hours behind. The page needs words for the time between the first and
+the 24th checked hour, when forecasts are checked and there is no record yet, and for a count that says 600
+where 606 are checked. Those words come on a list. The change itself is small: one more step in the query of
+`service.py`, and its tests. The hourly job and the tables are not touched.
+
+Smaller, and not enough: averages only from 24 checked hours on. That closes the first way and leaves the
+second open: at 24 hours a new reading is still found to within 0.245 µg/m³.
+
+**Can it wait for the next deploy of the API?** Nothing breaks if it waits, and the readings themselves are
+free to read at OpenAQ. What is broken is our own rule, that the service publishes no reading. No deploy of
+the API is planned before the repair, which comes after the report of 8 January. Until then every newly
+checked hour can be worked out, and Nigdi's first days almost exactly. So the proposal is a small deploy of
+its own, soon after a yes, and not with the repair.
+
+**A third way, through the forecasts themselves. No change to `/stats` closes it.** It was looked at because
+the proposal says what can still be worked out. A forecast is a formula of readings, and the formula is
+public: the model files are in the repository. So a run of forecasts can be worked backwards hour by hour,
+with no reading in hand and without `/stats`. Tried with made-up readings and the real model files, from a
+flat first guess, with a forecast for every hour:
+
+- Pashan's "day" and "short" models gave the made-up readings back to within 0.04 and 0.12 µg/m³, on average
+  over the fifth and sixth day;
+- Pashan's main model did so slowly: 8.66 over the fifth and sixth day, 3.37 over the tenth and eleventh,
+  0.38 over the last ten of 40 days;
+- with the forecasts rounded to whole numbers the same three ended at 0.66, 0.60 and 0.97, so rounding does
+  not close it;
+- for Nigdi's model the way hour by hour fails: its error grows. A fit over all hours at once had a usual
+  error of 3.7 and a worst of 17.2, where the made-up readings moved by 28.1 around their mean.
+
+Real runs have hours without a forecast, and each of them sets the working back. But this is in the nature of
+publishing every forecast together with its model, and it is written here so that our rule is not taken for
+more than it is: the service publishes no reading, and its forecasts and its averages still carry them. What
+follows from it is not decided. It makes the open question to OpenAQ, under which licence these readings
+stand, more important than it was.
+
+All numbers of this entry that are not from the service come from trials with made-up numbers. Their three
+small scripts are not in the repository and are not published. They are on my Mac, beside the repository, in
+`../pune-aqi-backups/trial_scripts_2026-12-24/`, together with the two read-only scripts that gave the times
+for Nigdi.
+
+**Decided: `/stats` stays as it is until the API's deploy in January** (Vaibhav, 24 December). No steps of 24
+now. My reasons:
+
+- the third way shows that no change to `/stats` closes this fully;
+- the readings are public at the source;
+- I want no deploy of the API in the middle of the work on the page.
+
+It is noted in `CLAUDE.md` under what waits. In the new page instead, a record's numbers are shown only from
+24 checked hours on, and below that the page says only how many are checked so far (entry (6)).
+
+What this leaves as it is, until the switch to the new page: the live page is today's page. It shows a record
+from its first checked hour on, and for exactly one hour it writes "1 forecasts" and "1 hours". And the
+reason for our rule is that OpenAQ names no licence for these stations. That question is still to be put to
+OpenAQ.
+
+## 2026-12-24 (6) — the look is approved; a record's numbers only from 24 checked hours on; no level's name without the three sentences
+
+**The look: yes** (Vaibhav, 24 December). I looked at the pictures of stage 2: Pashan on a desktop and on a
+phone, Nigdi with no forecast ahead, and the made-up ones. The rest of the page is built in this look. Main
+does not move yet: the work stays on the branch `react-page` on GitHub until I have read entry (5).
+
+**The words for a forecast of 1 and of 0: yes** (Vaibhav, 24 December), as entry (4) has them: "1 speck: one
+for each microgram of fine dust that the forecast expects in a cubic metre of air." and "No specks: the
+forecast expects less than one microgram of fine dust in a cubic metre of air." They are in
+`web/src/text/approved.json` now.
+
+**The new page shows a record's numbers only from 24 checked hours on** (Vaibhav, 24 December). This is what
+the page does about the finding of entry (5), since `/stats` stays as it is. Below 24 the page says only how
+many forecasts are checked so far, and shows the test's numbers under their own name, as it does when nothing
+is checked. Over one checked hour the average miss is that hour's own miss. The same holds for every record
+the page shows, so also for each smaller model's row when that part is built.
+
+- The sentence for it is new and waits for my yes: "5 forecasts have been checked so far. The record is shown
+  when 24 are checked." For one: "1 forecast has been checked so far." For a station with smaller models:
+  "5 forecasts of the main model have been checked so far." It is in `web/src/text/drafts.json`.
+- On the list of rewordings, and waiting for my yes: "1 forecast" and "1 hour", where today's page writes
+  "1 forecasts" and "1 hours". The list is `web/src/text/changes.json`: today's words, the new words, where,
+  and the day of my yes. What is removed from today's page goes on the same list.
+
+**A rule for every state of the page: wherever the name of a level is shown, the three sentences about 24-hour
+averages are shown too** (Vaibhav, 24 December). It is held three times. After every test that draws the whole
+page, the page is asked this rule, whatever state the test left it in. A test file of its own,
+`web/src/rules.test.tsx`, asks it state by state: every hour of the real forecast, a made-up forecast in each
+of the six levels, no hour ahead, no answer. And the browser script asks it of every picture. Tried by taking
+the sentences out of the page on purpose: 12 tests failed, 7 of them tests that never speak of the rule.
+
+**The pictures stay out of git** (Vaibhav, 24 December). A script makes them and they change at every stage.
+`web/browser/pictures/` has been in `.gitignore` since stage 1, and git holds only the script.
+
+**The three trial scripts of entry (5) stay out of the repository** (Vaibhav, 24 December). Where they are is
+written in entry (5).

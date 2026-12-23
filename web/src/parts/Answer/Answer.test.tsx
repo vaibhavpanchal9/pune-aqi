@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { NIGDI, nigdi, PASHAN, pashan } from "../../test-answers";
+import { madeUpChecked, NIGDI, nigdi, PASHAN, pashan } from "../../test-answers";
 import { Answer } from "./Answer";
 
 const last = pashan.forecast.forecasts.length - 1;
@@ -97,6 +97,38 @@ test("a station with nothing checked yet says so, and shows the test's numbers b
   expect(screen.getByText("same as now").parentElement).toHaveTextContent("same as now13.1");
   expect(screen.getByText("76 in 100")).toBeVisible();
   expect(screen.queryByText(/^Live, since/)).toBeNull();
+});
+
+test("with a few hours checked the page says how many, and shows no number of the live record", () => {
+  for (const hours of [1, 5, 23]) {
+    const few = { ...nigdi, stats: madeUpChecked(nigdi.stats, hours) };
+    const { container, unmount } = render(<Answer answers={few} sensorId={NIGDI} oneTier={true} picked={-1} />);
+    expect(
+      screen.getByText(/ ha(s|ve) been checked so far\. The record is shown when 24 are checked\.$/),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Live, since/)).toBeNull();
+    // the made-up live record is 12.34 against 15.67, 80 in 100, since 25 December: none of it is on the page
+    for (const number of ["12.3", "15.7", "80 in 100", "25 December", "-3.2", "40.1"]) {
+      expect(container).not.toHaveTextContent(number);
+    }
+    // what stands there is the test's record, by its name
+    expect(screen.getByText("In the test")).toBeVisible();
+    expect(screen.getByText("this model").parentElement).toHaveTextContent("this model11.3");
+    expect(screen.getByText("76 in 100")).toBeVisible();
+    unmount();
+  }
+});
+
+test("from 24 checked hours on the live record is shown, and the sentence about the count is gone", () => {
+  const enough = { ...nigdi, stats: madeUpChecked(nigdi.stats, 24) };
+  render(<Answer answers={enough} sensorId={NIGDI} oneTier={true} picked={-1} />);
+  expect(screen.getByText("Live, since 25 December")).toBeVisible();
+  expect(screen.getByText("24 hours")).toBeVisible();
+  expect(screen.getByText("this model").parentElement).toHaveTextContent("this model12.3");
+  expect(screen.getByText("same as now").parentElement).toHaveTextContent("same as now15.7");
+  expect(screen.getByText("80 in 100")).toBeVisible();
+  expect(screen.queryByText(/checked so far/)).toBeNull();
+  expect(screen.queryByText("In the test")).toBeNull();
 });
 
 test("when the record did not arrive, the answer is still shown, without it", () => {

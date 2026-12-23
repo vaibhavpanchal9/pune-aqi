@@ -1,7 +1,8 @@
 // The sentences built from numbers, held to the old page's words on the real answers of 24 December 2026.
 import { expect, test } from "vitest";
 import type { ForecastRow, Status } from "../api/types";
-import { NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
+import { madeUpChecked, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
+import drafts from "./drafts.json";
 import {
   hoursLabel,
   inHundred,
@@ -9,6 +10,7 @@ import {
   levelSentence,
   liveLabel,
   pulseOf,
+  RECORD_FROM,
   rangeSentence,
   recordIntro,
   recordOf,
@@ -103,4 +105,45 @@ test("the record is the main model's, live and in the test, with the old page's 
   expect(testLabel(inTest?.n_served ?? 0)).toBe("over all 5,532 scored hours");
   expect(recordOf(nigdi.stats).checked).toBe(0);
   expect(testLabel(recordOf(nigdi.stats).test?.n_served ?? 0)).toBe("over all 2,863 scored hours");
+});
+
+test("under 24 checked hours the record says only how many are checked, and from 24 on it is the old page's sentence", () => {
+  const said = (hours: number) => recordIntro(madeUpChecked(nigdi.stats, hours));
+  expect(said(1)).toBe("1 forecast has been checked so far. The record is shown when 24 are checked.");
+  expect(said(5)).toBe("5 forecasts have been checked so far. The record is shown when 24 are checked.");
+  expect(said(23)).toBe("23 forecasts have been checked so far. The record is shown when 24 are checked.");
+  expect(said(24)).toBe(
+    "Since 25 December, 24 forecasts have been checked against the reading that arrived a day later. None was changed after it was written.",
+  );
+  expect([1, 23, 24, 606].map((hours) => recordOf(madeUpChecked(nigdi.stats, hours)).shown)).toEqual([
+    false,
+    false,
+    true,
+    true,
+  ]);
+});
+
+test("for a station with smaller models the few checked forecasts are named as the main model's", () => {
+  expect(recordIntro(madeUpChecked(pashan.stats, 5))).toBe(
+    "5 forecasts of the main model have been checked so far. The record is shown when 24 are checked.",
+  );
+  expect(recordIntro(madeUpChecked(pashan.stats, 1))).toBe(
+    "1 forecast of the main model has been checked so far. The record is shown when 24 are checked.",
+  );
+});
+
+test("the number in the new sentence is the rule's own number, and no number of the record is in the sentence", () => {
+  expect(RECORD_FROM).toBe(24);
+  expect(drafts.recordFrom).toBe(`The record is shown when ${RECORD_FROM} are checked.`);
+  const said = recordIntro(madeUpChecked(nigdi.stats, 5));
+  for (const number of ["12.3", "15.7", "80", "3.2", "40.1", "December"]) expect(said).not.toContain(number);
+});
+
+test("one checked hour is 'hour', not 'hours'", () => {
+  expect([hoursLabel(1), hoursLabel(2), hoursLabel(606), hoursLabel(1200)]).toEqual([
+    "1 hour",
+    "2 hours",
+    "606 hours",
+    "1,200 hours",
+  ]);
 });

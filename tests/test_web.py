@@ -130,6 +130,23 @@ def test_a_new_sentence_is_on_the_page_only_with_a_yes_that_the_log_records():
     assert len(set(every)) == len(every)                              # no sentence is in two of the three files
 
 
+def test_what_is_reworded_or_removed_from_todays_page_is_on_a_list_with_its_yes():
+    """`changes.json` is the list that comes to Vaibhav: today's words, the new words, where, and the day of his
+    yes. Without a yes the entry waits (`yes` is null). With one, the decisions log must quote the new words."""
+    log = as_read(LOG.read_text(encoding="utf-8"))
+    changes = sentences("changes.json")
+    assert set(changes) == {"reworded", "removed"}
+    for entry in changes["reworded"]:
+        assert set(entry) == {"today", "new", "where", "yes"} and entry["today"] != entry["new"] and entry["where"]
+    for entry in changes["removed"]:
+        assert set(entry) == {"today", "why", "yes"} and entry["why"]
+    for entry in changes["reworded"] + changes["removed"]:
+        assert entry["yes"] is None or re.fullmatch(r"2026-12-\d\d|2027-01-\d\d", entry["yes"])
+        if entry["yes"]:
+            assert entry.get("new", entry["today"]) in log, f"{entry}: the log does not quote it"
+    assert ("1 hours", "1 hour") in [(entry["today"], entry["new"]) for entry in changes["reworded"]]
+
+
 # ------------------------------------------------------------------ the saved answers
 def test_every_field_of_a_saved_answer_is_one_that_has_been_looked_at_and_none_is_a_reading():
     answers = saved()

@@ -1,5 +1,4 @@
 import approved from "../text/approved.json";
-import drafts from "../text/drafts.json";
 import styles from "./AirPicture.module.css";
 
 const WIDTH = 600;
@@ -53,8 +52,8 @@ export const specksOf = (point: number): number => Math.max(Math.round(point), 0
 
 /** What the picture says about its specks. */
 export function captionOf(specks: number): string {
-  if (specks === 0) return drafts.noSpecks;
-  if (specks === 1) return drafts.oneSpeck;
+  if (specks === 0) return approved.noSpecks;
+  if (specks === 1) return approved.oneSpeck;
   return specks + approved.specks;
 }
 

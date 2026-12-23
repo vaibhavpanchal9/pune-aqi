@@ -5,8 +5,9 @@
 // It serves dist/ on this computer, opens it in the Chrome that is installed here, with an empty temporary
 // profile and no window, and answers the page's questions from the saved answers in fixtures/. The page can
 // reach nothing else: a request to any other address is refused and reported. Nothing is downloaded.
-// For every picture it also checks: no fault that axe can find, nothing sticks out to the side, and the
-// picture of the air draws as many specks as its words say, none of them cut off.
+// For every picture it also checks: no fault that axe can find, nothing sticks out to the side, the
+// picture of the air draws as many specks as its words say, none of them cut off, and no level's name is
+// shown without the three sentences about 24-hour averages.
 // The browser's clock is set to Berlin on purpose: the page must show Indian time all the same.
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -21,6 +22,8 @@ const SERVICE = "https://pune-aqi-api.onrender.com";
 const NIGDI = 12236457;
 
 const saved = (name) => readFileSync(`${WEB}fixtures/2026-12-24/${name}.json`, "utf8");
+const WORDS = JSON.parse(readFileSync(`${WEB}src/text/fixed.json`, "utf8"));
+const LEVELS = ["Good", "Satisfactory", "Moderate", "Poor", "Very poor", "Severe"];
 const ANSWERS = {
   "/stations": saved("stations"),
   "/status": saved("pashan-status"),
@@ -37,6 +40,25 @@ function madeUp(point, lower, upper) {
   const forecast = JSON.parse(ANSWERS["/forecast"]);
   Object.assign(forecast.forecasts.at(-1), { point, lower, upper });
   return { ...ANSWERS, "/forecast": JSON.stringify(forecast) };
+}
+
+/** Nigdi's real answers with a made-up record of the main model over this many checked hours (invented numbers). */
+function madeUpChecked(hours) {
+  const stats = JSON.parse(ANSWERS[`/stats?sensor_id=${NIGDI}`]);
+  const score = {
+    scored_hours: hours,
+    mae: 12.34,
+    bias: -3.21,
+    coverage_80: 0.8,
+    mean_width: 40.1,
+    persistence_mae: 15.67,
+    first_scored: "2026-12-24T21:30:00Z",
+    last_scored: "2026-12-26T03:30:00Z",
+  };
+  Object.assign(stats.live, score);
+  stats.live_by_tier = [{ tier: "full", ...score }];
+  stats.lead_time.forecasts_issued = hours + 20;
+  return { ...ANSWERS, [`/stats?sensor_id=${NIGDI}`]: JSON.stringify(stats) };
 }
 
 const SHOTS = [
@@ -71,6 +93,23 @@ const SHOTS = [
     height: 780,
     waitFor: "Thursday 24 December, 4 in the afternoon",
     answers: madeUp(17.6, 11.9, 26.2),
+  },
+  // a new station's first day of checks: the page says how many are checked and shows no number of the live record
+  {
+    name: "made-up-five-checked-desktop",
+    path: `/?sensor_id=${NIGDI}`,
+    width: 1280,
+    height: 900,
+    waitFor: "5 forecasts have been checked so far. The record is shown when 24 are checked.",
+    answers: madeUpChecked(5),
+  },
+  {
+    name: "made-up-five-checked-phone",
+    path: `/?sensor_id=${NIGDI}`,
+    width: 360,
+    height: 780,
+    waitFor: "5 forecasts have been checked so far. The record is shown when 24 are checked.",
+    answers: madeUpChecked(5),
   },
   // far above anything Pune has had: every speck is drawn all the same, and a number of three digits must fit
   {
@@ -189,6 +228,25 @@ try {
         problems.push(`${shot.name}: the picture draws ${picture.drawn} specks and its words say "${picture.words}"`);
       }
       if (picture.cut) problems.push(`${shot.name}: ${picture.cut} of ${picture.drawn} specks are cut off at the edge`);
+    }
+    // the rule for every state: a level's name is never shown without the three sentences about 24-hour averages
+    const alone = await page.evaluate(
+      ([names, note]) => {
+        const found = [];
+        const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+          const text = node.textContent ?? "";
+          if (text === note) continue;
+          for (const name of names) {
+            if (new RegExp(`(^|[^A-Za-z])${name}(?![A-Za-z])`).test(text) && !found.includes(name)) found.push(name);
+          }
+        }
+        return document.body.textContent.includes(note) ? [] : found;
+      },
+      [LEVELS, WORDS.scaleNote],
+    );
+    if (alone.length) {
+      problems.push(`${shot.name}: the page names ${alone.join(", ")} without the sentences about 24-hour averages`);
     }
     const specks = picture ? `  specks: ${picture.drawn} drawn, ${picture.cut} cut off` : "";
     console.log(`${shot.name}.png  ${shot.width} px wide  fonts: ${fonts.sort().join(", ")}${specks}`);

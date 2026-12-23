@@ -1,3 +1,5 @@
 {
-  "specks": " specks: one for each microgram of fine dust that the forecast expects in a cubic metre of air."
+  "specks": " specks: one for each microgram of fine dust that the forecast expects in a cubic metre of air.",
+  "oneSpeck": "1 speck: one for each microgram of fine dust that the forecast expects in a cubic metre of air.",
+  "noSpecks": "No specks: the forecast expects less than one microgram of fine dust in a cubic metre of air."
 }

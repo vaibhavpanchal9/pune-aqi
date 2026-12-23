@@ -25,6 +25,28 @@ export const nigdi = {
   forecast: nigdiForecast satisfies Forecast,
 } satisfies Answers;
 
+/** MADE UP, for the states the real answers do not have: the same answer with a live record of the main model
+    over this many checked hours. Its numbers are invented: 12.34 for the miss, 15.67 for "same as now",
+    80 in 100 inside the range. */
+export function madeUpChecked(stats: Stats, hours: number): Stats {
+  const score = {
+    scored_hours: hours,
+    mae: 12.34,
+    bias: -3.21,
+    coverage_80: 0.8,
+    mean_width: 40.1,
+    persistence_mae: 15.67,
+    first_scored: "2026-12-24T21:30:00Z",
+    last_scored: "2026-12-26T03:30:00Z",
+  };
+  return {
+    ...stats,
+    live: { ...stats.live, ...score },
+    live_by_tier: [{ tier: "full", ...score }, ...stats.live_by_tier.filter((tier) => tier.tier !== "full")],
+    lead_time: { ...stats.lead_time, forecasts_issued: hours + 20 },
+  };
+}
+
 /** A stand-in for `fetch` that answers the service's addresses from saved answers, and remembers what was asked. */
 export function savedService(asked: string[] = []) {
   const answers: Record<string, unknown> = {

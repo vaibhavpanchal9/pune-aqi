@@ -1,0 +1,17 @@
+{
+  "reworded": [
+    {
+      "today": "1 forecasts",
+      "new": "1 forecast",
+      "where": "the count of checked forecasts, when it is one",
+      "yes": null
+    },
+    {
+      "today": "1 hours",
+      "new": "1 hour",
+      "where": "the count of checked hours beside a record, when it is one",
+      "yes": null
+    }
+  ],
+  "removed": []
+}

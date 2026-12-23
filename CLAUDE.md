@@ -17,8 +17,8 @@ Read the README and the newest entries of the decisions log before changing how 
   "2026-12-23 (2)" (the launch) and "2026-12-23 (3)" (what waits).
 - **In work: the page rebuilt as a React project, in `web/`.** It is not live: until the switch, the live
   page is `page/` as it is. The rules it is built by, and its steps: `docs/decisions.md`, entries
-  "2026-12-24" and "2026-12-24 (2)". Read them before touching `web/`. It does not depend on the
-  report, the repair or the tag below.
+  "2026-12-24" and "2026-12-24 (2)", and for its words and its rules "2026-12-24 (4)" and "2026-12-24 (6)".
+  Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
 - **What waits, in this order:**
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
@@ -26,7 +26,11 @@ Read the README and the newest entries of the decisions log before changing how 
   2. The repair of the early-saved hours: both values kept for every hour ("2026-12-18", first entry).
      It also closes the gap in which a late run could store a forecast after its hour began. Until the
      report is done, hours are saved as they are now.
-  3. The tag v2.0.
+  3. With that deploy of the API, in January: the decision on `/stats`. From a record over few checked
+     hours, and from the forecasts themselves, single readings can be worked out ("2026-12-24 (5)": the
+     finding, a proposal, and why it waits). Until then `/stats` stays as it is. The new page shows a
+     record's numbers only from 24 checked hours on ("2026-12-24 (6)").
+  4. The tag v2.0.
 
 ## Commands
 

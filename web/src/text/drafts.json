@@ -1,4 +1,5 @@
 {
-  "oneSpeck": "1 speck: one for each microgram of fine dust that the forecast expects in a cubic metre of air.",
-  "noSpecks": "No specks: the forecast expects less than one microgram of fine dust in a cubic metre of air."
+  "haveBeenChecked": "have been checked so far.",
+  "hasBeenChecked": "has been checked so far.",
+  "recordFrom": "The record is shown when 24 are checked."
 }

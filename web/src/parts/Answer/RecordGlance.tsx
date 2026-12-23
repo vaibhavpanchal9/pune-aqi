@@ -4,11 +4,12 @@ import { hoursLabel, inHundred, liveLabel, miss, recordIntro, recordOf, testLabe
 import styles from "./RecordGlance.module.css";
 
 /** The record in one glance, under the answer: how far off the forecasts were, next to "same as now", and
-    how many readings fell inside the range. Live if anything has been checked; otherwise the test's numbers. */
+    how many readings fell inside the range. Live from 24 checked hours on; before that the test's numbers,
+    under their own name, and a sentence that says how many forecasts are checked so far. */
 export function RecordGlance({ stats }: { stats: Stats }) {
-  const { live, test, checked, since } = recordOf(stats);
+  const { live, test, checked, shown, since } = recordOf(stats);
   const row =
-    checked > 0 && live.mae !== null && live.persistence_mae !== null && live.coverage_80 !== null
+    shown && live.mae !== null && live.persistence_mae !== null && live.coverage_80 !== null
       ? {
           label: liveLabel(since),
           small: hoursLabel(checked),
@@ -30,7 +31,7 @@ export function RecordGlance({ stats }: { stats: Stats }) {
   return (
     <div className={styles.glance}>
       <p className={styles.title}>{fixed.recordTitle}</p>
-      {checked === 0 && <p className={styles.intro}>{recordIntro(stats)}</p>}
+      {!shown && <p className={styles.intro}>{recordIntro(stats)}</p>}
       {row && (
         <div className={styles.row}>
           <p className={styles.which}>
