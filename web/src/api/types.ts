@@ -123,4 +123,10 @@ export interface Answers {
   status: Status | null;
   stats: Stats | null;
   forecast: Forecast;
+  /** how long the slowest of the answers took to arrive, in milliseconds; not known for a saved copy */
+  tookMs?: number | null;
+  /** how long the service itself worked on them, in milliseconds, if every answer said so */
+  serverMs?: number | null;
+  /** when the saved copy was taken, if these answers are a saved copy and not live */
+  saved?: string | null;
 }

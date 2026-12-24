@@ -2918,3 +2918,75 @@ the sentences out of the page on purpose: 12 tests failed, 7 of them tests that 
 
 **The three trial scripts of entry (5) stay out of the repository** (Vaibhav, 24 December). Where they are is
 written in entry (5).
+
+## 2026-12-24 (7) — the page, stage 3: the data and the words; today's page is the judge of the new one's words
+
+**Stage 3, the data and the words.** Nothing new is to be seen on the page. This stage is what the rest of the
+page is built from in stage 4.
+
+**The words.** Every fixed sentence of today's page is now in `web/src/text/fixed.json`: 83 of them, each cut
+out of `page/template.html` by a program and not typed. Every sentence that today's script builds from the
+service's numbers is in `web/src/text/sentences.ts`. That they are the same words is held three ways:
+
+- `tests/test_web_text.py` lists every piece of text of today's page, 67 written in it and 115 that its script
+  puts together, and holds that each is in the new project in the same words, or on the list in
+  `changes.json`. `python tests/test_web_text.py` prints the list.
+- `tests/test_web.py` holds the other direction: a fixed sentence of the new page is on today's page.
+- Today's page is the judge. `web/src/text/same-words.test.ts` runs today's page, `docs/index.html`, the file
+  that is live, on a set of answers, and compares every sentence it writes with the new project's sentence for
+  the same answers: both stations as they were on 24 December, every hour of the forecast, hours without a
+  forecast, hours of the smaller models, every state of the job, answers that did not arrive, the saved copy,
+  no answer at all. On the first run 11 of the 12 sets were the same, letter for letter. The twelfth differed
+  where it is meant to: in the saved copy of 28 November the "day" model had 18 checked hours, and the new page
+  shows no numbers below 24 (entry (6)). The test names that one difference.
+
+The two tests that need today's page go when today's page goes. The sentences written out in
+`web/src/text/sentences.test.ts` stay.
+
+**The fixed numbers** of the new page's text are held to their sources as today's page's are
+(`tests/test_web_text.py`, after `tests/test_page.py`): rule W's report, rule S's results and the audit,
+`dataset.py`, Nigdi's model file, `results/early_hours.txt`.
+
+**The data.**
+
+- The hours ahead (`web/src/logic/hours.ts`): every hour from the first after the moment of asking to the last
+  with a forecast, with its forecast or without, and the hours without one as runs.
+- The record (`web/src/logic/record.ts`): the main model live and in the test, each size of the model, the
+  numbers only from 24 checked hours on, "short" below seven days of hours.
+- The check of an answer's shape (`web/src/api/shape.ts`). The page checks an answer before it draws. A
+  forecast in a wrong shape is no answer, and the page says "The service did not answer." A record or a status
+  in a wrong shape is left out, as when it does not arrive.
+- The types of the answers are held three ways, as planned: TypeScript compiles every real saved answer against
+  them; the page checks the shape; and a database test asks the API itself, on a local database of made-up rows
+  in the state of that night, and compares every part of each saved answer and its kind of value with the
+  API's (`tests/test_db_integration.py`). Tried by breaking a saved answer on purpose, twice: the test failed
+  both times and named the part. With it there are 49 database tests, and the README says 49.
+- On my Mac `npm run dev` now feeds the page with the saved answers, so it needs no internet and does not wake
+  the service. They never travel in the built page: `npm run size` checks that.
+
+**On the list of rewordings, new with this stage, waiting for my yes** (`web/src/text/changes.json`):
+
+- "A small service reads the database and answers three questions." becomes "A small service reads the
+  database and answers four questions.": the new page also asks which stations are served.
+- "One file, no libraries.", after "Built by Vaibhav Panchal.", becomes "A React project in TypeScript.": the
+  new page is no longer one file.
+- "1 times" becomes "1 time", where the page says how often the job ran in the last 24 hours.
+
+Still to come on the list, with stage 4: words for a station that the service refuses.
+
+**Found, and not changed: a test of the launch fails in the last three minutes of every hour.**
+`test_the_healthcheck_says_when_the_readings_of_a_one_tier_models_station_are_old`, in
+`tests/test_db_integration.py`, was written with the launch on 23 December. Its newest reading is made 8 whole
+hours before the hour the test runs in. So the reading's age is 8 hours plus the minutes of that hour, and from
+minute 57 on the health check writes it as "9.0", where the test looks for "8.". It failed three times in the
+last minutes before midnight UTC on 23 December, the last time at 23:59:52, and passed at 00:00:06, on the same
+code. The health check is right; the test is not. CI runs this test too, so a run that reaches it in those
+three minutes fails for no reason: three minutes in sixty. A change to a test needs my yes, so it is not
+changed here.
+
+**The numbers of stage 3.** 152 frontend tests (106 before). 563 Python tests (549 before): the 13 of
+`tests/test_web_text.py` and one more database test. A first visit loads 159,253 bytes, compressed:
+JavaScript 76,703, styles 2,792, typefaces 78,932, against limits of 100,000, 12,000 and 90,000.
+
+The database tests ran on my Mac for this stage, on the local Postgres in Docker, with CI's rule that nothing
+may be skipped. Its image was on the Mac already; nothing was downloaded.

@@ -1,11 +1,17 @@
-// The sentences that are built from the service's numbers. Each is the old page's sentence, word for word:
+// The sentences that are built from the service's numbers. Each is today's page's sentence, word for word:
 // only the numbers, the times and the names change. The fixed sentences are in fixed.json.
-import type { ForecastRow, Stats, Status } from "../api/types";
+// Three places differ from today's page, and each is on the list in changes.json or among the drafts:
+// the record under 24 checked hours, "1 hour" for "1 hours", and "1 time" for "1 times".
+import type { Answers, ForecastRow, Stats, Status, WalkForward } from "../api/types";
+import { runsOf } from "../logic/hours";
 import { one, thousands, whole } from "../logic/numbers";
+import { judged, recordOf } from "../logic/record";
 import { category } from "../logic/scale";
-import { clock, dayMonth, spokenHour, weekday } from "../logic/time";
+import { clock, dayMonth, shortDay, spokenHour, utcDay, weekday } from "../logic/time";
 import drafts from "./drafts.json";
 import fixed from "./fixed.json";
+
+export { RECORD_FROM, recordOf } from "../logic/record";
 
 const MODEL_NAMES: Record<string, string> = {
   full: "the main model",
@@ -17,6 +23,19 @@ export const modelName = (tier: string): string => MODEL_NAMES[tier] ?? tier;
 
 /** "Pashan, Pune: the air a day ahead" */
 export const titleOf = (stationName: string): string => stationName + fixed.titleEnd;
+
+// ---------------------------------------------------------------- while the page waits
+
+/** "It sleeps when nobody has asked for a while, and takes about 20 seconds to start. 7 s so far." */
+export const wakingSentence = (seconds: number): string => `${fixed.wakingWhy} ${seconds} s so far.`;
+
+/** "This is a saved copy from Friday 18 December, 12:25. It is not live." */
+export function savedSentence(savedAt: string): string {
+  const when = new Date(savedAt);
+  return `This is a saved copy from ${weekday(when)} ${dayMonth(when)}, ${clock(when)}. It is not live.`;
+}
+
+// ---------------------------------------------------------------- the answer for one hour
 
 /** "Thursday 24 December, 4 in the afternoon" */
 export function whenOf(row: ForecastRow): string {
@@ -78,28 +97,50 @@ export function lastForecastSentence(status: Status | null, sensorId: number): s
   return `The last forecast on file was for ${weekday(target)} ${dayMonth(target)}, ${clock(target)}. It was written on ${weekday(issued)} at ${clock(issued)}.`;
 }
 
-/** From this many checked hours on, the page shows a record's numbers. Below it the page says only how many
-    are checked: over one hour the average miss is that hour's own miss, and with the forecast it would give
-    the reading away (docs/decisions.md, 2026-12-24 (5) and (6)). */
-export const RECORD_FROM = 24;
+// ---------------------------------------------------------------- the hours ahead
 
-/** The record, as the page reads it out of /stats: the main model live, and the same model in the test. */
-export function recordOf(stats: Stats) {
-  const live = stats.live_by_tier.find((tier) => tier.tier === "full") ?? stats.live;
-  const test = stats.tiers.find((tier) => tier.name === "full")?.walk_forward ?? null;
-  const checked = live.scored_hours || 0; // a new station starts with none
-  const since = live.first_scored ? dayMonth(new Date(live.first_scored)) : "";
-  return {
-    live,
-    test,
-    checked,
-    /** are the live record's numbers shown? */
-    shown: checked >= RECORD_FROM,
-    since,
-    written: stats.lead_time.forecasts_issued,
-    severalTiers: stats.tiers.length > 1,
-  };
+/** "The next 16 hours", or "14 of the next 16 hours have a forecast" when some have none. */
+export function hoursTitle(withForecast: number, inAll: number): string {
+  if (withForecast === inAll) return `The next ${withForecast} hours`;
+  return `${withForecast} of the next ${inAll} hours ${withForecast === 1 ? "has" : "have"} a forecast`;
 }
+
+/** The sentence that names the hours without a forecast, and says why. Null when no hour is missing.
+    `missing` holds the hours, oldest first; a station with one model size gets the other reason. */
+export function gapsSentence(missing: number[], oneTier: boolean): string | null {
+  if (missing.length === 0) return null;
+  const name = (time: number) => `${weekday(new Date(time))} ${clock(new Date(time))}`;
+  const spans = runsOf(missing).map(([first, last]) =>
+    first === last ? name(first) : `${name(first)} to ${name(last)}`,
+  );
+  const list = spans.length > 1 ? `${spans.slice(0, -1).join(", ")} and ${spans.at(-1)}` : spans[0];
+  const single = missing.length === 1;
+  const why = oneTier
+    ? `${single ? "For that hour, one" : "For each of them, one"} of the readings this station's model needs was missing. “This station's forecast”, further down, says which ones.`
+    : `${single ? "For that hour" : "For them"} the readings the forecast starts from were missing.`;
+  return `No forecast for ${missing.length} of these hours: ${list}. The chart leaves ${single ? "it" : "them"} empty. ${why}`;
+}
+
+/** What the chart says of itself to a screen reader:
+    "Forecast and range for the next 16 hours. The table under the chart has every value." */
+export function chartSentence(withForecast: number, inAll: number): string {
+  const which = inAll === withForecast ? `the next ${withForecast}` : `${withForecast} of the next ${inAll}`;
+  return `Forecast and range for ${which} hours. ${fixed.chartTable}`;
+}
+
+/** What the chart says of the picked hour to a screen reader: "Thursday 16:00: around 48, between 36 and 68" */
+export function chartValue(row: ForecastRow): string {
+  const target = new Date(row.target_time);
+  return `${weekday(target)} ${clock(target)}: around ${whole(row.point)}, between ${whole(row.lower)} and ${whole(row.upper)}`;
+}
+
+/** An hour as the table and the chart name it: "Thu 24 Dec, 16:00" */
+export function hourLabel(time: number | string): string {
+  const hour = new Date(time);
+  return `${shortDay(hour)}, ${clock(hour)}`;
+}
+
+// ---------------------------------------------------------------- the record
 
 /** New, and waiting for a yes: "5 forecasts have been checked so far. The record is shown when 24 are checked." */
 function checkedSoFar(checked: number, severalTiers: boolean): string {
@@ -119,7 +160,94 @@ export function recordIntro(stats: Stats): string {
 
 export const liveLabel = (since: string): string => `Live, since ${since}`;
 /** "606 hours". Reworded, and waiting for a yes: "1 hour", where today's page writes "1 hours". */
-export const hoursLabel = (checked: number): string => `${thousands(checked)} ${checked === 1 ? "hour" : "hours"}`;
+export const hoursLabel = (checked: number): string => (checked === 1 ? "1 hour" : `${thousands(checked)} hours`);
 export const testLabel = (scored: number): string => `over all ${thousands(scored)} scored hours`;
 export const inHundred = (share: number): string => `${whole(100 * share)} in 100`;
 export const miss = (value: number): string => one(value);
+
+/** For a station that came in by rule S: "The rule that let this station in judged the mean of the six test
+    windows: 15.1 against 17.4 for “same as now”." */
+export function ruleMissSentence(test: WalkForward | null): string | null {
+  if (!test || !judged(test)) return null;
+  return `The rule that let this station in judged the mean of the six test windows: ${one(test.mae_folds as number)} against ${one(test.persistence_folds as number)} for “same as now”.`;
+}
+
+/** "As the mean of the six windows the range held 76 in 100. In its worst window: 71 in 100." */
+export function ruleInsideSentence(test: WalkForward | null): string | null {
+  if (!test || !judged(test) || test.coverage === undefined || test.worst_fold_coverage === undefined) return null;
+  return `As the mean of the six windows the range held ${whole(100 * test.coverage)} in 100. In its worst window: ${whole(100 * test.worst_fold_coverage)} in 100.`;
+}
+
+/** "In the last seven days a forecast was on file for 6 of 168 hours." */
+export const availabilitySentence = (stats: Stats): string =>
+  `In the last seven days a forecast was on file for ${stats.availability_7d.hours_with_forecast} of ${stats.availability_7d.hours} hours.`;
+
+// ---------------------------------------------------------------- this station's forecast (a model with one size)
+
+/** "Transport Nagar-Nigdi has the same recipe as Pashan, fitted to its own readings: 5,462 hours from
+    1 March 2025 to 11 November 2026." */
+export function ownLearnedSentence(stationName: string, stats: Stats | null): string {
+  const learned = stats?.trained_on;
+  const from = learned
+    ? `: ${thousands(learned.rows)} hours from ${utcDay(learned.from)} to ${utcDay(learned.through)}.`
+    : ".";
+  return `${stationName} has the same recipe as Pashan, fitted to its own readings${from}`;
+}
+
+/** The test's numbers of a station that came in by rule S, each named by its kind. Null for any other station. */
+export function ownTestSentence(test: WalkForward | null): string | null {
+  if (!test || !judged(test)) return null;
+  if (test.coverage_served === undefined || test.coverage === undefined || test.worst_fold_coverage === undefined) {
+    return null;
+  }
+  return `In the test, over all ${thousands(test.n_served)} scored hours, its average miss was ${one(test.mae_served)} against ${one(test.persistence_served)} for “same as now”, and its range held ${whole(100 * test.coverage_served)} readings in 100. The rule judged the mean of the six test windows: ${one(test.mae_folds as number)} against ${one(test.persistence_folds as number)}, with a range that held ${whole(100 * test.coverage)} in 100 on average and ${whole(100 * test.worst_fold_coverage)} in 100 in its worst window. The two kinds of number differ because the six windows do not hold the same number of hours.`;
+}
+
+/** "For this hour's forecast of 48 it runs from 36 to 68." */
+export const ownRangeSentence = (row: ForecastRow): string =>
+  `For this hour's forecast of ${whole(row.point)} it runs from ${whole(row.lower)} to ${whole(row.upper)}.`;
+
+// ---------------------------------------------------------------- how it runs
+
+/** The facts under "How it runs", one sentence each: only those the answers can say. */
+export function factsOf(answers: Answers, sensorId: number): string[] {
+  const { status, stats, forecast } = answers;
+  const facts: string[] = [];
+  if (forecast.station) facts.push(`The station's official name is ${forecast.station}.`);
+  if (status) {
+    const runs = status.pipeline.runs_last_24h;
+    // reworded, and waiting for a yes: "1 time", where today's page writes "1 times"
+    facts.push(
+      runs === 1 ? "The job ran 1 time in the last 24 hours." : `The job ran ${runs} times in the last 24 hours.`,
+    );
+  }
+  const age = status?.data.sensor_id === sensorId ? status.data.hours_since_newest : null;
+  if (age !== null && age !== undefined) {
+    facts.push(`The newest reading is ${one(age)} hours old: the station publishes late.`);
+  }
+  if (stats?.trained_on) {
+    const learned = stats.trained_on;
+    facts.push(
+      `The model learned from ${thousands(learned.rows)} hours of readings, ${utcDay(learned.from)} to ${utcDay(learned.through)}.`,
+    );
+  }
+  return facts;
+}
+
+/** When the answers are from, how fast they came, and which of them did not come. */
+export function askedSentence(answers: Answers): string {
+  const asked = new Date(answers.forecast.generated_at);
+  let line = `${answers.saved ? "These answers are from " : "Asked on "}${weekday(asked)} ${dayMonth(asked)} at ${clock(asked)}.`;
+  if (answers.tookMs !== null && answers.tookMs !== undefined) {
+    const itself =
+      answers.serverMs !== null && answers.serverMs !== undefined
+        ? `; the service itself worked for ${one(answers.serverMs)} ms.`
+        : ".";
+    line += ` The answers came back in ${Math.round(answers.tookMs)} ms${itself}`;
+  }
+  const missing = [answers.status ? null : "/status", answers.stats ? null : "/stats"].filter(Boolean);
+  if (missing.length) {
+    line += ` No answer came from ${missing.join(" and ")}. A content blocker in the browser can stop a request like that.`;
+  }
+  return line;
+}

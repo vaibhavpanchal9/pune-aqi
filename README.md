@@ -18,7 +18,7 @@ spell can take up to a minute)
 | **Model** | Ridge regression on a station's own past: lags, rolling means, time of day and season. 24 hours ahead, with an 80% band. Each of the two stations has a model of its own. |
 | **Accuracy** | Pashan: 7.3% better than "same as now" over 48 test weeks (MAE 8.91 against 9.61 µg/m³), and the 80% band held 81% of the actuals. Transport Nagar-Nigdi: 13.2% better as the mean of its six test windows (15.092 against 17.382), and its band held 76.4% of the actuals. |
 | **Live record** | Each forecast is written once and scored when the actual arrives. The running record is public at `/stats` and on the live page. |
-| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every code push, more than 500 automated tests, 48 of them against a real Postgres. |
+| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every code push, more than 500 automated tests, 49 of them against a real Postgres. |
 
 Where the models lose is in this README too: [Pashan's](#where-it-loses),
 [Nigdi's](#where-nigdis-model-loses-and-what-is-not-known-yet), and

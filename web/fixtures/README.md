@@ -7,6 +7,14 @@ that: an answer has only fields that were looked at, the newest reading is in it
 number, and every record is over no checked hour or over at least 24. A record over one hour would give that
 hour's reading away. Before a new answer is saved here, that test must pass with it.
 
+They are also what the service really builds. A database test (`../../tests/test_db_integration.py`) asks the
+API itself, on a local database of made-up rows in the same state, and compares every part of each saved
+answer and its kind of value with the API's. If the service's answers change, that test fails: then new
+answers are saved here, and the page's types in `../src/api/types.ts` follow.
+
+`npm run dev` feeds the page with these answers in place of the service. They never travel in the built page:
+`npm run size` checks that.
+
 ## 2026-12-24
 
 Asked on 24 December 2026 at 00:53 Indian time, the night after Nigdi's first live day.

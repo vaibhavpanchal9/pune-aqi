@@ -1,21 +1,37 @@
 // The sentences built from numbers, held to the old page's words on the real answers of 24 December 2026.
 import { expect, test } from "vitest";
-import type { ForecastRow, Status } from "../api/types";
+import type { Forecast, ForecastRow, Status } from "../api/types";
+import { hoursAhead, withoutForecast } from "../logic/hours";
 import { madeUpChecked, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
 import drafts from "./drafts.json";
 import {
+  askedSentence,
+  availabilitySentence,
+  chartSentence,
+  chartValue,
+  factsOf,
+  gapsSentence,
+  hourLabel,
   hoursLabel,
+  hoursTitle,
   inHundred,
   lastForecastSentence,
   levelSentence,
   liveLabel,
+  ownLearnedSentence,
+  ownRangeSentence,
+  ownTestSentence,
   pulseOf,
   RECORD_FROM,
   rangeSentence,
   recordIntro,
   recordOf,
+  ruleInsideSentence,
+  ruleMissSentence,
+  savedSentence,
   testLabel,
   titleOf,
+  wakingSentence,
   whenOf,
   writtenSentence,
 } from "./sentences";
@@ -146,4 +162,139 @@ test("one checked hour is 'hour', not 'hours'", () => {
     "606 hours",
     "1,200 hours",
   ]);
+});
+
+// ---------------------------------------------------------------- the sentences of the rest of the page
+const first = pashan.forecast.forecasts[0] as ForecastRow;
+const missingAt = (places: number[]): number[] => {
+  const holes: Forecast = {
+    ...pashan.forecast,
+    forecasts: pashan.forecast.forecasts.filter((_, at) => !places.includes(at)),
+  };
+  return withoutForecast(hoursAhead(holes));
+};
+
+test("while the service wakes, the page counts the seconds; a saved copy says when it was taken", () => {
+  expect(wakingSentence(7)).toBe(
+    "It sleeps when nobody has asked for a while, and takes about 20 seconds to start. 7 s so far.",
+  );
+  expect(savedSentence("2026-12-18T06:55:00Z")).toBe(
+    "This is a saved copy from Friday 18 December, 12:25. It is not live.",
+  );
+});
+
+test("the title over the hours says how many of them have a forecast", () => {
+  expect([hoursTitle(16, 16), hoursTitle(14, 16), hoursTitle(1, 16)]).toEqual([
+    "The next 16 hours",
+    "14 of the next 16 hours have a forecast",
+    "1 of the next 16 hours has a forecast",
+  ]);
+});
+
+test("one hour without a forecast is named, and why it has none", () => {
+  expect(gapsSentence(missingAt([5]), false)).toBe(
+    "No forecast for 1 of these hours: Thursday 06:00. The chart leaves it empty. For that hour the readings the forecast starts from were missing.",
+  );
+  expect(gapsSentence(missingAt([5]), true)).toBe(
+    "No forecast for 1 of these hours: Thursday 06:00. The chart leaves it empty. For that hour, one of the readings this station's model needs was missing. “This station's forecast”, further down, says which ones.",
+  );
+  expect(gapsSentence([], false)).toBeNull();
+});
+
+test("several hours without a forecast are named as runs, with 'and' before the last", () => {
+  expect(gapsSentence(missingAt([3, 7, 8, 9]), false)).toBe(
+    "No forecast for 4 of these hours: Thursday 04:00 and Thursday 08:00 to Thursday 10:00. The chart leaves them empty. For them the readings the forecast starts from were missing.",
+  );
+  expect(gapsSentence(missingAt([3, 7, 8, 9]), true)).toBe(
+    "No forecast for 4 of these hours: Thursday 04:00 and Thursday 08:00 to Thursday 10:00. The chart leaves them empty. For each of them, one of the readings this station's model needs was missing. “This station's forecast”, further down, says which ones.",
+  );
+  expect(gapsSentence(missingAt([1, 2, 4, 9, 10, 11, 14]), false)).toBe(
+    "No forecast for 7 of these hours: Thursday 02:00 to Thursday 03:00, Thursday 05:00, Thursday 10:00 to Thursday 12:00 and Thursday 15:00. The chart leaves them empty. For them the readings the forecast starts from were missing.",
+  );
+});
+
+test("what the chart says to a screen reader, of itself and of the picked hour; and how the table names an hour", () => {
+  expect([chartSentence(16, 16), chartSentence(12, 16)]).toEqual([
+    "Forecast and range for the next 16 hours. The table under the chart has every value.",
+    "Forecast and range for 12 of the next 16 hours. The table under the chart has every value.",
+  ]);
+  expect(chartValue(first)).toBe("Thursday 01:00: around 84, between 63 and 119");
+  expect([hourLabel(first.target_time), hourLabel(first.issued_at)]).toEqual([
+    "Thu 24 Dec, 01:00",
+    "Wed 23 Dec, 04:31",
+  ]);
+});
+
+test("the numbers that rule S judged, named by their kind, for the station that came in by it", () => {
+  const nigdis = recordOf(nigdi.stats).test;
+  expect(ruleMissSentence(nigdis)).toBe(
+    "The rule that let this station in judged the mean of the six test windows: 15.1 against 17.4 for “same as now”.",
+  );
+  expect(ruleInsideSentence(nigdis)).toBe(
+    "As the mean of the six windows the range held 76 in 100. In its worst window: 71 in 100.",
+  );
+  const pashans = recordOf(pashan.stats).test;
+  expect([ruleMissSentence(pashans), ruleInsideSentence(pashans), ruleMissSentence(null)]).toEqual([null, null, null]);
+});
+
+test("how many of the last seven days' hours had a forecast", () => {
+  expect([availabilitySentence(pashan.stats), availabilitySentence(nigdi.stats)]).toEqual([
+    "In the last seven days a forecast was on file for 168 of 168 hours.",
+    "In the last seven days a forecast was on file for 6 of 168 hours.",
+  ]);
+});
+
+test("the sentences of 'This station's forecast', for a station whose model has one size", () => {
+  expect(ownLearnedSentence("Transport Nagar-Nigdi", nigdi.stats)).toBe(
+    "Transport Nagar-Nigdi has the same recipe as Pashan, fitted to its own readings: 5,462 hours from 1 March 2025 to 11 November 2026.",
+  );
+  expect(ownLearnedSentence("Transport Nagar-Nigdi", null)).toBe(
+    "Transport Nagar-Nigdi has the same recipe as Pashan, fitted to its own readings.",
+  );
+  expect(ownTestSentence(recordOf(nigdi.stats).test)).toBe(
+    "In the test, over all 2,863 scored hours, its average miss was 11.3 against 13.1 for “same as now”, and its range held 76 readings in 100. The rule judged the mean of the six test windows: 15.1 against 17.4, with a range that held 76 in 100 on average and 71 in 100 in its worst window. The two kinds of number differ because the six windows do not hold the same number of hours.",
+  );
+  expect(ownTestSentence(recordOf(pashan.stats).test)).toBeNull();
+  expect(ownRangeSentence(furthest)).toBe("For this hour's forecast of 48 it runs from 36 to 68.");
+});
+
+test("the facts under 'How it runs': only those the answers can say", () => {
+  expect(factsOf(pashan, PASHAN)).toEqual([
+    "The station's official name is Panchawati_Pashan, Pune - IITM.",
+    "The job ran 28 times in the last 24 hours.",
+    "The newest reading is 8.9 hours old: the station publishes late.",
+    "The model learned from 10,225 hours of readings, 25 February 2025 to 11 November 2026.",
+  ]);
+  // an answer of /status about another station says nothing about this station's newest reading
+  expect(factsOf({ ...nigdi, status: pashan.status }, NIGDI)).toEqual([
+    "The station's official name is Transport Nagar-Nigdi, Pune - IITM.",
+    "The job ran 28 times in the last 24 hours.",
+    "The model learned from 5,462 hours of readings, 1 March 2025 to 11 November 2026.",
+  ]);
+  expect(factsOf({ ...pashan, status: null, stats: null }, PASHAN)).toEqual([
+    "The station's official name is Panchawati_Pashan, Pune - IITM.",
+  ]);
+});
+
+test("a job that ran once ran '1 time', not '1 times'", () => {
+  const once = { ...pashan.status, pipeline: { ...pashan.status.pipeline, runs_last_24h: 1 } };
+  expect(factsOf({ ...pashan, status: once }, PASHAN)[1]).toBe("The job ran 1 time in the last 24 hours.");
+});
+
+test("when the answers are from, how fast they came, and which of them did not come", () => {
+  expect(askedSentence({ ...pashan, tookMs: 812.4, serverMs: 3.6 })).toBe(
+    "Asked on Thursday 24 December at 00:54. The answers came back in 812 ms; the service itself worked for 3.6 ms.",
+  );
+  expect(askedSentence({ ...pashan, tookMs: 812.4, serverMs: null })).toBe(
+    "Asked on Thursday 24 December at 00:54. The answers came back in 812 ms.",
+  );
+  expect(askedSentence({ ...pashan, status: null, stats: null, tookMs: 40, serverMs: 1.2 })).toBe(
+    "Asked on Thursday 24 December at 00:54. The answers came back in 40 ms; the service itself worked for 1.2 ms. No answer came from /status and /stats. A content blocker in the browser can stop a request like that.",
+  );
+  expect(askedSentence({ ...pashan, stats: null })).toBe(
+    "Asked on Thursday 24 December at 00:54. No answer came from /stats. A content blocker in the browser can stop a request like that.",
+  );
+  expect(askedSentence({ ...pashan, saved: pashan.forecast.generated_at })).toBe(
+    "These answers are from Thursday 24 December at 00:54.",
+  );
 });

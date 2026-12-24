@@ -90,7 +90,7 @@ def test_ci_sets_the_variable_where_the_python_tests_run():
 
 
 def test_the_database_tests_are_the_only_tests_that_can_be_skipped():
-    """So on a laptop "48 skipped" means the database tests and nothing else, and in CI nothing may be skipped."""
+    """So on a laptop "49 skipped" means the database tests and nothing else, and in CI nothing may be skipped."""
     ways = re.compile(r"skipif\(|pytest\.skip\(|importorskip\(|mark\.skip\b|xfail")
     found = {path.name: len(ways.findall(path.read_text(encoding="utf-8")))
              for path in sorted((ROOT / "tests").glob("*.py")) if path.name != Path(__file__).name}

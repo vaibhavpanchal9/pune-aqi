@@ -11,6 +11,24 @@
       "new": "1 hour",
       "where": "the count of checked hours beside a record, when it is one",
       "yes": null
+    },
+    {
+      "today": "1 times",
+      "new": "1 time",
+      "where": "how often the job ran in the last 24 hours, when it ran once",
+      "yes": null
+    },
+    {
+      "today": "A small service reads the database and answers three questions.",
+      "new": "A small service reads the database and answers four questions.",
+      "where": "How it runs, the fourth step: the new page also asks which stations are served",
+      "yes": null
+    },
+    {
+      "today": "One file, no libraries.",
+      "new": "A React project in TypeScript.",
+      "where": "the credits, after “Built by Vaibhav Panchal.”: the new page is no longer one file",
+      "yes": null
     }
   ],
   "removed": []

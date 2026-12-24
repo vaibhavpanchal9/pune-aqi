@@ -23,6 +23,7 @@ import json
 import logging
 import math
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -31,7 +32,9 @@ from urllib.parse import urlparse, urlunparse
 import pandas as pd
 import psycopg2
 import pytest
+from fastapi.testclient import TestClient
 
+import app as api
 import dataset
 import db
 import fit_model
@@ -968,3 +971,84 @@ def test_healthcheck_names_every_live_model_and_the_hours_it_missed(conn, capsys
     assert code == 0 and "STATUS: OK\n" in out
     assert f"model {VERSION} {SENSOR}" in out and "2 hours of the day before without a forecast" in out
     assert "QUIET: " in out                         # that forecast was issued 26 hours ago: the model is quiet
+
+
+# ----------------------------------------------------------------------------- the new page's saved answers (web/fixtures)
+WEB_SAVED = ROOT / "web" / "fixtures" / "2026-12-24"
+A_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:00)")
+
+
+def kinds_of(answer):
+    """Every part of an answer, with the kinds of value found there: {"live.mae": {"number"}, ...}.
+    All entries of a list are one part, written "name[]"; the list itself is a part too, so an empty one counts."""
+    found = {}
+
+    def look(value, path):
+        if isinstance(value, dict):
+            for key, inner in value.items():
+                look(inner, f"{path}.{key}" if path else key)
+        elif isinstance(value, list):
+            found.setdefault(path, set()).add("list")
+            for inner in value:
+                look(inner, path + "[]")
+        else:
+            kind = ("nothing" if value is None else "yes or no" if isinstance(value, bool)
+                    else "number" if isinstance(value, (int, float)) else "time" if A_TIME.fullmatch(value) else "text")
+            found.setdefault(path, set()).add(kind)
+
+    look(answer, "")
+    return found
+
+
+def test_the_new_pages_saved_answers_have_the_parts_and_the_kinds_of_value_that_the_service_builds(conn):
+    """The page in web/ is written and tested on answers of the live service, saved on 24 December 2026
+    (web/fixtures/README.md). Here the same addresses are asked of the API itself, on a database of made-up rows
+    in the state of that night: Pashan with checked forecasts of all three sizes of its model, an older version's
+    record and hours ahead; Transport Nagar-Nigdi with six forecasts written, none checked and none ahead.
+    Every part of a saved answer must be a part the service builds, with the same kind of value, and the other
+    way round. If this fails, the service's answers have changed: save new ones, and change the page's types."""
+    nigdi = 12236457
+    assert {sensor: spec["version"] for sensor, spec in service.SERVED.items()} == {SENSOR: VERSION, nigdi: "v3"}
+    register(conn, name="Pashan, made up")
+    register(conn, sensor_id=nigdi, location_id=2, name="Nigdi, made up")
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO ingestion_runs (run_at, source, mode, status, rows_inserted) "
+                    "VALUES (%s, 'openaq', 'live', 'ok', 13)", (ago(0),))
+    conn.commit()
+
+    # Pashan: readings up to 9 hours ago (late, as that night), checked forecasts of each size and of version 1
+    db.insert_measurements(conn, hourly_readings(90, 9))
+    for hours_ago, tier in ((40, "full"), (39, "full"), (38, "day"), (37, "short")):
+        add_forecast(conn, ago(hours_ago), 45.0 + hours_ago, 30.0, 95.0, tier=tier)
+    add_forecast(conn, ago(50), 40.0, 30.0, 55.0, version="v1")
+    forecast.write_rows(conn, forecast_frame(range(1, 17), point=50.0))                       # sixteen hours ahead
+
+    # Nigdi: readings that stop before the hours its six forecasts are for
+    db.insert_measurements(conn, readings_of(nigdi, 90, 9))
+    theirs = forecast_frame([-8, -7, -6, -5, -4, -3], point=99.0).assign(sensor_id=nigdi, model_version="v3")
+    assert forecast.write_rows(conn, theirs) == 6
+
+    ask = TestClient(api.app)
+    built = {"stations": ask.get("/stations"),
+             "pashan-status": ask.get("/status"), "pashan-stats": ask.get("/stats"), "pashan-forecast": ask.get("/forecast"),
+             "nigdi-status": ask.get(f"/status?sensor_id={nigdi}"), "nigdi-stats": ask.get(f"/stats?sensor_id={nigdi}"),
+             "nigdi-forecast": ask.get(f"/forecast?sensor_id={nigdi}"),
+             "refused-404": ask.get("/forecast?sensor_id=1")}
+    assert [reply.status_code for reply in built.values()] == [200] * 7 + [404]
+
+    # the made-up state is the state of that night, in what decides which parts an answer has
+    pashan, theirs_now = built["pashan-stats"].json(), built["nigdi-stats"].json()
+    assert pashan["live"]["scored_hours"] == 4 and len(built["pashan-forecast"].json()["forecasts"]) == 16
+    assert [row["tier"] for row in pashan["live_by_tier"]] == ["day", "full", "short"]
+    assert [row["model_version"] for row in pashan["live_by_version"]] == ["v1", VERSION]
+    assert theirs_now["live"]["scored_hours"] == 0 and theirs_now["lead_time"]["forecasts_issued"] == 6
+    assert built["nigdi-forecast"].json()["forecasts"] == []
+
+    for name, reply in built.items():
+        saved = json.loads((WEB_SAVED / f"{name}.json").read_text(encoding="utf-8"))
+        ours, theirs_kinds = kinds_of(reply.json()), kinds_of(saved)
+        assert set(ours) == set(theirs_kinds), (
+            f"{name}: parts only the service builds: {sorted(set(ours) - set(theirs_kinds))}; "
+            f"parts only the saved answer has: {sorted(set(theirs_kinds) - set(ours))}")
+        different = {part: (ours[part], theirs_kinds[part]) for part in ours if ours[part] != theirs_kinds[part]}
+        assert not different, f"{name}: another kind of value (the service's, the saved answer's): {different}"

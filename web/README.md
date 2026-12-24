@@ -9,7 +9,8 @@ Why the page moved here, what was given up and the rules it is built by: `../doc
 
 ```bash
 npm ci              # the packages, exactly as package-lock.json names them; no package runs a script
-npm run dev         # the page on this computer
+npm run dev         # the page on this computer, fed with the saved answers in fixtures/: no internet needed
+npm run dev:live    # the same, asking the live service through Vite's own proxy
 npm run lint        # Biome: style and common mistakes
 npm run typecheck   # TypeScript, strict
 npm test            # Vitest
@@ -33,6 +34,12 @@ So no component writes a sentence of its own. The words are in `src/text/`:
 | `changes.json`  | What is reworded or removed from today's page: today's words, the new words, the day of his yes  | `../tests/test_web.py`: with a yes, the decisions log quotes it |
 | `sentences.ts`  | Sentences built from the service's numbers, in today's page's words                              | `src/text/sentences.test.ts`, on the saved answers              |
 | `stations.json` | The short names of the stations, as today's page lists them                                      | `../tests/test_web.py`: equal to what `build_page.py` writes    |
+| `links.json`    | The addresses the page links to. A visitor follows them; the page itself asks none of them       | `../tests/test_web_text.py`: they are today's page's links      |
+
+Two more checks hold the words. `../tests/test_web_text.py` lists every piece of text of today's page, from its
+markup and from its script, and holds that each is in this project in the same words, or on the list in
+`changes.json`. And `src/text/same-words.test.ts` lets today's page be the judge: it runs today's page on a set
+of answers and compares every sentence it writes with this project's sentence for the same answers.
 
 ## The look in a real browser
 

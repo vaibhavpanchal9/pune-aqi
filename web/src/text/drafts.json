@@ -1,5 +1,7 @@
 {
   "haveBeenChecked": "have been checked so far.",
   "hasBeenChecked": "has been checked so far.",
-  "recordFrom": "The record is shown when 24 are checked."
+  "recordFrom": "The record is shown when 24 are checked.",
+  "step4": "A small service reads the database and answers four questions.",
+  "builtWith": "A React project in TypeScript."
 }

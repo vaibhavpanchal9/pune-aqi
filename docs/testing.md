@@ -1,10 +1,10 @@
 # Tests
 
-549 automated tests in Python (24 Dec 2026). 501 need nothing but Python. 48 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 106 so far.
+563 automated tests in Python (24 Dec 2026). 514 need nothing but Python. 49 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 152 so far.
 
 ## Running them
 
-Everything that needs no database (the 48 database tests are skipped):
+Everything that needs no database (the 49 database tests are skipped):
 
 ```bash
 python -m pytest -q
@@ -35,7 +35,7 @@ npm run check       # lint, type check, tests, build and the size limit, as CI r
 
 | File | What it pins down | Needs |
 |---|---|---|
-| `tests/test_db_integration.py` | The real SQL: `schema.sql`, readings saved once, an ingest run and its row in `ingestion_runs`, `forecast.py` end to end, the queries behind `/forecast`, `/stats` and `/health`, the local copy, the read-only role; two stations and two Pashan models in one table, each answer from its station's served model; rows of another station and model in the tables change no answer for Pashan; `/status` for another served station is about that station's readings and its own model, and Pashan's stays Pashan's; the healthcheck names every live model and counts the hours it missed; a one-tier model with a hole in its week is quiet without a warning, is named when hours with every column got no forecast, is not blamed for hours before its first forecast or for readings that came too late, and its station's old readings are named; when the lines per model fail, one line says so and the verdict, the exit code and every other line are what they were, for green, for upstream lag and for red | A local Postgres |
+| `tests/test_db_integration.py` | The real SQL: `schema.sql`, readings saved once, an ingest run and its row in `ingestion_runs`, `forecast.py` end to end, the queries behind `/forecast`, `/stats` and `/health`, the local copy, the read-only role; two stations and two Pashan models in one table, each answer from its station's served model; rows of another station and model in the tables change no answer for Pashan; `/status` for another served station is about that station's readings and its own model, and Pashan's stays Pashan's; the healthcheck names every live model and counts the hours it missed; a one-tier model with a hole in its week is quiet without a warning, is named when hours with every column got no forecast, is not blamed for hours before its first forecast or for readings that came too late, and its station's old readings are named; when the lines per model fail, one line says so and the verdict, the exit code and every other line are what they were, for green, for upstream lag and for red; the new page's saved answers (`web/fixtures/`) have the parts and the kinds of value that the API builds on a database in the same state, part for part | A local Postgres |
 | `tests/test_openaq_client.py` | What the OpenAQ client retries, what it never retries, how long it waits, paging | Nothing (fake internet, fake sleep) |
 | `tests/test_api.py` | Status codes and response shapes of the API; since the launch it serves Pashan with v2 and Nigdi with v3; `/forecast`, `/stats`, `/status` and `/health` answer for every served station and for Pashan without a `sensor_id`; a station that is not served gets 404 on all four, in the same words as before; a sensor that is not a number gets 422; `/stations` lists the served stations, the default first; `/status` and `/health` name the commit the API runs, Render's or `unknown` | Nothing (fake queries) |
 | `tests/test_healthcheck.py` | The healthcheck's line per model. A model with several tiers: its line, and the warning when it has issued nothing for more than 6 hours or never. A model with one tier: its own line, no warning for being quiet, a warning when an hour had every column and got no forecast, and one when its station's readings are old; Pashan's line is the same with or without Nigdi's model in the list; "every column" is decided by the hourly job's own code | Nothing (made-up numbers and readings) |
@@ -62,6 +62,7 @@ npm run check       # lint, type check, tests, build and the size limit, as CI r
 | `tests/test_no_skips.py` | The one rule in `conftest.py`: where `PYTEST_NO_SKIPS` is set, a run in which any test was skipped fails and says why, also when a whole file skips itself; without the variable the same run is green; a run that is red for another reason stays as it is; CI sets the variable where the Python tests run; the database tests are the only tests that can be skipped | Nothing (tiny test files in an empty folder, each run in a process of its own) |
 | `tests/test_web_paths.py` | A push of the frontend cannot build or deploy the API: Render builds for the eleven paths of `render.yaml`, none of them is in `web/`, and no file or folder in `web/` is even named like one | Nothing |
 | `tests/test_web.py` | What ties the new page in `web/` to the rest of the repository: the stations it knows are the ones today's page lists; every sentence in `web/src/text/fixed.json` is on today's page word for word, and the three sentences about 24-hour averages are today's paragraph whole; a new sentence is in `approved.json` only if the decisions log quotes it; what is reworded or removed from today's page is on a list, `changes.json`, with the day of the yes; the saved answers in `web/fixtures/` hold no measured value: only fields that were looked at, the newest reading as a time and never as a number, every record over no checked hour or over at least 24 | Nothing |
+| `tests/test_web_text.py` | The new page's words and fixed numbers. The same words: every piece of text written in today's page, and every piece of words its script puts together, is in the new project in the same words or on the list in `changes.json`; `python tests/test_web_text.py` prints that list of pieces. The fixed numbers, as `tests/test_page.py` holds them for today's page: the weather test's are rule W's, the stations paragraph counts what rule S and the audit found, Nigdi's two windows are rule S's, what a forecast needs is what `dataset.py` and Nigdi's model file use, the weeks the range was cut from are the model file's, the cost of the early-saved hours is the measured one | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
 ## The database tests
@@ -90,22 +91,30 @@ CI skips a push that only changes `docs/**` or `*.md` files. So a push that chan
 
 ## The frontend's tests
 
-In `web/src/`, beside the code they test. After stage 2, the first screen, and the answers of 24 December (106 tests):
+In `web/src/`, beside the code they test. After stage 3, the data and the words (152 tests):
 
 - `styles/tokens.test.ts`: every colour that carries text has at least 4.5 to 1 against cream and against paper, and every colour of a mark or border at least 3 to 1; sage and line are never the colour of text; the contrast numbers in the decisions log are the ones the colours give.
 - `styles/motion.test.ts`: no style file moves anything outside `@media (prefers-reduced-motion: no-preference)`.
 - `logic/time.test.ts`: a time is shown in Indian time, whatever clock the reader's device has; an evening in UTC is already the next day in India; the model's dates are written by their UTC day.
 - `logic/scale.test.ts`: India's six levels, each ending where today's page says it ends; on the drawn scale every level has the same width; the last level has no end, so the drawn scale stops at 500 and nothing is drawn outside it.
-- `text/sentences.test.ts`: every sentence that is built from numbers, in today's page's words, on the real answers of 24 December 2026: the hour, its level (the one of the rounded number), its range, when it was written, the status line in each state, the record's first sentence. And the record's rule: under 24 checked hours the sentence says only how many are checked, and holds no number of the record.
+- `logic/hours.test.ts`: the hours ahead on the real forecast: every hour from the first after the moment of asking to the last with a forecast, with its forecast or without; hours without one grouped into runs; the pieces a chart draws, with nothing across a missing hour.
+- `logic/record.test.ts`: the record as the page reads it: the main model live and in the test, each size of the model with its hours, the numbers shown only from 24 checked hours on, "short" below seven days of hours.
+- `api/shape.test.ts`: the check of an answer's shape: every real saved answer passes; a refusal, an answer of another kind, or one with a part missing or of the wrong kind does not; a forecast in a wrong shape is no answer, a record or a status in a wrong shape is left out and the forecast still shown; how long the answers took.
+- `text/sentences.test.ts`: every sentence that is built from numbers, written out in today's page's words, on the real answers of 24 December 2026: the hour, its level, its range, when it was written, the status line, the hours without a forecast, the record, the rule's numbers, "This station's forecast", the facts under "How it runs". And the places that are meant to differ: the record under 24 checked hours, "1 hour", "1 time".
+- `text/same-words.test.ts`: today's page as the judge. Today's page (`docs/index.html`, the file that is live) is run on a set of answers, and every sentence it writes is compared with the new project's sentence for the same answers: Pashan and Nigdi as they were, every hour of the forecast, hours without a forecast for both kinds of station, one hour ahead, hours of the smaller models, every state of the job, answers that did not arrive, the saved copy, no answer at all. The one difference that is meant, the rule of 24 hours, is named in the test.
+- `old-page.test.ts`: the judge itself: today's page, run here, writes what it wrote that night.
 - `explain/explain.test.tsx`: the scale names all six levels and marks the forecast's; ten dots, eight filled; the picture of the air has one speck for each microgram, every one drawn (900 for 900), each always in the same place, and its words are right for 1 and for 0.
 - `parts/Answer/Answer.test.tsx`: the answer for an hour; the three sentences about 24-hour averages directly under the scale; the record under the answer; the page with no hour ahead, for a station with one model size and for one with smaller models; a station with nothing checked yet shows the test's numbers by their name; with 1, 5 or 23 hours checked (made-up records) no number of the live record is on the page, and from 24 on it is.
 - `App.test.tsx`: one title; for Pashan the page asks the three plain addresses it always asked, and `/stations`; the status line; the two stations as two buttons, and the station in the address; a station the page does not know yet; no answer from the service; the sentences about 24-hour averages are on the page once.
-
 - `rules.test.tsx`: the rule for every state of the page, that a level's name is never shown without the three sentences about 24-hour averages: every hour of the real forecast, a made-up forecast in each of the six levels and at 0 and 900, no hour ahead, no answer, and the whole page through a change of station. The check itself is tested too.
 
 Two things hold for every test, set up in `test-setup.ts`. A test never asks the internet: `fetch` is replaced by one that fails, and each test that needs answers gets the saved ones from `web/fixtures/`. And after every test that drew the whole page, the page is asked the rule above, whatever state the test left it in.
 
+`text/same-words.test.ts` and `old-page.test.ts` need today's page. They go when today's page goes; the written-out sentences in `text/sentences.test.ts` stay.
+
 **The look in a real browser** is not one of these tests and is not in CI: `npm run build && node browser/look.mjs`, in `web/`. It opens the built page in the Chrome that is installed on the Mac, with an empty temporary profile and no window, answers the page from the saved answers, and refuses any other address. It writes pictures into `web/browser/pictures/` (not in git) for a person to look at. For every picture it also checks: no fault that axe can find, nothing sticks out to the side, the picture of the air draws as many specks as its words say, none of them cut off, and no level's name is shown without the three sentences about 24-hour averages. It ends with an error if any check fails.
+
+**The size limit** (`npm run size`, in CI) also checks that no saved answer travels in the built page.
 
 ## Not tested, and why
 
