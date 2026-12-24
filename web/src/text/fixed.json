@@ -21,7 +21,6 @@
   "nothingAhead": "No forecast is on file for the hours ahead.",
   "nothingAheadOneTier": "This station gets a forecast only when the readings it needs exist. “This station's forecast”, further down, says which ones. The record below is still true.",
   "nothingAheadSeveralTiers": "That happens when the station has sent no readings for a while. The record below is still true.",
-  "hoursTitle": "The hours ahead",
   "hintLine": "The line is the forecast.",
   "hintRange": "The shaded range should hold the real reading eight times in ten.",
   "hintMove": "Move along the chart, or use the arrow keys, to read another hour.",
@@ -81,5 +80,7 @@
   "linkStats": "/stats",
   "linkStatus": "/status",
   "credits": "The readings came through OpenAQ. It names the Central Pollution Control Board (CPCB) as their provider, and the Indian Institute of Tropical Meteorology (IITM) and the Maharashtra Pollution Control Board (MPCB) as the owners of the stations. All times are Indian time.",
-  "builtBy": "Built by Vaibhav Panchal."
+  "builtBy": "Built by Vaibhav Panchal.",
+  "weatherTitle": "So the weather is not used.",
+  "stationsTitle": "One passed: Transport Nagar-Nigdi."
 }

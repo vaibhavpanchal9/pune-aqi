@@ -1,0 +1,53 @@
+/* The record: which record a pair of bars belongs to stands at their left, as in the glance under the answer. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-1) var(--gap-5);
+  max-width: var(--measure);
+  margin-top: var(--gap-2);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.key i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--green);
+}
+
+.key i.naive {
+  background: var(--stone);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 26rem);
+  gap: var(--gap-2) var(--gap-5);
+  align-items: center;
+  margin-top: var(--gap-4);
+  font-size: var(--text-small);
+}
+
+.which {
+  font-weight: 600;
+}
+
+.which small {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.tiers {
+  margin-top: var(--gap-5);
+}
+
+@media (max-width: 640px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import { NIGDI, savedService } from "./test-answers";
+import { madeUpNigdiHours, NIGDI, SILENT, savedService } from "./test-answers";
 
 let asked: string[];
 
@@ -19,8 +19,10 @@ test("the page opens on Pashan, with one title and the forecast for the hour fur
   expect(titles).toHaveLength(1);
   expect(titles[0]).toHaveTextContent("Pashan, Pune: the air a day ahead");
   expect(document.title).toBe("Pashan, Pune: the air a day ahead");
-  expect(screen.getByText("48")).toBeVisible();
-  expect(screen.getByText("That is “Satisfactory” on India's scale.")).toBeVisible();
+  // the answer leads with the number; the chart and the table under it show the same hour again
+  const answer = screen.getByRole("region", { name: "The forecast" });
+  expect(within(answer).getByText("48")).toBeVisible();
+  expect(within(answer).getByText("That is “Satisfactory” on India's scale.")).toBeVisible();
 });
 
 test("the sentences about 24-hour averages are on the page once: under the scale, and nowhere a second time", async () => {
@@ -47,9 +49,11 @@ test("for Pashan the page asks the three plain addresses it always asked, and /s
 
 test("the status line says in words how the job and the readings stand, and a screen reader is told", async () => {
   render(<App />);
-  expect(await screen.findByRole("status")).toHaveTextContent(
+  const line = await screen.findByText(
     "Running, but the station's readings are late. Newest reading: Wednesday 16:00.",
   );
+  expect(line.closest('[role="status"]')).not.toBeNull();
+  expect(line.closest("header")).not.toBeNull(); // it stands at the top of the page
 });
 
 test("while the service has not answered, the page says that it is asking", () => {
@@ -126,4 +130,224 @@ test("when the forecast does not arrive, the page says that the service did not 
   vi.stubGlobal("fetch", async () => new Response("no", { status: 503 }));
   render(<App />);
   expect(await screen.findByText("The service did not answer.")).toBeVisible();
+});
+
+// ---------------------------------------------------------------- the whole page, and what a visitor can do on it
+const ready = () => screen.findByText("Thursday 24 December, 4 in the afternoon");
+const answer = () => screen.getByRole("region", { name: "The forecast" });
+
+test("under the answer the page has its four parts, each with one heading, and the credits", async () => {
+  render(<App />);
+  await ready();
+  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+    "The next 16 hours",
+    "How it has done so far",
+    "Where it loses",
+    "How it runs",
+  ]);
+  expect(screen.getByText(/^The readings came through OpenAQ\./)).toBeVisible();
+  expect(screen.getByRole("contentinfo")).toHaveTextContent("Built by Vaibhav Panchal. A React project in TypeScript.");
+});
+
+test("moving along the chart picks another hour, and the answer above changes with it", async () => {
+  render(<App />);
+  await ready();
+  const chart = screen.getByRole("slider", { name: "Hour of the forecast" });
+  expect(chart).toHaveAttribute("aria-valuetext", "Thursday 16:00: around 48, between 36 and 68");
+  fireEvent.change(chart, { target: { value: "0" } });
+  expect(within(answer()).getByText("Thursday 24 December, 1 at night")).toBeVisible();
+  expect(within(answer()).getByText("84")).toBeVisible();
+  expect(within(answer()).getByText("That is “Moderate” on India's scale.")).toBeVisible();
+  expect(chart).toHaveAttribute("aria-valuetext", "Thursday 01:00: around 84, between 63 and 119");
+  expect(screen.queryByText("Thursday 24 December, 4 in the afternoon")).toBeNull();
+});
+
+test("asking again keeps the picked hour and what is on the page, and then shows the new answers", async () => {
+  render(<App />);
+  await ready();
+  fireEvent.change(screen.getByRole("slider"), { target: { value: "3" } });
+  expect(within(answer()).getByText("Thursday 24 December, 4 at night")).toBeVisible();
+  asked.length = 0;
+  await userEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(within(answer()).getByText("Thursday 24 December, 4 at night")).toBeVisible(); // never "Asking the service."
+  expect([...asked].sort()).toEqual(["/forecast", "/stats", "/status"]);
+  expect(screen.getByText(/^Asked on Thursday 24 December at 00:54\./)).toBeVisible();
+});
+
+test("when no answer comes on asking again, the page keeps the last answers and says so", async () => {
+  render(<App />);
+  await ready();
+  vi.stubGlobal("fetch", savedService(asked, SILENT));
+  await userEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(
+    await screen.findByText("The service did not answer this time. The page still shows the last answers."),
+  ).toBeVisible();
+  expect(within(answer()).getByText("48")).toBeVisible();
+});
+
+test("no answer at the first asking: the page says so, and offers to try again or to show a saved copy", async () => {
+  vi.stubGlobal("fetch", savedService(asked, SILENT));
+  render(<App />);
+  expect(await screen.findByText("The service did not answer.")).toBeVisible();
+  expect(
+    screen.getByText(
+      "It may be starting, or this device may be offline. You can try again, or look at a saved copy of its answers.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole("heading", { level: 2 })).toBeNull(); // no part is drawn from answers that never came
+  vi.stubGlobal("fetch", savedService(asked));
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await ready()).toBeVisible();
+  expect(screen.queryByText("The service did not answer.")).toBeNull();
+});
+
+test("for another station than Pashan no saved copy is offered, and the page says whose the copy is", async () => {
+  window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
+  const silent = {
+    [`/status?sensor_id=${NIGDI}`]: null,
+    [`/stats?sensor_id=${NIGDI}`]: null,
+    [`/forecast?sensor_id=${NIGDI}`]: null,
+  };
+  vi.stubGlobal("fetch", savedService(asked, silent));
+  render(<App />);
+  expect(
+    await screen.findByText(
+      "It may be starting, or this device may be offline. You can try again. The saved copy is of Pashan.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Show a saved copy" })).toBeNull();
+});
+
+test("the saved copy says at the top that it is not live, and the way back to the live service works", async () => {
+  vi.stubGlobal("fetch", savedService(asked, SILENT));
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Show a saved copy" }));
+  expect(
+    await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live."),
+  ).toBeVisible();
+  expect(within(answer()).getByText("48")).toBeVisible();
+  expect(screen.getByText("These answers are from Thursday 24 December at 00:54.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
+  vi.stubGlobal("fetch", savedService(asked));
+  await userEvent.click(screen.getAllByRole("button", { name: "Try the live service" })[0] as HTMLElement);
+  expect(await screen.findByRole("button", { name: "Ask again" })).toBeVisible();
+  expect(screen.queryByText(/This is a saved copy/)).toBeNull();
+});
+
+test("?saved in the address opens the saved copy straight away, and the service is not asked for answers", async () => {
+  window.history.replaceState(null, "", "/?saved");
+  render(<App />);
+  expect(
+    await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live."),
+  ).toBeVisible();
+  expect(asked.filter((path) => path !== "/stations")).toEqual([]);
+});
+
+test("a slow answer: after three seconds the page says that the service is waking, and counts", async () => {
+  vi.useFakeTimers();
+  const later: ((reply: Response) => void)[] = [];
+  vi.stubGlobal("fetch", () => new Promise<Response>((answer) => later.push(answer)));
+  render(<App />);
+  expect(screen.getByText("Asking the service.")).toBeVisible();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
+  expect(screen.getByText("Waking the service.")).toBeVisible();
+  expect(
+    screen.getByText("It sleeps when nobody has asked for a while, and takes about 20 seconds to start. 3 s so far."),
+  ).toBeVisible();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(4000);
+  });
+  expect(screen.getByText(/ 7 s so far\.$/)).toBeVisible();
+  vi.useRealTimers();
+});
+
+test("a service that never answers is given up on after 75 seconds", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    "fetch",
+    (_address: string, options: { signal: AbortSignal }) =>
+      new Promise<Response>((_answer, fail) => {
+        options.signal.addEventListener("abort", () => fail(new DOMException("given up", "AbortError")));
+      }),
+  );
+  render(<App />);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(74000);
+  });
+  expect(screen.getByText("Waking the service.")).toBeVisible();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1500);
+  });
+  expect(screen.getByText("The service did not answer.")).toBeVisible();
+  vi.useRealTimers();
+});
+
+test("a station that the service refuses is told apart from no answer", async () => {
+  window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
+  const refuses = {
+    "/stations": null,
+    [`/status?sensor_id=${NIGDI}`]: 404,
+    [`/stats?sensor_id=${NIGDI}`]: 404,
+    [`/forecast?sensor_id=${NIGDI}`]: 404,
+  };
+  vi.stubGlobal("fetch", savedService(asked, refuses));
+  render(<App />);
+  expect(await screen.findByText("The service has no forecast for this station.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
+test("a station with one model size gets 'This station's forecast', with the picked hour as its example", async () => {
+  window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
+  const made = madeUpNigdiHours([5]);
+  vi.stubGlobal("fetch", savedService(asked, { [`/forecast?sensor_id=${NIGDI}`]: made.forecast }));
+  render(<App />);
+  await ready();
+  expect(screen.getByText("This station's forecast")).toBeInTheDocument();
+  expect(screen.getByText(/For this hour's forecast of 48 it runs from 36 to 68\./)).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      /^No forecast for 1 of these hours: Thursday 06:00\. The chart leaves it empty\. For that hour, one of the readings/,
+    ),
+  ).toBeVisible();
+  fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
+  expect(screen.getByText(/For this hour's forecast of 84 it runs from 63 to 119\./)).toBeInTheDocument();
+});
+
+test("for Pashan there is no part about one station's forecast, and its own sentence about the winter weeks", async () => {
+  render(<App />);
+  await ready();
+  expect(screen.queryByText("This station's forecast")).toBeNull();
+  expect(screen.getByText(/In the test it lost to “same as now” in the winter weeks/)).toBeVisible();
+});
+
+test("every link leads to the service, to the repository on GitHub, or to a licence packed in with the page", async () => {
+  render(<App />);
+  await ready();
+  const links = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "");
+  expect(links.length).toBeGreaterThanOrEqual(12);
+  const allowed = [
+    /^https:\/\/pune-aqi-api\.onrender\.com\/(docs|forecast|stats|status)$/,
+    /^https:\/\/github\.com\/vaibhavpanchal9\/pune-aqi(#[a-z-]+|\/blob\/main\/docs\/[a-z_]+\.md)?$/,
+    /^\.\/licences\/OFL-(Hind|Newsreader)\.txt$/,
+  ];
+  expect(links.filter((href) => !allowed.some((pattern) => pattern.test(href)))).toEqual([]);
+  // the three documents are read in the repository: after the switch, the page's address will not serve docs/
+  for (const name of ["decisions", "api", "runbook"]) {
+    expect(links).toContain(`https://github.com/vaibhavpanchal9/pune-aqi/blob/main/docs/${name}.md`);
+  }
+  expect(links.filter((href) => href.endsWith(".md") && !href.startsWith("https://github.com/"))).toEqual([]);
+});
+
+test("the links to the service's answers are the chosen station's", async () => {
+  window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
+  render(<App />);
+  await screen.findByText("No forecast is on file for the hours ahead.");
+  expect(screen.getByRole("link", { name: "/forecast" })).toHaveAttribute(
+    "href",
+    `https://pune-aqi-api.onrender.com/forecast?sensor_id=${NIGDI}`,
+  );
+  expect(screen.queryByRole("slider")).toBeNull(); // no hour ahead: no chart
 });

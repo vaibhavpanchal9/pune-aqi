@@ -252,13 +252,22 @@ def test_the_parts_for_one_station_alone_are_named_for_the_stations_the_service_
     assert f'data-station="{PASHAN}">{fixed["losesPashan"]}' in today
 
 
-def test_the_links_of_the_new_page_are_todays_and_the_eight_stations_are_a_heading_of_the_readme():
+def test_the_links_of_the_new_page_lead_to_the_repository_on_github_and_never_to_a_file_beside_the_page():
+    """Three links are today's page's own. Three more lead to the documents (the decisions, the API, the runbook):
+    they point into the repository on GitHub, because after the switch the page's address no longer serves docs/
+    (docs/decisions.md, 2026-12-24 (8))."""
     links = sentences("links.json")
     today = TODAY.read_text(encoding="utf-8")
-    for address in links.values():
-        assert f'<a href="{address}">' in today
+    repository = "https://github.com/vaibhavpanchal9/pune-aqi"
+    assert all(address == repository or address.startswith((repository + "#", repository + "/blob/main/docs/"))
+               for address in links.values())
+    for name in ("code", "readme", "eightStations"):
+        assert f'<a href="{links[name]}">' in today
     assert links["eightStations"].endswith("#eight-more-stations")
     assert "\n### Eight more stations\n" in (ROOT / "README.md").read_text(encoding="utf-8")
+    for name in ("decisions", "api", "runbook"):
+        document = links[name].removeprefix(repository + "/blob/main/")
+        assert document == f"docs/{name}.md" and (ROOT / document).exists()
 
 
 if __name__ == "__main__":

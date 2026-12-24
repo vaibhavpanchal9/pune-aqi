@@ -2,14 +2,25 @@
 import { isForecast, isStations, isStats, isStatus } from "./shape";
 import type { Answers, Forecast, Stations, Stats, Status } from "./types";
 
+/** The public service. The page's links lead here. */
+export const SERVICE = "https://pune-aqi-api.onrender.com";
+
 // `npm run dev:live` passes "/api/..." on to the service through Vite's own proxy (vite.config.ts).
-export const API = import.meta.env.MODE === "live" ? "/api" : "https://pune-aqi-api.onrender.com";
+export const API = import.meta.env.MODE === "live" ? "/api" : SERVICE;
 
 // Not /health: content blockers stop a page from asking any address that starts with onrender.com/health.
 export const ASK = { status: "/status", stats: "/stats", forecast: "/forecast", stations: "/stations" } as const;
 
 /** Give up after this many milliseconds: the free server sleeps, and takes a while to wake. */
 export const PATIENCE = 75000;
+
+/** The service knows the address and has nothing for it: a station it does not serve. Asking again will not help. */
+export class Refused extends Error {
+  constructor(path: string) {
+    super(`${path} answered 404`);
+    this.name = "Refused";
+  }
+}
 
 interface Arrived<T> {
   body: T;
@@ -26,6 +37,7 @@ async function said(path: string, signal: AbortSignal): Promise<{ body: unknown;
     return { body: await savedAnswer(path), serverMs: null };
   }
   const reply = await fetch(API + path, { signal, cache: "no-store" });
+  if (reply.status === 404) throw new Refused(path);
   if (!reply.ok) throw new Error(`${path} answered ${reply.status}`);
   const timing = /dur=([\d.]+)/.exec(reply.headers.get("Server-Timing") ?? "");
   return { body: await reply.json(), serverMs: timing ? Number(timing[1]) : null };

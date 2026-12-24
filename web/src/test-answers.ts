@@ -47,8 +47,23 @@ export function madeUpChecked(stats: Stats, hours: number): Stats {
   };
 }
 
-/** A stand-in for `fetch` that answers the service's addresses from saved answers, and remembers what was asked. */
-export function savedService(asked: string[] = []) {
+/** MADE UP: Pashan's hours ahead handed out as Nigdi's, with the hours at `places` taken out. Nigdi had no
+    hour ahead that night, and a station with one model size is the one with the other reason for a gap. */
+export function madeUpNigdiHours(places: number[] = []): Answers {
+  return {
+    ...nigdi,
+    forecast: {
+      ...pashan.forecast,
+      sensor_id: NIGDI,
+      station: nigdi.forecast.station,
+      forecasts: pashan.forecast.forecasts.filter((_, at) => !places.includes(at)),
+    },
+  };
+}
+
+/** A stand-in for `fetch` that answers the service's addresses from saved answers, and remembers what was asked.
+    `says` changes what single addresses say: another answer, `null` for no answer at all, or a number for a refusal. */
+export function savedService(asked: string[] = [], says: Record<string, unknown> = {}) {
   const answers: Record<string, unknown> = {
     "/stations": stations,
     "/status": pashan.status,
@@ -57,13 +72,19 @@ export function savedService(asked: string[] = []) {
     [`/status?sensor_id=${NIGDI}`]: nigdi.status,
     [`/stats?sensor_id=${NIGDI}`]: nigdi.stats,
     [`/forecast?sensor_id=${NIGDI}`]: nigdi.forecast,
+    ...says,
   };
   return async (address: string | URL | Request): Promise<Response> => {
     const path = String(address).replace("https://pune-aqi-api.onrender.com", "");
     asked.push(path);
     const body = answers[path];
+    if (body === null) throw new TypeError(`no answer from ${path}`);
+    if (typeof body === "number") return new Response(JSON.stringify({ detail: "refused" }), { status: body });
     return body === undefined
       ? new Response(JSON.stringify({ detail: "no model for that sensor" }), { status: 404 })
       : new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
   };
 }
+
+/** The service as it is when nothing comes back from it. */
+export const SILENT = { "/status": null, "/stats": null, "/forecast": null, "/stations": null };

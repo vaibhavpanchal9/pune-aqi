@@ -1,0 +1,104 @@
+/* The chart of the hours ahead. The drawing is an SVG; over it lies a slider that cannot be seen and takes
+   the pointer and the keys. */
+.chart {
+  position: relative;
+  margin-top: var(--gap-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--sans);
+}
+
+.slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+/* the keyboard's place is shown around the whole chart */
+.chart:has(.slider:focus-visible) {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.night {
+  fill: var(--line);
+  opacity: 0.45;
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.num {
+  fill: var(--ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zone {
+  fill: var(--ink-2);
+  font-size: 12px;
+}
+
+.band {
+  fill: var(--sage);
+  opacity: 0.55;
+}
+
+.line {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.span {
+  stroke: var(--green);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.other {
+  fill: var(--paper);
+  stroke: var(--green);
+  stroke-width: 2;
+}
+
+.cross {
+  stroke: var(--edge);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.dot {
+  fill: var(--green);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.pick {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.big {
+  fill: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

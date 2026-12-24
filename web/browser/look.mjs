@@ -10,7 +10,7 @@
 // shown without the three sentences about 24-hour averages.
 // The browser's clock is set to Berlin on purpose: the page must show Indian time all the same.
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
@@ -61,90 +61,80 @@ function madeUpChecked(hours) {
   return { ...ANSWERS, [`/stats?sensor_id=${NIGDI}`]: JSON.stringify(stats) };
 }
 
+/** MADE UP: Pashan's hours ahead handed out as Nigdi's, with the hours at `places` taken out. */
+function madeUpNigdiHours(places) {
+  const forecast = JSON.parse(ANSWERS["/forecast"]);
+  const theirs = JSON.parse(ANSWERS[`/forecast?sensor_id=${NIGDI}`]);
+  Object.assign(forecast, { sensor_id: NIGDI, station: theirs.station });
+  forecast.forecasts = forecast.forecasts.filter((_, at) => !places.includes(at));
+  return { ...ANSWERS, [`/forecast?sensor_id=${NIGDI}`]: JSON.stringify(forecast) };
+}
+
+const HOUR = "Thursday 24 December, 4 in the afternoon";
+const NOTHING = "No forecast is on file for the hours ahead.";
+const DESKTOP = { width: 1280, height: 900 };
+const PHONE = { width: 360, height: 780 };
+const NIGDIS = `/?sensor_id=${NIGDI}`;
+
+// Each picture is of the whole page, from its title to its credits.
 const SHOTS = [
-  { name: "pashan-desktop", path: "/", width: 1280, height: 900, waitFor: "Thursday 24 December, 4 in the afternoon" },
-  { name: "pashan-phone", path: "/", width: 360, height: 780, waitFor: "Thursday 24 December, 4 in the afternoon" },
+  { name: "pashan-desktop", path: "/", ...DESKTOP, waitFor: HOUR },
+  { name: "pashan-phone", path: "/", ...PHONE, waitFor: HOUR },
+  // the narrowest phone the page is made for
+  { name: "pashan-narrowest-phone", path: "/", width: 320, height: 700, waitFor: HOUR, open: true },
+  { name: "nigdi-nothing-ahead-desktop", path: NIGDIS, ...DESKTOP, waitFor: NOTHING },
+  { name: "nigdi-nothing-ahead-phone", path: NIGDIS, ...PHONE, waitFor: NOTHING },
+  // every part that folds away, opened: what a visitor finds behind the titles
+  { name: "pashan-all-open-desktop", path: "/", ...DESKTOP, waitFor: HOUR, open: true },
+  // a station with one model size, with hours ahead and three of them without a forecast
   {
-    name: "nigdi-nothing-ahead-desktop",
-    path: `/?sensor_id=${NIGDI}`,
-    width: 1280,
-    height: 900,
-    waitFor: "No forecast is on file for the hours ahead.",
+    name: "made-up-nigdi-hours-desktop",
+    path: NIGDIS,
+    ...DESKTOP,
+    waitFor: HOUR,
+    answers: madeUpNigdiHours([5, 9, 10]),
+    open: true,
   },
+  { name: "made-up-nigdi-hours-phone", path: NIGDIS, ...PHONE, waitFor: HOUR, answers: madeUpNigdiHours([5, 9, 10]) },
+  // the service does not answer
   {
-    name: "nigdi-nothing-ahead-phone",
-    path: `/?sensor_id=${NIGDI}`,
-    width: 360,
-    height: 780,
-    waitFor: "No forecast is on file for the hours ahead.",
-  },
-  {
-    name: "made-up-severe-desktop",
+    name: "no-answer-desktop",
     path: "/",
-    width: 1280,
-    height: 900,
-    waitFor: "Thursday 24 December, 4 in the afternoon",
-    answers: madeUp(285.2, 190.4, 431.7),
+    ...DESKTOP,
+    waitFor: "The service did not answer.",
+    answers: {},
+    refuses: 503,
+  },
+  { name: "no-answer-phone", path: "/", ...PHONE, waitFor: "The service did not answer.", answers: {}, refuses: 503 },
+  // the saved copy, opened by ?saved in the address
+  {
+    name: "saved-copy-desktop",
+    path: "/?saved",
+    ...DESKTOP,
+    waitFor: "This is a saved copy from Thursday 24 December, 00:54. It is not live.",
   },
   {
-    name: "made-up-good-phone",
-    path: "/",
-    width: 360,
-    height: 780,
-    waitFor: "Thursday 24 December, 4 in the afternoon",
-    answers: madeUp(17.6, 11.9, 26.2),
+    name: "saved-copy-phone",
+    path: "/?saved",
+    ...PHONE,
+    waitFor: "This is a saved copy from Thursday 24 December, 00:54. It is not live.",
   },
   // a new station's first day of checks: the page says how many are checked and shows no number of the live record
   {
     name: "made-up-five-checked-desktop",
-    path: `/?sensor_id=${NIGDI}`,
-    width: 1280,
-    height: 900,
+    path: NIGDIS,
+    ...DESKTOP,
     waitFor: "5 forecasts have been checked so far. The record is shown when 24 are checked.",
     answers: madeUpChecked(5),
   },
-  {
-    name: "made-up-five-checked-phone",
-    path: `/?sensor_id=${NIGDI}`,
-    width: 360,
-    height: 780,
-    waitFor: "5 forecasts have been checked so far. The record is shown when 24 are checked.",
-    answers: madeUpChecked(5),
-  },
+  { name: "made-up-severe-desktop", path: "/", ...DESKTOP, waitFor: HOUR, answers: madeUp(285.2, 190.4, 431.7) },
+  { name: "made-up-good-phone", path: "/", ...PHONE, waitFor: HOUR, answers: madeUp(17.6, 11.9, 26.2) },
   // far above anything Pune has had: every speck is drawn all the same, and a number of three digits must fit
-  {
-    name: "made-up-900-desktop",
-    path: "/",
-    width: 1280,
-    height: 900,
-    waitFor: "Thursday 24 December, 4 in the afternoon",
-    answers: madeUp(900.3, 672.5, 1273.0),
-  },
-  {
-    name: "made-up-900-phone",
-    path: "/",
-    width: 360,
-    height: 780,
-    waitFor: "Thursday 24 December, 4 in the afternoon",
-    answers: madeUp(900.3, 672.5, 1273.0),
-  },
+  { name: "made-up-900-desktop", path: "/", ...DESKTOP, waitFor: HOUR, answers: madeUp(900.3, 672.5, 1273.0) },
+  { name: "made-up-900-phone", path: "/", ...PHONE, waitFor: HOUR, answers: madeUp(900.3, 672.5, 1273.0) },
   // the two forecasts for which the words under the picture differ: one speck, and none
-  {
-    name: "made-up-one-phone",
-    path: "/",
-    width: 360,
-    height: 780,
-    waitFor: "Thursday 24 December, 4 in the afternoon",
-    answers: madeUp(1.2, 0.9, 1.7),
-  },
-  {
-    name: "made-up-zero-phone",
-    path: "/",
-    width: 360,
-    height: 780,
-    waitFor: "Thursday 24 December, 4 in the afternoon",
-    answers: madeUp(0, 0, 0.4),
-  },
+  { name: "made-up-one-phone", path: "/", ...PHONE, waitFor: HOUR, answers: madeUp(1.2, 0.9, 1.7) },
+  { name: "made-up-zero-phone", path: "/", ...PHONE, waitFor: HOUR, answers: madeUp(0, 0, 0.4) },
 ];
 
 async function served() {
@@ -158,6 +148,10 @@ async function served() {
 }
 
 mkdirSync(PICTURES, { recursive: true });
+// the folder holds the pictures of this run and no older ones
+for (const old of readdirSync(PICTURES)) {
+  if (old.endsWith(".png")) rmSync(`${PICTURES}${old}`);
+}
 const server = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort", "--host", "127.0.0.1"], {
   cwd: WEB,
   stdio: "ignore",
@@ -179,7 +173,7 @@ try {
       if (address.origin === SERVICE) {
         const body = (shot.answers ?? ANSWERS)[address.pathname + address.search];
         return route.fulfill({
-          status: body ? 200 : 404,
+          status: body ? 200 : (shot.refuses ?? 404),
           contentType: "application/json",
           headers: { "access-control-allow-origin": "*" },
           body: body ?? '{"detail":"no model for that sensor"}',
@@ -189,11 +183,20 @@ try {
       return route.abort();
     });
     const page = await context.newPage();
-    page.on("console", (message) => problems.push(`${shot.name}: console ${message.type()}: ${message.text()}`));
+    page.on("console", (message) => {
+      // a picture of "no answer" is made by refusing the page's questions: the browser notes each refusal itself
+      const expected = shot.refuses && message.text().includes(`status of ${shot.refuses}`);
+      if (!expected) problems.push(`${shot.name}: console ${message.type()}: ${message.text()}`);
+    });
     page.on("pageerror", (error) => problems.push(`${shot.name}: error on the page: ${error.message}`));
     await page.clock.setFixedTime(new Date(ASKED_AT));
     await page.goto(PAGE + shot.path);
-    await page.getByText(shot.waitFor).waitFor();
+    await page.getByText(shot.waitFor, { exact: true }).first().waitFor();
+    if (shot.open) {
+      await page.evaluate(() => {
+        for (const fold of document.querySelectorAll("details")) fold.open = true;
+      });
+    }
     await page.evaluate(() => document.fonts.ready);
     const fonts = await page.evaluate(() =>
       [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family} ${f.weight}`),

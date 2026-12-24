@@ -1,0 +1,25 @@
+.steps {
+  max-width: var(--measure);
+  margin: var(--gap-4) 0 0;
+  padding-left: 1.4em;
+}
+
+.steps li {
+  padding: 3px 0 3px 4px;
+}
+
+.steps li::marker {
+  color: var(--olive);
+  font-weight: 600;
+}
+
+.asked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-3) var(--gap-5);
+  max-width: var(--measure);
+  margin-top: var(--gap-5);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}

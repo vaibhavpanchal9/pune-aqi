@@ -1,0 +1,116 @@
+/* What the parts of the page under the answer share: a part with its heading, its paragraphs and notes,
+   a part that folds away, a table, a row of links, a button. */
+.part {
+  margin-top: var(--gap-7);
+}
+
+.heading {
+  font-size: var(--heading);
+}
+
+.sub {
+  margin-top: var(--gap-5);
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: var(--text);
+}
+
+.text {
+  max-width: var(--measure);
+  margin-top: var(--gap-3);
+}
+
+.note {
+  max-width: var(--measure);
+  margin-top: var(--gap-3);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+/* a part that folds away under a title that already says its point */
+.fold {
+  max-width: var(--measure);
+  margin-top: var(--gap-3);
+  border-top: 1px solid var(--line);
+}
+
+.fold:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+
+.fold > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fold > summary:hover {
+  color: var(--green);
+}
+
+.fold > :last-child:not(summary) {
+  padding-bottom: var(--gap-4);
+}
+
+.wide {
+  max-width: none;
+}
+
+/* a table may be wider than a phone: it scrolls inside its own box, the page does not */
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.table .n {
+  text-align: right;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2) var(--gap-5);
+  margin-top: var(--gap-4);
+}
+
+.links a {
+  min-height: 32px;
+}
+
+.button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--green);
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--paper);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quiet {
+  border-color: var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+}

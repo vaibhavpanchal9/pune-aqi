@@ -1,0 +1,37 @@
+/* Plain words on tap. Closed, each is a small question; open, its words stand under it. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--gap-5);
+  max-width: var(--measure);
+}
+
+.plain {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.plain > summary {
+  display: inline-block;
+  min-height: 32px;
+  padding: 5px 0;
+  color: var(--green);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  list-style: none;
+}
+
+.plain > summary::-webkit-details-marker {
+  display: none;
+}
+
+.plain[open] {
+  flex-basis: 100%;
+}
+
+.plain > p {
+  max-width: var(--measure);
+  padding: 0 0 var(--gap-2);
+}

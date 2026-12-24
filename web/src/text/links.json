@@ -1,5 +1,8 @@
 {
   "code": "https://github.com/vaibhavpanchal9/pune-aqi",
   "readme": "https://github.com/vaibhavpanchal9/pune-aqi#readme",
-  "eightStations": "https://github.com/vaibhavpanchal9/pune-aqi#eight-more-stations"
+  "eightStations": "https://github.com/vaibhavpanchal9/pune-aqi#eight-more-stations",
+  "decisions": "https://github.com/vaibhavpanchal9/pune-aqi/blob/main/docs/decisions.md",
+  "api": "https://github.com/vaibhavpanchal9/pune-aqi/blob/main/docs/api.md",
+  "runbook": "https://github.com/vaibhavpanchal9/pune-aqi/blob/main/docs/runbook.md"
 }

@@ -4,11 +4,24 @@
   padding: var(--gap-6) var(--gap-5) var(--gap-8);
 }
 
-.failed {
-  margin-top: var(--gap-5);
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: 1.6rem;
+/* the saved copy says at the very top that it is not live */
+.saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-3) var(--gap-5);
+  margin-bottom: var(--gap-5);
+  padding: var(--gap-3) var(--gap-4);
+  border: 1.5px solid var(--late);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--late);
+  font-weight: 600;
+}
+
+/* asking again: the last answers stay on the page, a little paler, until new ones come */
+.asking {
+  opacity: 0.6;
 }
 
 @media (max-width: 640px) {

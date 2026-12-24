@@ -1,32 +1,88 @@
 import type { Answers, ForecastRow } from "../../api/types";
 import { AirPicture } from "../../explain/AirPicture";
+import { Plain, PlainRow } from "../../explain/Plain";
 import { ScaleMeter } from "../../explain/ScaleMeter";
 import { TenDots } from "../../explain/TenDots";
 import { whole } from "../../logic/numbers";
+import drafts from "../../text/drafts.json";
 import fixed from "../../text/fixed.json";
-import { lastForecastSentence, levelSentence, rangeSentence, whenOf, writtenSentence } from "../../text/sentences";
+import {
+  lastForecastSentence,
+  levelSentence,
+  rangeSentence,
+  wakingSentence,
+  whenOf,
+  writtenSentence,
+} from "../../text/sentences";
+import shared from "../parts.module.css";
 import styles from "./Answer.module.css";
 import { RecordGlance } from "./RecordGlance";
 
+/** What the page says while it has no answers to show. */
+export type Waiting =
+  | { kind: "asking" }
+  | { kind: "waking"; seconds: number } // the free server sleeps when nobody has asked for a while
+  | { kind: "failed" } // no answer came
+  | { kind: "refused" }; // the service does not serve this station
+
 interface Props {
-  /** null while the service has not answered yet */
+  /** null while there are no answers to show: `waiting` then says why */
   answers: Answers | null;
+  waiting?: Waiting;
   sensorId: number;
   /** a model with one size has no smaller one to fall back on: the reason for an hour without a forecast differs */
   oneTier: boolean;
   /** which hour of the forecast is shown; the page starts at the one furthest ahead */
   picked: number;
+  /** the saved copy is Pashan's, so it is offered for the default station only */
+  isDefault?: boolean;
+  onRetry?: () => void;
+  onShowSaved?: () => void;
 }
 
 /** The first screen: the forecast for one hour, what it means on India's scale, its range, when it was
-    written down, and how the forecasts have done so far. */
-export function Answer({ answers, sensorId, oneTier, picked }: Props) {
+    written down, and how the forecasts have done so far. Or, while there is nothing to show, why. */
+export function Answer({
+  answers,
+  waiting = { kind: "asking" },
+  sensorId,
+  oneTier,
+  picked,
+  isDefault = true,
+  onRetry,
+  onShowSaved,
+}: Props) {
   if (!answers) {
     return (
       <section className={styles.answer} aria-label={fixed.forecastLabel}>
-        <div className={styles.plain}>
-          <p className={styles.headline}>{fixed.asking}</p>
+        <div className={styles.plain} role="status">
+          {waiting.kind === "asking" && <p className={styles.headline}>{fixed.asking}</p>}
+          {waiting.kind === "waking" && (
+            <>
+              <p className={styles.headline}>{fixed.waking}</p>
+              <p className={styles.reason}>{wakingSentence(waiting.seconds)}</p>
+            </>
+          )}
+          {waiting.kind === "refused" && <p className={styles.headline}>{drafts.refused}</p>}
+          {waiting.kind === "failed" && (
+            <>
+              <p className={styles.headline}>{fixed.noAnswer}</p>
+              <p className={styles.reason}>{isDefault ? fixed.noAnswerWhy : fixed.noAnswerWhyOther}</p>
+            </>
+          )}
         </div>
+        {waiting.kind === "failed" && (
+          <p className={styles.actions}>
+            <button type="button" className={shared.button} onClick={onRetry}>
+              {fixed.tryAgain}
+            </button>
+            {isDefault && (
+              <button type="button" className={`${shared.button} ${shared.quiet}`} onClick={onShowSaved}>
+                {fixed.showSaved}
+              </button>
+            )}
+          </p>
+        )}
       </section>
     );
   }
@@ -63,6 +119,13 @@ function Hour({ row }: { row: ForecastRow }) {
         <TenDots />
       </div>
       <p className={styles.written}>{writtenSentence(row)}</p>
+      <div className={styles.words}>
+        <PlainRow>
+          <Plain ask={drafts.askPm25}>{drafts.plainPm25}</Plain>
+          <Plain ask={drafts.askUnit}>{drafts.plainUnit}</Plain>
+          <Plain ask={drafts.askRange}>{drafts.plainRange}</Plain>
+        </PlainRow>
+      </div>
     </div>
   );
 }

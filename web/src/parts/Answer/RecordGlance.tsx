@@ -1,6 +1,7 @@
 import type { Stats } from "../../api/types";
+import { InsideMeter, MissBars } from "../../explain/TwoBars";
 import fixed from "../../text/fixed.json";
-import { hoursLabel, inHundred, liveLabel, miss, recordIntro, recordOf, testLabel } from "../../text/sentences";
+import { hoursLabel, liveLabel, recordIntro, recordOf, testLabel } from "../../text/sentences";
 import styles from "./RecordGlance.module.css";
 
 /** The record in one glance, under the answer: how far off the forecasts were, next to "same as now", and
@@ -26,8 +27,6 @@ export function RecordGlance({ stats }: { stats: Stats }) {
             inside: test.coverage_served,
           }
         : null;
-  const longest = row ? Math.max(row.model, row.naive) : 1;
-  const share = (value: number) => ({ "--share": (value / longest).toFixed(4) }) as React.CSSProperties;
   return (
     <div className={styles.glance}>
       <p className={styles.title}>{fixed.recordTitle}</p>
@@ -40,30 +39,11 @@ export function RecordGlance({ stats }: { stats: Stats }) {
           </p>
           <div>
             <p className={styles.label}>{fixed.missTitle}</p>
-            <p className={styles.bar}>
-              <span className={styles.who}>{fixed.thisModel}</span>
-              <span className={styles.rail}>
-                <span className={styles.model} style={share(row.model)} />
-                <span className={styles.value}>{miss(row.model)}</span>
-              </span>
-            </p>
-            <p className={styles.bar}>
-              <span className={styles.who}>{fixed.sameAsNow}</span>
-              <span className={styles.rail}>
-                <span className={styles.naive} style={share(row.naive)} />
-                <span className={styles.value}>{miss(row.naive)}</span>
-              </span>
-            </p>
+            <MissBars model={row.model} naive={row.naive} longest={Math.max(row.model, row.naive)} />
           </div>
           <div>
             <p className={styles.label}>{fixed.insideTitle}</p>
-            <p className={styles.rail}>
-              <span className={styles.track}>
-                <span className={styles.fill} style={{ width: `${(100 * row.inside).toFixed(1)}%` }} />
-                <span className={styles.aim} />
-              </span>
-              <span className={styles.value}>{inHundred(row.inside)}</span>
-            </p>
+            <InsideMeter share={row.inside} />
             <p className={styles.note}>{fixed.aim}</p>
           </div>
         </div>

@@ -1,0 +1,69 @@
+/* Two bars with their numbers, and the meter "out of 100". */
+.bar {
+  display: grid;
+  grid-template-columns: 6.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+}
+
+.who {
+  color: var(--ink-2);
+}
+
+/* a bar and, at its end, its number: the bar may take what the number leaves */
+.rail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* bars grow from the left; the round end is the end that carries the number */
+.model,
+.naive {
+  flex: 0 0 calc((100% - 3.6em) * var(--share));
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+}
+
+.model {
+  background: var(--green);
+}
+
+.naive {
+  background: var(--stone);
+}
+
+.value {
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* out of 100: the filled part is what was inside the range; the upright mark is the aim, 80 */
+.track {
+  position: relative;
+  flex: 0 1 calc(100% - 6.6em);
+  height: 12px;
+  border-radius: 4px;
+  background: var(--sage);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px 0 0 4px;
+  background: var(--green);
+}
+
+.aim {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: 80%;
+  width: 2px;
+  background: var(--ink);
+}

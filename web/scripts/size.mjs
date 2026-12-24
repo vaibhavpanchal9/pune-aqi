@@ -5,12 +5,14 @@
 // JavaScript and styles are counted as a browser receives them, gzipped. Font files are counted as
 // they are: woff2 is compressed already. Source maps are not counted: a browser fetches them only
 // when its developer tools are open. The limits are the ceilings of docs/decisions.md (2026-12-24).
+//
+// A first visit loads what dist/index.html names. The saved copy is three more small scripts, loaded only
+// when a visitor asks for it: they are counted apart, and the saved answers must be nowhere else.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-// fileURLToPath, not .pathname: a folder name with a blank in it would come out as "%20".
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 const LIMITS = { JavaScript: 100_000, styles: 12_000, fonts: 90_000 };
 
@@ -22,10 +24,17 @@ function files(folder) {
 }
 
 const all = files(DIST);
-const gzipped = (ending) =>
-  all.filter((f) => f.endsWith(ending)).reduce((sum, f) => sum + gzipSync(readFileSync(f), { level: 9 }).length, 0);
-const plain = (ending) => all.filter((f) => f.endsWith(ending)).reduce((sum, f) => sum + statSync(f).size, 0);
-const sizes = { JavaScript: gzipped(".js"), styles: gzipped(".css"), fonts: plain(".woff2") };
+const html = readFileSync(join(DIST, "index.html"), "utf8");
+const named = (file) => html.includes(file.slice(DIST.length));
+const gzip = (list) => list.reduce((sum, file) => sum + gzipSync(readFileSync(file), { level: 9 }).length, 0);
+const scripts = all.filter((file) => file.endsWith(".js"));
+const first = scripts.filter(named);
+const later = scripts.filter((file) => !named(file));
+const sizes = {
+  JavaScript: gzip(first),
+  styles: gzip(all.filter((file) => file.endsWith(".css"))),
+  fonts: all.filter((file) => file.endsWith(".woff2")).reduce((sum, file) => sum + statSync(file).size, 0),
+};
 
 let over = 0;
 for (const [what, bytes] of Object.entries(sizes)) {
@@ -35,19 +44,31 @@ for (const [what, bytes] of Object.entries(sizes)) {
     `${what.padEnd(11)} ${String(bytes).padStart(7)} bytes   limit ${String(limit).padStart(7)}   ${bytes > limit ? "TOO LARGE" : "ok"}`,
   );
 }
-// The saved answers are for the tests and for `npm run dev`. None of them may travel in the built page:
-// words that only the saved answers hold, and no code of the page, must not be in any built script.
+
+// The saved answers are for the tests, for `npm run dev`, and for the saved copy. In the build they may be
+// in the scripts that load later, and in no script of a first visit: words that only the saved answers
+// hold, and no code of the page, must not be there.
 const ONLY_IN_ANSWERS = ["mean_issue_delay_hours", "upstream_lag_after_hours", "residual_ratio", "Panchawati_Pashan"];
-const carried = all
-  .filter((f) => f.endsWith(".js"))
-  .filter((f) => ONLY_IN_ANSWERS.some((name) => readFileSync(f, "utf8").includes(name)));
+const holds = (file) => ONLY_IN_ANSWERS.some((word) => readFileSync(file, "utf8").includes(word));
+const carried = first.filter(holds);
 if (carried.length) {
   over += 1;
-  console.log(`a saved answer is inside the build: ${carried.map((f) => f.slice(DIST.length)).join(", ")}`);
+  console.log(`a saved answer is inside a first visit: ${carried.map((file) => file.slice(DIST.length)).join(", ")}`);
 } else {
-  console.log("saved answers inside the build: none");
+  console.log("saved answers inside a first visit: none");
 }
-const page = gzipped(".html");
+const other = later.filter((file) => !holds(file));
+if (later.length !== 3 || other.length) {
+  over += 1;
+  console.log(
+    `expected three later scripts, the saved copy's answers, and found: ${later.map((file) => file.slice(DIST.length)).join(", ")}`,
+  );
+} else {
+  console.log(
+    `the saved copy ${String(gzip(later)).padStart(7)} bytes   three scripts, loaded only when it is asked for`,
+  );
+}
+const page = gzip([join(DIST, "index.html")]);
 console.log(`the page    ${String(page).padStart(7)} bytes`);
 console.log(
   `in all      ${String(page + sizes.JavaScript + sizes.styles + sizes.fonts).padStart(7)} bytes for a first visit`,

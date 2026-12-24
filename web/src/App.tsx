@@ -1,11 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./App.module.css";
-import { askStation, askStations } from "./api/client";
+import { askStation, askStations, PATIENCE, Refused } from "./api/client";
 import type { Answers, Station, Stations } from "./api/types";
-import { Answer } from "./parts/Answer/Answer";
+import { Answer, type Waiting } from "./parts/Answer/Answer";
+import { Credits } from "./parts/Credits/Credits";
 import { Header } from "./parts/Header/Header";
+import { Hours } from "./parts/Hours/Hours";
+import { Loses } from "./parts/Loses/Loses";
+import shared from "./parts/parts.module.css";
+import { Record } from "./parts/Record/Record";
+import { Runs } from "./parts/Runs/Runs";
+import { savedCopy } from "./saved/copy";
 import fixed from "./text/fixed.json";
-import { titleOf } from "./text/sentences";
+import { savedSentence, titleOf } from "./text/sentences";
 import known from "./text/stations.json";
 
 // The stations the page knows before it asks, the default one first: their short names, and how many sizes
@@ -28,6 +35,9 @@ function stationInAddress(): number | null {
   return Number.isInteger(named) && named > 0 ? named : null;
 }
 
+/** Adding ?saved to the address opens the saved copy straight away. */
+const savedInAddress = (): boolean => new URLSearchParams(window.location.search).has("saved");
+
 function writeAddress(sensorId: number, isDefault: boolean) {
   const address = new URL(window.location.href);
   if (isDefault) address.searchParams.delete("sensor_id");
@@ -39,10 +49,17 @@ export function App() {
   const [stations, setStations] = useState<Station[]>(KNOWN);
   const [wanted, setWanted] = useState<number | null>(stationInAddress);
   const [answers, setAnswers] = useState<Answers | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [waiting, setWaiting] = useState<Waiting>({ kind: "asking" });
+  const [saved, setSaved] = useState(savedInAddress); // show the saved copy, not the live service
+  const [round, setRound] = useState(0); // "Ask again" and "Try again" ask once more
+  const [asking, setAsking] = useState(false); // asking again, with the last answers still on the page
+  const [stale, setStale] = useState(false); // asked again, and no answer came
+  const [pickedTime, setPickedTime] = useState<string | null>(null); // the picked hour, kept when asking again
+  const onThePage = useRef<Answers | null>(null);
+  onThePage.current = answers;
 
   const first = stations[0] as Station;
-  const station = stations.find((s) => s.sensor_id === wanted) ?? first;
+  const station = saved ? first : (stations.find((s) => s.sensor_id === wanted) ?? first); // the saved copy is Pashan's
   const isDefault = station.sensor_id === first.sensor_id;
   const oneTier = station.tiers === 1 || (station.tiers === 0 && answers?.stats?.tiers.length === 1);
 
@@ -55,39 +72,132 @@ export function App() {
     return () => stop.abort();
   }, []);
 
-  // The three answers for the chosen station. Nothing of the station before stays on the page.
+  // The answers for the chosen station: the saved copy if that is asked for, the live service otherwise.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` is here on purpose, it means "ask once more"
   useEffect(() => {
-    const stop = new AbortController();
-    setAnswers(null);
-    setFailed(false);
-    askStation(station.sensor_id, isDefault, stop.signal)
-      .then(setAnswers)
-      .catch(() => {
-        if (!stop.signal.aborted) setFailed(true);
+    let left = false; // the station was changed, or the page was left: whatever comes back is not shown
+    if (saved) {
+      savedCopy().then((copy) => {
+        if (left) return;
+        setAnswers(copy);
+        setStale(false);
       });
-    return () => stop.abort();
-  }, [station.sensor_id, isDefault]);
+      return () => {
+        left = true;
+      };
+    }
+    // The first asking shows that it is asking. Asking again keeps the answers on the page until new ones come.
+    const firstAsking = onThePage.current === null || Boolean(onThePage.current.saved);
+    if (firstAsking) {
+      setAnswers(null);
+      setWaiting({ kind: "asking" });
+    }
+    setAsking(!firstAsking);
+    const stop = new AbortController();
+    const began = Date.now();
+    // The free server sleeps when nobody has asked for a while. Say so if the answer is slow.
+    const ticker = setInterval(() => {
+      const seconds = Math.round((Date.now() - began) / 1000);
+      if (firstAsking && seconds >= 3) setWaiting({ kind: "waking", seconds });
+    }, 1000);
+    const alarm = setTimeout(() => stop.abort(), PATIENCE);
+    const done = () => {
+      clearInterval(ticker);
+      clearTimeout(alarm);
+    };
+    askStation(station.sensor_id, isDefault, stop.signal)
+      .then((arrived) => {
+        done();
+        if (left) return;
+        setAnswers(arrived);
+        setStale(false);
+        setAsking(false);
+      })
+      .catch((problem: unknown) => {
+        done();
+        if (left) return;
+        setAsking(false);
+        if (firstAsking) setWaiting({ kind: problem instanceof Refused ? "refused" : "failed" });
+        else setStale(true); // the page still shows the last answers, and says so
+      });
+    return () => {
+      left = true;
+      done();
+      stop.abort();
+    };
+  }, [station.sensor_id, isDefault, saved, round]);
 
   useEffect(() => {
     document.title = titleOf(station.name);
   }, [station.name]);
 
   function choose(sensorId: number) {
+    setAnswers(null); // nothing of the station before stays on the page
+    setWaiting({ kind: "asking" });
+    setPickedTime(null);
+    setStale(false);
+    setSaved(false);
     setWanted(sensorId);
     writeAddress(sensorId, sensorId === first.sensor_id);
   }
 
-  const hours = answers?.forecast.forecasts.length ?? 0;
+  function askAgain() {
+    setSaved(false);
+    setRound((n) => n + 1);
+  }
+
+  const hours = answers?.forecast.forecasts ?? [];
+  const kept = hours.findIndex((row) => row.target_time === pickedTime);
+  const picked = kept >= 0 ? kept : hours.length - 1; // the hour that was picked, or the one furthest ahead
+  const row = hours[picked] ?? null;
   return (
     <div className={styles.page}>
+      {answers?.saved && (
+        <p className={styles.saved} role="status">
+          <span>{savedSentence(answers.saved)}</span>
+          <button type="button" className={`${shared.button} ${shared.quiet}`} onClick={askAgain}>
+            {fixed.tryLive}
+          </button>
+        </p>
+      )}
       <Header stations={stations} station={station} status={answers?.status ?? null} onChoose={choose} />
-      <main>
-        {failed ? (
-          <p className={styles.failed}>{fixed.noAnswer}</p>
-        ) : (
-          <Answer answers={answers} sensorId={station.sensor_id} oneTier={oneTier} picked={hours - 1} />
+      <main className={asking ? styles.asking : undefined} aria-busy={asking}>
+        <Answer
+          answers={answers}
+          waiting={waiting}
+          sensorId={station.sensor_id}
+          oneTier={oneTier}
+          picked={picked}
+          isDefault={isDefault}
+          onRetry={askAgain}
+          onShowSaved={() => setSaved(true)}
+        />
+        {answers && (
+          <>
+            <Hours
+              forecast={answers.forecast}
+              oneTier={oneTier}
+              picked={picked}
+              onPick={(place) => setPickedTime(hours[place]?.target_time ?? null)}
+            />
+            <Record
+              stats={answers.stats}
+              sensorId={station.sensor_id}
+              row={row}
+              horizonHours={answers.forecast.horizon_hours}
+            />
+            <Loses sensorId={station.sensor_id} stationName={station.name} stats={answers.stats} row={row} />
+            <Runs
+              answers={answers}
+              sensorId={station.sensor_id}
+              isDefault={isDefault}
+              stale={stale}
+              onAgain={askAgain}
+            />
+          </>
         )}
       </main>
+      <Credits />
     </div>
   );
 }

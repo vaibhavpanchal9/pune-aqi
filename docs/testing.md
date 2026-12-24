@@ -1,6 +1,6 @@
 # Tests
 
-563 automated tests in Python (24 Dec 2026). 514 need nothing but Python. 49 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 152 so far.
+563 automated tests in Python (24 Dec 2026). 514 need nothing but Python. 49 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 196 so far.
 
 ## Running them
 
@@ -91,13 +91,14 @@ CI skips a push that only changes `docs/**` or `*.md` files. So a push that chan
 
 ## The frontend's tests
 
-In `web/src/`, beside the code they test. After stage 3, the data and the words (152 tests):
+In `web/src/`, beside the code they test. After stage 4, the whole page (196 tests):
 
 - `styles/tokens.test.ts`: every colour that carries text has at least 4.5 to 1 against cream and against paper, and every colour of a mark or border at least 3 to 1; sage and line are never the colour of text; the contrast numbers in the decisions log are the ones the colours give.
 - `styles/motion.test.ts`: no style file moves anything outside `@media (prefers-reduced-motion: no-preference)`.
 - `logic/time.test.ts`: a time is shown in Indian time, whatever clock the reader's device has; an evening in UTC is already the next day in India; the model's dates are written by their UTC day.
 - `logic/scale.test.ts`: India's six levels, each ending where today's page says it ends; on the drawn scale every level has the same width; the last level has no end, so the drawn scale stops at 500 and nothing is drawn outside it.
 - `logic/hours.test.ts`: the hours ahead on the real forecast: every hour from the first after the moment of asking to the last with a forecast, with its forecast or without; hours without one grouped into runs; the pieces a chart draws, with nothing across a missing hour.
+- `logic/chart.test.ts`: the chart's arithmetic on the real forecast: a line at the end of each of India's levels in sight, the night shaded, the hours along the bottom, the line and the range in pieces with nothing across a missing hour, everything inside the drawing also on a phone, and the forecast nearest to the pointer.
 - `logic/record.test.ts`: the record as the page reads it: the main model live and in the test, each size of the model with its hours, the numbers shown only from 24 checked hours on, "short" below seven days of hours.
 - `api/shape.test.ts`: the check of an answer's shape: every real saved answer passes; a refusal, an answer of another kind, or one with a part missing or of the wrong kind does not; a forecast in a wrong shape is no answer, a record or a status in a wrong shape is left out and the forecast still shown; how long the answers took.
 - `text/sentences.test.ts`: every sentence that is built from numbers, written out in today's page's words, on the real answers of 24 December 2026: the hour, its level, its range, when it was written, the status line, the hours without a forecast, the record, the rule's numbers, "This station's forecast", the facts under "How it runs". And the places that are meant to differ: the record under 24 checked hours, "1 hour", "1 time".
@@ -105,16 +106,18 @@ In `web/src/`, beside the code they test. After stage 3, the data and the words 
 - `old-page.test.ts`: the judge itself: today's page, run here, writes what it wrote that night.
 - `explain/explain.test.tsx`: the scale names all six levels and marks the forecast's; ten dots, eight filled; the picture of the air has one speck for each microgram, every one drawn (900 for 900), each always in the same place, and its words are right for 1 and for 0.
 - `parts/Answer/Answer.test.tsx`: the answer for an hour; the three sentences about 24-hour averages directly under the scale; the record under the answer; the page with no hour ahead, for a station with one model size and for one with smaller models; a station with nothing checked yet shows the test's numbers by their name; with 1, 5 or 23 hours checked (made-up records) no number of the live record is on the page, and from 24 on it is.
-- `App.test.tsx`: one title; for Pashan the page asks the three plain addresses it always asked, and `/stations`; the status line; the two stations as two buttons, and the station in the address; a station the page does not know yet; no answer from the service; the sentences about 24-hour averages are on the page once.
+- `parts/parts.test.tsx`: each part under the answer: the hours ahead with the chart and the table that folds away, hours without a forecast named and shown as "no forecast"; the record live and in the test, short, missing, with nothing checked, and for each size of the model (a size under 24 checked hours shows its count and no number); "written, then checked" with the times of the picked hour, and nothing but times for every hour; where it loses for each station, with its parts that fold away; how it runs with its links; the credits.
+- `App.test.tsx`: the whole page and what a visitor can do on it: one title and four parts; for Pashan the page asks the three plain addresses it always asked, and `/stations`; the two stations as two buttons, and the station in the address; moving along the chart picks another hour and the answer changes; asking again keeps the picked hour, and says so when no answer comes; no answer at first, with "Try again" and the saved copy; `?saved`; a slow service ("Waking the service.", counted) and one given up on after 75 seconds; a station the service refuses; every link leads to the service, to the repository on GitHub or to a licence packed in with the page, and the documents are linked in the repository.
+- `text/all-words.test.tsx`: the page is drawn in each of its states, and every fixed, every approved and every waiting sentence must be found in one of them. A sentence that is in the files and never on the page fails this test.
 - `rules.test.tsx`: the rule for every state of the page, that a level's name is never shown without the three sentences about 24-hour averages: every hour of the real forecast, a made-up forecast in each of the six levels and at 0 and 900, no hour ahead, no answer, and the whole page through a change of station. The check itself is tested too.
 
 Two things hold for every test, set up in `test-setup.ts`. A test never asks the internet: `fetch` is replaced by one that fails, and each test that needs answers gets the saved ones from `web/fixtures/`. And after every test that drew the whole page, the page is asked the rule above, whatever state the test left it in.
 
 `text/same-words.test.ts` and `old-page.test.ts` need today's page. They go when today's page goes; the written-out sentences in `text/sentences.test.ts` stay.
 
-**The look in a real browser** is not one of these tests and is not in CI: `npm run build && node browser/look.mjs`, in `web/`. It opens the built page in the Chrome that is installed on the Mac, with an empty temporary profile and no window, answers the page from the saved answers, and refuses any other address. It writes pictures into `web/browser/pictures/` (not in git) for a person to look at. For every picture it also checks: no fault that axe can find, nothing sticks out to the side, the picture of the air draws as many specks as its words say, none of them cut off, and no level's name is shown without the three sentences about 24-hour averages. It ends with an error if any check fails.
+**The look in a real browser** is not one of these tests and is not in CI: `npm run build && node browser/look.mjs`, in `web/`. It opens the built page in the Chrome that is installed on the Mac, with an empty temporary profile and no window, answers the page from the saved answers, and refuses any other address. It writes pictures of the whole page into `web/browser/pictures/` (not in git) for a person to look at: both stations on a desktop and on a phone, the page at 320 pixels with every fold open, and the states "hours without a forecast", "no answer" and "saved copy". For every picture it also checks: no fault that axe can find, nothing sticks out to the side, the picture of the air draws as many specks as its words say, none of them cut off, and no level's name is shown without the three sentences about 24-hour averages. It ends with an error if any check fails.
 
-**The size limit** (`npm run size`, in CI) also checks that no saved answer travels in the built page.
+**The size limit** (`npm run size`, in CI) counts what a first visit loads. It also checks that no saved answer is in a script of a first visit: the saved copy is three small scripts of its own, loaded only when a visitor asks for it.
 
 ## Not tested, and why
 

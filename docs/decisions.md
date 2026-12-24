@@ -3044,3 +3044,78 @@ the database tests among them. The live page stays today's page: `docs/index.htm
    three states I should see.
 
 Stage 4 goes to the branch `react-page`. Main does not move for it until I have seen it.
+
+## 2026-12-24 (9) — the page, stage 4: the rest of the page is built; it goes to the branch, and main waits until I have seen it
+
+**Stage 4, the rest of the page.** Under the answer the page now has four parts and the credits, in today's
+words:
+
+- **The hours ahead.** A title that says how many hours have a forecast, the chart (the forecast as a line, its
+  range as a shade, India's levels named at the side, the night shaded), the sentence that names the hours
+  without a forecast and says why, and the same hours as a table that folds away. Moving along the chart, or
+  the arrow keys, picks an hour, and the answer above changes with it. Under the drawing lies a slider of the
+  browser's own, so the keys and a screen reader work as they do on any slider.
+- **How it has done so far.** The live record next to the test's, as two bars and as readings in 100, today's
+  notes, the line "written, then checked", and the same record for each size of the model, folded away.
+- **Where it loses.** What the model does not know and where it lost in the test. The weather test, the other
+  stations and, for Nigdi, "This station's forecast" fold away. The title of the first two is a sentence out of
+  the folded text itself: "So the weather is not used." and "One passed: Transport Nagar-Nigdi."
+- **How it runs.** The five steps, the facts, the links, when the answers are from, and "Ask again".
+- **The credits.** Where the readings come from, who built the page, the typefaces with their licences. The
+  three sentences about 24-hour averages are not here: they stand once, under the scale.
+
+**Every state of today's page is there:** asking; "Waking the service." with its count after three seconds;
+no answer, with "Try again" and "Show a saved copy"; given up after 75 seconds; the saved copy with its line at
+the top and `?saved` in the address; no forecast ahead; nothing checked yet; a short record; a record that did
+not arrive; late readings; a stopped job; a change of station, after which nothing of the station before stays.
+Asking again keeps the picked hour and what is on the page, and says so if no answer comes.
+
+**The four rules of entry (8), and how each is held.**
+
+1. *The timeline shows times only.* A test draws it for every hour of the real forecast, takes its three times
+   away, and no digit may be left. It has no forecast, no range and no measured value.
+2. *Every new sentence is on the list.* The list is below. `web/src/text/all-words.test.tsx` draws the page in
+   each of its states and holds that every fixed, every approved and every waiting sentence is found in one.
+3. *Links to the documents point into the repository on GitHub.* A test holds that every link on the page
+   leads to the service, to the repository on GitHub, or to one of the two licence files that are packed in
+   with the page, and that no link ends in `.md` beside the page.
+4. *Pictures of the whole page* are made by `web/browser/look.mjs`: both stations on a desktop and on a phone,
+   the page at 320 pixels with every fold open, and the states "hours without a forecast", "no answer" and
+   "saved copy".
+
+**New sentences, waiting for my yes** (`web/src/text/drafts.json`).
+
+- The line "written, then checked": its title "Written, then checked", and its points "The reading it starts from",
+  "The hour it is for" and "Checked when the reading for that hour arrives". The second point is today's "Written down".
+- Plain words on tap, each a question with its answer:
+  "What is PM2.5?" "PM2.5 is the dust in the air whose grains are 2.5 thousandths of a millimetre across or smaller. It is far too fine to see."
+  "What is µg/m³?" "A microgram is a millionth of a gram. µg/m³ says how many micrograms of this dust are in one cubic metre of air."
+  "What is the range?" "A forecast is one number, and it will be a little off. The range says how far: the real reading should fall inside it eight times in ten."
+  "What is “same as now”?" "It is the simplest guess there is. A forecast is worth something only when it misses by less than this guess does."
+  "What is the average miss?" "How far the forecasts were from the real readings, on average over all checked hours. Too high and too low count the same."
+- Three links to the documents in the repository: "The log of decisions", "The service, described", "The runbook".
+- The credits: "The typefaces are Hind and Newsreader, used under the SIL Open Font License." with the links "Hind's licence" and "Newsreader's licence".
+- For a station that the service does not serve: "The service has no forecast for this station."
+
+**Removed, waiting for my yes** (`web/src/text/changes.json`): "The hours ahead". Today it stands over the chart
+only while the page waits or has no hour ahead. The new page draws no chart then, and over a chart the title
+says how many hours it shows.
+
+**The saved copy** is now Pashan's three answers of 24 December, the same files the tests use. Today's page
+carries a copy of 28 November inside itself. The new page loads its copy only when a visitor asks for it: a
+first visit does not carry it, and `npm run size` checks that.
+
+**Built this way, for me to look at.** The record stands on the page twice: one row at a glance under the
+answer, as in the look I approved, and in full in its own part. With no hour ahead the part "the hours ahead"
+is not drawn. While the page has no answers, it shows the answer's place and the credits, and no other part.
+
+**Found by the picture at 320 pixels:** a table that scrolls sideways on so narrow a screen could not be
+reached by keyboard. Both tables can now take the focus, each named by the title it folds under.
+
+**Two older tests of the page were made exact.** The whole page shows the number of the picked hour three
+times (the answer, the chart, the table) and has more than one line for a screen reader. The two tests now
+say which element they mean. What they check is unchanged.
+
+**The numbers of stage 4.** 196 frontend tests (152 before). 563 Python tests, as before. A first visit loads
+168,003 bytes, compressed: JavaScript 84,175, styles 4,067, typefaces 78,932, against limits of 100,000,
+12,000 and 90,000. The saved copy is 2,661 bytes more, when it is asked for.

@@ -12,8 +12,11 @@ API itself, on a local database of made-up rows in the same state, and compares 
 answer and its kind of value with the API's. If the service's answers change, that test fails: then new
 answers are saved here, and the page's types in `../src/api/types.ts` follow.
 
-`npm run dev` feeds the page with these answers in place of the service. They never travel in the built page:
-`npm run size` checks that.
+`npm run dev` feeds the page with these answers in place of the service.
+
+Pashan's three are also the page's saved copy: what a visitor can ask for when the service does not answer.
+The page then says at its top that they are not live, and when they were taken. A first visit does not carry
+them: they are loaded only when the copy is asked for, and `npm run size` checks that.
 
 ## 2026-12-24
 

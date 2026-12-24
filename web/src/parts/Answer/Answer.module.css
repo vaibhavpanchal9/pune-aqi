@@ -15,7 +15,8 @@
     "number picture"
     "level level"
     "range range"
-    "written written";
+    "written written"
+    "words words";
   gap: var(--gap-5) var(--gap-6);
   padding: var(--gap-6) var(--gap-6) var(--gap-5);
 }
@@ -46,6 +47,20 @@
   max-width: var(--measure);
   font-size: var(--text-small);
   color: var(--ink-2);
+}
+
+/* plain words on tap, for the terms of this screen */
+.words {
+  grid-area: words;
+  margin-top: calc(-1 * var(--gap-3));
+}
+
+/* the two buttons when no answer came */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3);
+  padding: 0 var(--gap-6) var(--gap-6);
 }
 
 .when {
@@ -120,13 +135,18 @@
       "level"
       "picture"
       "range"
-      "written";
+      "written"
+      "words";
     gap: var(--gap-5);
     padding: var(--gap-4) var(--gap-4) var(--gap-5);
   }
 
   .plain {
     padding: var(--gap-5) var(--gap-4);
+  }
+
+  .actions {
+    padding: 0 var(--gap-4) var(--gap-5);
   }
 
   .when {

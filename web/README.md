@@ -47,7 +47,7 @@ of answers and compares every sentence it writes with this project's sentence fo
 npm run build && node browser/look.mjs
 ```
 
-Pictures of the built page, on a desktop and on a phone, in `browser/pictures/` (not in git). The script uses
+Pictures of the whole built page, on a desktop and on a phone, in `browser/pictures/` (not in git). The script uses
 the Chrome that is installed on this computer, with an empty temporary profile and no window, and downloads
 nothing. The page gets its answers from `fixtures/`, and a request to any other address is refused and
 reported. A picture whose name starts with `made-up` shows made-up numbers, for a state the real answers do
