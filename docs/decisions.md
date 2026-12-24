@@ -2836,10 +2836,10 @@ Smaller, and not enough: averages only from 24 checked hours on. That closes the
 second open: at 24 hours a new reading is still found to within 0.245 µg/m³.
 
 **Can it wait for the next deploy of the API?** Nothing breaks if it waits, and the readings themselves are
-free to read at OpenAQ. What is broken is our own rule, that the service publishes no reading. No deploy of
-the API is planned before the repair, which comes after the report of 8 January. Until then every newly
-checked hour can be worked out, and Nigdi's first days almost exactly. So the proposal is a small deploy of
-its own, soon after a yes, and not with the repair.
+free to read at OpenAQ. What it weakens is our own rule: the service publishes no reading, but a reading can
+be worked out from what it publishes. No deploy of the API is planned before the repair, which comes after the
+report of 8 January. Until then every newly checked hour can be worked out, and Nigdi's first days almost
+exactly. So the proposal is a small deploy of its own, soon after a yes, and not with the repair.
 
 **A third way, through the forecasts themselves. No change to `/stats` closes it.** It was looked at because
 the proposal says what can still be worked out. A forecast is a formula of readings, and the formula is
@@ -2990,3 +2990,57 @@ JavaScript 76,703, styles 2,792, typefaces 78,932, against limits of 100,000, 12
 
 The database tests ran on my Mac for this stage, on the local Postgres in Docker, with CI's rule that nothing
 may be skipped. Its image was on the Mac already; nothing was downloaded.
+
+## 2026-12-24 (8) — the test that read the minute is repaired; the new sentence and five rewordings are approved; the branch goes to main; stage 4 begins
+
+**The test that depended on the minute is repaired** (Vaibhav, 24 December: yes). The test of entry (7) now
+accepts an age from 8.0 to 9.0 hours, which is what its own readings give at any minute of the hour. Shown
+inside the three minutes: at 12:57:25 UTC the test as it was failed, and at 12:57:30 the repaired one passed.
+Then all 563 Python tests passed between 12:57 and 12:59:48 UTC.
+
+**Looked once for other tests that read the clock in the same way.** Three Python test files read the clock.
+`tests/test_api.py` reads it once, to make its made-up answers. `tests/test_weather_live_check.py` checks only
+that a time lies between two readings of the clock. `tests/test_db_integration.py` makes its times in two
+ways: so many whole hours before the hour the test runs in (`ago`, on 56 lines), or so many hours before this
+second (`now() - timedelta`, on 8 lines). Four places check an age. Three of them make their reading to the
+second, so its age is the same at every minute. Only the repaired test made its reading on the whole hour and
+then looked for its age as a number. The other uses of the whole hour feed counts of hours and the question
+whether an hour is ahead or past, and those do not move within an hour: a window of 24 hours always holds 24
+whole hours. The runs agree: every Python test passed in minutes 57 to 59 and in minutes 0 to 3. The frontend's
+code does not read the clock, and its browser script sets the browser's clock.
+
+What is left, and not changed: a database test that is running at the very second an hour turns. It fixes
+"this hour" when it starts, and the database's clock moves on. The 49 database tests take about 7 seconds, so
+this can happen in about 7 seconds of an hour. It has not been seen.
+
+**The new sentence: yes, with its second sentence, in all three forms** (Vaibhav, 24 December). "5 forecasts
+have been checked so far. The record is shown when 24 are checked." For one: "1 forecast has been checked so
+far." For a station with smaller models: "5 forecasts of the main model have been checked so far." They are in
+`web/src/text/approved.json` now.
+
+**The five rewordings: yes, all five** (Vaibhav, 24 December). "1 forecast", "1 hour" and "1 time", where
+today's page writes "1 forecasts", "1 hours" and "1 times". "A small service reads the database and answers
+four questions." And "A React project in TypeScript.", after "Built by Vaibhav Panchal.". `changes.json` has
+the day of the yes with each. Nothing waits in `web/src/text/drafts.json` now.
+
+**Entry (5): I have read it, and changed one sentence before it reached main.** It said: "What is broken is our
+own rule, that the service publishes no reading." That is too strong, because the service still publishes no
+reading. It now says: "What it weakens is our own rule: the service publishes no reading, but a reading can be
+worked out from what it publishes." The entry was on the branch `react-page` only, and the last paragraph of
+its decision stays.
+
+**The branch goes to main** (Vaibhav, 24 December: yes for that push). Stages 2 and 3 and the answers of
+today reach main together, after two checks: no path that differs between main and the branch is one of
+Render's eleven paths or a file the hourly job loads; and every test passes on exactly the committed files,
+the database tests among them. The live page stays today's page: `docs/index.html` does not change.
+
+**Stage 4, the rest of the page: yes, with four rules** (Vaibhav, 24 December).
+
+1. The timeline "written, then checked" shows times only, never a measured value.
+2. Every new sentence, the plain words on tap among them, comes on the list for my yes.
+3. Links to the documents (the decisions, the API, the runbook) point to the repository on GitHub, not to
+   files beside the page. After the switch, Pages will no longer serve `docs/`.
+4. At the end, pictures of the whole page open on my screen: desktop and phone, both stations, and the two or
+   three states I should see.
+
+Stage 4 goes to the branch `react-page`. Main does not move for it until I have seen it.

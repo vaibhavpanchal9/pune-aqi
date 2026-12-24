@@ -17,8 +17,9 @@ Read the README and the newest entries of the decisions log before changing how 
   "2026-12-23 (2)" (the launch) and "2026-12-23 (3)" (what waits).
 - **In work: the page rebuilt as a React project, in `web/`.** It is not live: until the switch, the live
   page is `page/` as it is. The rules it is built by, and its steps: `docs/decisions.md`, entries
-  "2026-12-24" and "2026-12-24 (2)", and for its words and its rules "2026-12-24 (4)" and "2026-12-24 (6)".
-  Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
+  "2026-12-24" and "2026-12-24 (2)", and for its words and its rules "2026-12-24 (4)", "2026-12-24 (6)" and
+  "2026-12-24 (8)". Read them before touching `web/`. It does not depend on the report, the repair or the
+  tag below.
 - **What waits, in this order:**
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then

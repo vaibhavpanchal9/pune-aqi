@@ -1,14 +1,15 @@
 // The sentences that are built from the service's numbers. Each is today's page's sentence, word for word:
 // only the numbers, the times and the names change. The fixed sentences are in fixed.json.
-// Three places differ from today's page, and each is on the list in changes.json or among the drafts:
-// the record under 24 checked hours, "1 hour" for "1 hours", and "1 time" for "1 times".
+// Three places differ from today's page. Vaibhav said yes to each on 24 December 2026, and each is on the
+// list in changes.json or among the approved sentences: the record under 24 checked hours, "1 hour" for
+// "1 hours", and "1 time" for "1 times".
 import type { Answers, ForecastRow, Stats, Status, WalkForward } from "../api/types";
 import { runsOf } from "../logic/hours";
 import { one, thousands, whole } from "../logic/numbers";
 import { judged, recordOf } from "../logic/record";
 import { category } from "../logic/scale";
 import { clock, dayMonth, shortDay, spokenHour, utcDay, weekday } from "../logic/time";
-import drafts from "./drafts.json";
+import approved from "./approved.json";
 import fixed from "./fixed.json";
 
 export { RECORD_FROM, recordOf } from "../logic/record";
@@ -142,10 +143,10 @@ export function hourLabel(time: number | string): string {
 
 // ---------------------------------------------------------------- the record
 
-/** New, and waiting for a yes: "5 forecasts have been checked so far. The record is shown when 24 are checked." */
+/** New, approved on 24 December 2026: "5 forecasts have been checked so far. The record is shown when 24 are checked." */
 function checkedSoFar(checked: number, severalTiers: boolean): string {
   const what = `${thousands(checked)} ${checked === 1 ? "forecast" : "forecasts"}${severalTiers ? " of the main model" : ""}`;
-  return `${what} ${checked === 1 ? drafts.hasBeenChecked : drafts.haveBeenChecked} ${drafts.recordFrom}`;
+  return `${what} ${checked === 1 ? approved.hasBeenChecked : approved.haveBeenChecked} ${approved.recordFrom}`;
 }
 
 /** The first sentence of the record. */
@@ -159,7 +160,7 @@ export function recordIntro(stats: Stats): string {
 }
 
 export const liveLabel = (since: string): string => `Live, since ${since}`;
-/** "606 hours". Reworded, and waiting for a yes: "1 hour", where today's page writes "1 hours". */
+/** "606 hours". Reworded, approved on 24 December 2026: "1 hour", where today's page writes "1 hours". */
 export const hoursLabel = (checked: number): string => (checked === 1 ? "1 hour" : `${thousands(checked)} hours`);
 export const testLabel = (scored: number): string => `over all ${thousands(scored)} scored hours`;
 export const inHundred = (share: number): string => `${whole(100 * share)} in 100`;
@@ -216,7 +217,7 @@ export function factsOf(answers: Answers, sensorId: number): string[] {
   if (forecast.station) facts.push(`The station's official name is ${forecast.station}.`);
   if (status) {
     const runs = status.pipeline.runs_last_24h;
-    // reworded, and waiting for a yes: "1 time", where today's page writes "1 times"
+    // reworded, approved on 24 December 2026: "1 time", where today's page writes "1 times"
     facts.push(
       runs === 1 ? "The job ran 1 time in the last 24 hours." : `The job ran ${runs} times in the last 24 hours.`,
     );

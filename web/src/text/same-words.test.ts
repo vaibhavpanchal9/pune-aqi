@@ -1,7 +1,7 @@
 // The same words: today's page and the new project are given the same answers, and what today's page writes
 // is compared with the new project's sentences, letter for letter. Today's page is docs/index.html, the file
 // that is live; old-page.ts runs its own script. Where the new page is meant to differ, the difference is on
-// the list (changes.json, drafts.json) and has a test of its own in sentences.test.ts.
+// the list (changes.json, approved.json) and has a test of its own in sentences.test.ts.
 import { afterEach, expect, test } from "vitest";
 import type { Answers, Forecast, Station } from "../api/types";
 import { hoursAhead, withoutForecast } from "../logic/hours";

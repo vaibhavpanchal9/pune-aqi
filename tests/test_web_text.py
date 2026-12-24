@@ -149,7 +149,9 @@ def test_what_waits_for_a_yes_is_not_yet_among_the_fixed_or_the_approved_sentenc
     assert not set(drafts.values()) & (set(fixed.values()) | set(approved.values()))
     changes = sentences("changes.json")
     new_words = {entry["new"] for entry in changes["reworded"]}
-    assert drafts["step4"] in new_words and drafts["builtWith"] in new_words
+    assert approved["step4"] in new_words and approved["builtWith"] in new_words      # a reworded sentence that has its yes
+    waiting = {entry["new"] for entry in changes["reworded"] if entry["yes"] is None}
+    assert waiting <= set(drafts.values()) | {"1 forecast", "1 hour", "1 time"}         # one without a yes is still a draft
 
 
 # ------------------------------------------------------------------ the fixed numbers in the new page's text

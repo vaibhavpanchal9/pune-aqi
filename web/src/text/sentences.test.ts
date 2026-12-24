@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { Forecast, ForecastRow, Status } from "../api/types";
 import { hoursAhead, withoutForecast } from "../logic/hours";
 import { madeUpChecked, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
-import drafts from "./drafts.json";
+import approved from "./approved.json";
 import {
   askedSentence,
   availabilitySentence,
@@ -150,7 +150,7 @@ test("for a station with smaller models the few checked forecasts are named as t
 
 test("the number in the new sentence is the rule's own number, and no number of the record is in the sentence", () => {
   expect(RECORD_FROM).toBe(24);
-  expect(drafts.recordFrom).toBe(`The record is shown when ${RECORD_FROM} are checked.`);
+  expect(approved.recordFrom).toBe(`The record is shown when ${RECORD_FROM} are checked.`);
   const said = recordIntro(madeUpChecked(nigdi.stats, 5));
   for (const number of ["12.3", "15.7", "80", "3.2", "40.1", "December"]) expect(said).not.toContain(number);
 });

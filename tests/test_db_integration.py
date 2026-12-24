@@ -909,11 +909,14 @@ def test_a_reading_that_came_after_its_target_hour_began_is_not_held_against_the
 
 
 def test_the_healthcheck_says_when_the_readings_of_a_one_tier_models_station_are_old(conn, capsys, one_tier_live):
-    db.insert_measurements(conn, readings_of(OTHER, 240, 8))                 # the newest is 8 hours old
+    db.insert_measurements(conn, readings_of(OTHER, 240, 8))                 # the newest is 8 whole hours before this hour
     saved_after(conn, OTHER, hours=4)
     code, out = run_healthcheck(capsys)
     assert code == 0 and "STATUS: OK\n" in out                               # Pashan's readings are fresh: no upstream lag
-    assert f"LATE: the newest reading of sensor {OTHER} is 8." in out and "h old. The job stays green" in out
+    # So its age is 8.0 hours when this hour begins and 9.0 when it ends: the test must pass at every minute.
+    # It looked for "is 8." and failed from minute 57 on, when the age is written as 9.0 (docs/decisions.md, 2026-12-24 (7)).
+    late = re.search(rf"LATE: the newest reading of sensor {OTHER} is (\d+\.\d) h old\. The job stays green", out)
+    assert late and 8.0 <= float(late.group(1)) <= 9.0
 
 
 def without_the_lines_per_model(out):
