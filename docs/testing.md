@@ -80,6 +80,18 @@ These tests create and drop databases, so three rules keep real data safe:
 
 **A known limit: the turn of an hour.** A database test fixes "this hour" when it starts, and the database's clock moves on. A test that is running at the very second an hour turns can therefore fail for no reason. The 49 database tests take about 7 seconds, so this can happen in about 7 seconds of an hour. It has not been seen. A run that fails this way passes when it is run again. One test did depend on the minute and failed in the last three minutes of every hour; it was repaired on 24 December 2026 (`docs/decisions.md`, 2026-12-24 (7) and (8)).
 
+**A known limit: a run right after the Mac has slept.** Seen once, on 25 December 2026. The check on exactly the committed files gave `1 failed, 571 passed`. The same files, run again three minutes later, gave `572 passed`. The Mac's own log (`pmset -g log`) says that it had slept for 260 seconds and woke at 17:03:33; the failed run began at 17:03:38. The name of the failed test is not known: only the last line of that run's output had been kept.
+
+The likely cause, not proven: the test database runs inside Docker, and Docker's clock can lag behind the Mac's for a while after a sleep. Some database tests write rows by the Mac's clock and read their age by the database's clock. A trial showed what that does: with the two clocks up to 170 seconds apart all 49 database tests pass, and from 185 seconds apart two fail, because an age of "2.0 h" becomes "1.9 h" (`test_status_for_another_served_station_is_about_that_station_and_pashans_stays_pashans` and `test_today_s_healthcheck_printed_these_lines_and_the_new_one_still_prints_them_first`). What is not proven: the two clocks were not compared at the moment of the failed run. When they were compared half an hour later they agreed.
+
+CI cannot have this: there the tests and the Postgres run on one machine, with one clock, and that machine does not sleep.
+
+What is done before each run of the database tests on the Mac since then:
+
+1. The two clocks are compared: `date -u` and `docker exec pune-aqi-db-1 date -u`. If they are more than 5 seconds apart, the run waits.
+2. The Mac is kept awake while the check runs: `caffeinate -i` in front of the command.
+3. The whole output of the run is written to a file, and the names of failed tests are printed from it: never the last line alone.
+
 ## In CI
 
 `.github/workflows/ci.yml` starts an empty `postgres:16-alpine` next to the tests (a service container), at the same address as the local one. The tests run on Python 3.12 and 3.14.

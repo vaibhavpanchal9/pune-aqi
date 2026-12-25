@@ -3433,3 +3433,21 @@ and that no job has a rule of its own. The Python tests are 572 now.
 5. The page on my Mac is stopped.
 
 After the switch, a new task, as a plan only: tidy the repository. Nothing is changed for it before my yes.
+
+## 2026-12-25 (6) — one test failed once, right after the Mac had slept; the branch is pushed only after one more clean check
+
+The check on exactly the committed files of the commit of entry (5) gave `1 failed, 571 passed`. The same
+files gave `572 passed` three minutes later. The push of the branch was stopped, and I was told.
+
+What is known: the Mac had slept for 260 seconds and woke 5 seconds before the failed run began. A trial
+showed that two database tests fail when the test database's clock and the Mac's are more than 180 seconds
+apart. What is not known: which test failed, because only the last line of the output had been kept, and
+whether the clocks were apart at that moment. So the cause is likely and not proven. `docs/testing.md` has the
+whole of it as a known limit.
+
+**My decision** (Vaibhav, 25 December): not to push on the strength of the second run alone. The check runs
+once more, with the two clocks compared first, the Mac kept awake, and the full output kept. If everything
+passes, the branch is pushed. If a test fails, its name and its output come to me, and nothing is pushed.
+
+From now on this is how the database tests are run on my Mac before a push: the clocks compared, the Mac
+kept awake, the whole output kept.
