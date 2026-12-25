@@ -3,6 +3,9 @@ name: ci
 # Every push that changes code runs the whole test suite on two Python versions, builds the API image,
 # and checks and builds the frontend in web/. Pushes that only touch docs, notes, results or figures are skipped.
 #
+# On main, when every one of these jobs has passed, the last job deploys the page: the same build that the
+# web job checked, on the same commit. A commit with a failing test is never deployed (docs/deploy.md).
+#
 # The tests job starts its own empty Postgres (a "service container") next to the tests, so the SQL is
 # run for real: tests/test_db_integration.py applies schema.sql to it and exercises every query.
 # That Postgres holds only made-up test rows and is deleted when the job ends. The cloud database is
@@ -79,7 +82,7 @@ jobs:
       - run: docker build -t pune-aqi-api .
 
   # The frontend in web/: the same five checks as `npm run check` on a laptop. It builds the page and
-  # deploys nothing. No package runs a script while it is installed (web/.npmrc).
+  # deploys nothing itself. No package runs a script while it is installed (web/.npmrc).
   web:
     name: web (lint, types, tests, build, size)
     runs-on: ubuntu-latest
@@ -105,3 +108,30 @@ jobs:
         run: npm run build
       - name: size limit
         run: npm run size
+      # On main the build that was just checked is kept for the deploy job. Keeping it deploys nothing.
+      - name: keep the checked build for the deploy
+        if: success() && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  # The live page on GitHub Pages. This job starts only when every job above has passed in this same run:
+  # it needs them all, GitHub skips a job when a job it needs has failed or was skipped, and its condition
+  # says success() in so many words. One run is one commit, so the tests passed on the commit that is
+  # deployed. The job builds nothing and checks out nothing: it deploys the build that the web job kept.
+  # It runs for main alone, and it is the only job that may write anything.
+  deploy:
+    name: deploy the page (only after every other job has passed)
+    needs: [tests, image, web]
+    if: success() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write          # to deploy to GitHub Pages
+      id-token: write       # lets Pages check that the deploy comes from this repository's main branch
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

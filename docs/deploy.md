@@ -64,3 +64,40 @@ folder of the `main` branch (repository Settings > Pages > Deploy from a branch 
 - **Everything in `docs/` has a web address now.** These documents were public on GitHub already.
 - **Render ignores the page.** `docs/` is not in the build filter of `render.yaml`, so a change to the
   page does not rebuild the API.
+
+## The page as a React project, deployed by CI (prepared 25 Dec 2026)
+
+From the day of the switch on, this section replaces the one above. Until then the one above holds. The
+switch is two things on the same day, in this order: Vaibhav sets the Source of Pages to "GitHub Actions"
+(repository Settings > Pages > Build and deployment), and after that the commit with the deploy job reaches
+main (`decisions.md`, 2026-12-25 (4)).
+
+- **Who deploys.** The last job of `.github/workflows/ci.yml`, named `deploy`. No other workflow can.
+- **When.** On main alone, and only when every other job of the same run has passed: the Python tests on
+  both versions, with the database and with no test skipped; the build of the API's image; and the
+  frontend's lint, type check, tests, build and size limit. The job names all of them under `needs`, and
+  GitHub skips a job when a job it needs has failed or was skipped. One run is one commit, so the tests
+  passed on the commit that is deployed.
+- **What.** The build that the `web` job checked and measured. Its last step keeps `web/dist` as the run's
+  Pages artifact, and the deploy job hands that artifact to Pages. Nothing is built a second time.
+- **With which rights.** Every job may read the repository, and nothing else. The deploy job alone has
+  `pages: write` and `id-token: write`: the two rights that GitHub's documentation names as the least a
+  deploy needs. It checks out nothing and runs no command.
+- **With which actions.** GitHub's own, each with its version: `actions/upload-pages-artifact@v5` and
+  `actions/deploy-pages@v5` (on 25 December 2026 both stood at v5.0.1), next to `actions/checkout@v5`,
+  `actions/setup-python@v6` and `actions/setup-node@v7`, which CI used before.
+- **Held by tests.** The deploy cannot be tried before the switch. `tests/test_deploy_page.py` reads the
+  workflow file and holds every point above.
+- **A push that CI skips deploys nothing.** CI skips a push that only changes documents, results or figures.
+  The page is built from `web/` alone, so such a push changes nothing on it.
+- **To deploy again without a change:** in the repository's Actions tab, run the newest `ci` run of main
+  again. It tests again, and then deploys.
+- **A newer push stops an older run.** CI keeps one run per branch. A push to main while a run is going
+  cancels that run, its deploy too. The new run deploys if it passes.
+- **`docs/` is no longer served.** With the Source "GitHub Actions", Pages serves what the deploy job hands
+  it: the built page. The documents stay in the repository, and the page's links to them lead to GitHub.
+  `docs/index.html`, the old page, stays in the repository as the way back.
+- **The way back.** Vaibhav sets the Source back: "Deploy from a branch", `main`, `/docs`, Save. Then a new
+  commit takes the deploy job out of `ci.yml` and puts the README's words back, so that a later run does
+  not deploy over the old page. GitHub's documentation does not say what Pages serves between a change of
+  the Source and the next deploy, so a gap of a few minutes is possible each way.

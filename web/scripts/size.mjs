@@ -1,6 +1,7 @@
 // How large is the built page, and is it inside its limits?
 //
 //   npm run build && npm run size
+//   npm run size -- --write ../results/page_size_<the day>.txt     the same, and the lines go into that file
 //
 // JavaScript and styles are counted as a browser receives them, gzipped. Font files are counted as
 // they are: woff2 is compressed already. Source maps are not counted: a browser fetches them only
@@ -9,7 +10,7 @@
 // A first visit loads what dist/index.html names. The saved copy is three more small scripts, loaded only
 // when a visitor asks for it: they are counted apart, and the saved answers must be nowhere else.
 // The build must hold nothing of the states of development: they show made-up numbers.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -40,11 +41,17 @@ const sizes = {
   fonts: all.filter((file) => file.endsWith(".woff2")).reduce((sum, file) => sum + statSync(file).size, 0),
 };
 
+// Every line is printed, and kept: with `--write <file>` the same lines go into that file, for the README.
+const lines = [];
+const say = (line) => {
+  lines.push(line);
+  console.log(line);
+};
 let over = 0;
 for (const [what, bytes] of Object.entries(sizes)) {
   const limit = LIMITS[what];
   if (bytes > limit) over += 1;
-  console.log(
+  say(
     `${what.padEnd(11)} ${String(bytes).padStart(7)} bytes   limit ${String(limit).padStart(7)}   ${bytes > limit ? "TOO LARGE" : "ok"}`,
   );
 }
@@ -57,20 +64,18 @@ const holds = (file) => ONLY_IN_ANSWERS.some((word) => readFileSync(file, "utf8"
 const carried = first.filter(holds);
 if (carried.length) {
   over += 1;
-  console.log(`a saved answer is inside a first visit: ${carried.map((file) => file.slice(DIST.length)).join(", ")}`);
+  say(`a saved answer is inside a first visit: ${carried.map((file) => file.slice(DIST.length)).join(", ")}`);
 } else {
-  console.log("saved answers inside a first visit: none");
+  say("saved answers inside a first visit: none");
 }
 const other = later.filter((file) => !holds(file));
 if (later.length !== 3 || other.length) {
   over += 1;
-  console.log(
+  say(
     `expected three later scripts, the saved copy's answers, and found: ${later.map((file) => file.slice(DIST.length)).join(", ")}`,
   );
 } else {
-  console.log(
-    `the saved copy ${String(gzip(later)).padStart(7)} bytes   three scripts, loaded only when it is asked for`,
-  );
+  say(`the saved copy ${String(gzip(later)).padStart(7)} bytes   three scripts, loaded only when it is asked for`);
 }
 // The states of development (src/api/saved-dev.ts, with the made-up numbers of src/made-up.ts) must not be in
 // the build: on the live page no word in the address may show a made-up number. So no script of the build may
@@ -84,20 +89,24 @@ const dev = [
     .filter((file) => JSON.parse(readFileSync(file, "utf8")).sources.some((source) => DEV_FILES.test(source))),
 ];
 if (dev.length) over += 1;
-console.log(
-  `the states of development inside the build: ${dev.map((file) => file.slice(DIST.length)).join(", ") || "none"}`,
-);
+say(`the states of development inside the build: ${dev.map((file) => file.slice(DIST.length)).join(", ") || "none"}`);
 const page = gzip([join(DIST, "index.html")]);
-console.log(`the page    ${String(page).padStart(7)} bytes`);
-console.log(
-  `in all      ${String(page + sizes.JavaScript + sizes.styles + sizes.fonts).padStart(7)} bytes for a first visit`,
-);
-// For comparison, while it is in the repository: today's page is one file that holds its script, its
+say(`the page    ${String(page).padStart(7)} bytes`);
+say(`in all      ${String(page + sizes.JavaScript + sizes.styles + sizes.fonts).padStart(7)} bytes for a first visit`);
+// For comparison, while it is in the repository: the old page is one file that holds its script, its
 // typefaces and its saved copy. It is counted the same way and decides nothing.
-const TODAY = fileURLToPath(new URL("../../docs/index.html", import.meta.url));
-if (existsSync(TODAY)) {
-  console.log(
-    `today's page ${String(gzip([TODAY])).padStart(6)} bytes for a first visit, as one file (docs/index.html)`,
-  );
+const OLD = fileURLToPath(new URL("../../docs/index.html", import.meta.url));
+if (existsSync(OLD)) {
+  say(`the old page ${String(gzip([OLD])).padStart(6)} bytes for a first visit, as one file (docs/index.html)`);
+}
+const write = process.argv.indexOf("--write");
+if (write > 0 && process.argv[write + 1]) {
+  const head = [
+    "The size of the built page, as web/scripts/size.mjs printed it.",
+    "Made by: cd web && npm run build && node scripts/size.mjs --write <this file>",
+    "JavaScript, styles and the page are counted as a browser receives them (gzip). Font files are counted as they are.",
+    "",
+  ];
+  writeFileSync(process.argv[write + 1], `${[...head, ...lines].join("\n")}\n`);
 }
 process.exit(over ? 1 : 0);

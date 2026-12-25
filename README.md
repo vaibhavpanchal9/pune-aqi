@@ -50,8 +50,8 @@ flowchart LR
    accuracy of what was really said at the time.
 4. **Serve.** `app.py` reads the database through a role that can only read. It answers for both
    stations, and for Pashan when no station is named.
-5. **Show.** `docs/index.html` is a page on GitHub Pages. The reader's browser asks the API its three
-   questions, and the page draws the answers. It has no server of its own.
+5. **Show.** The page is a React project in `web/`, served by GitHub Pages as plain files. The reader's
+   browser asks the API its four questions, and the page draws the answers. It has no server of its own.
 
 ## Try it
 
@@ -460,10 +460,6 @@ values, so the early hours do not touch it.
   hour could store a forecast for an hour that has just begun. No stored forecast is of that kind so far
   (looked up on 23 December 2026), and the smallest lead of a station's model is public at `/stats`
   (`min_lead_hours`). The gap is closed together with the repair.
-- **Words of its own for a refused station.** When the service refuses a station, the page says "The service
-  did not answer", which is not exactly true. It shows in the minutes after a deploy in which the page is
-  newer than the API: the page lists a station that the old API does not serve yet. A sentence of its own for
-  that case is a later change.
 - **Smaller models for Nigdi.** Pashan's model falls back to two smaller ones when older readings are missing.
   Nigdi's has the full model alone, because rule S tested nothing else there. Three tiers at Nigdi need a
   test of their own, with its rule written first.
@@ -472,9 +468,10 @@ values, so the early hours do not touch it.
   The weather did not pass its rule, no model asks for it, and so none of that code runs live.
 
 What waits, in this order: the report of 8 January 2027, whose script `rule_l.py` is not written yet; the
-repair of the early-saved hours; then the tag v2.0. Also in work and not live: the live page rebuilt as a
-React project, in `web/` ([docs/decisions.md](docs/decisions.md), 2026-12-24). The parts of this README that
-describe the page describe the live one, which is still built from `page/`.
+repair of the early-saved hours; then the tag v2.0. For the page: its saved copy is from 24 December 2026, a
+night when the readings were late, and is to be saved again on a normal day. The old page, one hand-written
+file built from `page/` into `docs/index.html`, is still in the repository as the way back. It is removed when
+the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2026-12-25).
 
 ## How it is built
 
@@ -495,13 +492,23 @@ describe the page describe the live one, which is still built from `page/`.
   38 to 62 ms when it asks the database. From Pune a request takes about 125 ms end to end, p95 under
   290 ms ([results/latency_2026-11-23.csv](results/latency_2026-11-23.csv)). On free hosting the first
   request after a quiet spell also waits for the server to wake: 17.5 seconds when measured.
-- **A page with no server.** The live page is one hand-written file with no libraries, served by GitHub
-  Pages. The API lets any web page read it, GET only: every answer is public already, and it takes no
+- **A page with no server.** The live page is a React and TypeScript project in `web/`, built by Vite into
+  plain files that GitHub Pages serves. It asks no address but the API: its typefaces are files of its own.
+  The API lets any web page read it, GET only: every answer is public already, and it takes no
   cookies and no logins. While the API wakes up the page says so, and its saved copy of real answers
   is always marked as saved. It asks `/status`, a second name for `/health`, because content blockers
   stop a web page from asking any address that starts with `onrender.com/health`.
+- **The new page is heavier than the old one.** A first visit loads 168,045 bytes, counted as a browser
+  receives them: 84,219 of JavaScript and 78,932 of typefaces among them. The old page was one hand-written
+  file of 71,305 bytes ([results/page_size_2026-12-25.txt](results/page_size_2026-12-25.txt)). CI fails when
+  the build grows past its limits, which are these sizes plus a tenth.
 - **CI on every code push.** Lint, the whole test suite on Python 3.12 and 3.14 with a Postgres started
-  for the job, a coverage floor, and the image build ([docs/testing.md](docs/testing.md)).
+  for the job, a coverage floor, the image build, and the frontend's lint, type check, tests, build and size
+  limit ([docs/testing.md](docs/testing.md)).
+- **The page is deployed by CI, and only when every job has passed.** The deploy is the last job of the CI
+  workflow and needs every other job. So a commit whose Python tests, image build or frontend checks fail is
+  not deployed, and what is deployed is the very build that the frontend job checked
+  ([docs/deploy.md](docs/deploy.md)).
 - **A written trail.** Every decision is dated and explained in
   [docs/decisions.md](docs/decisions.md), including the ones that turned out wrong.
 
@@ -526,7 +533,7 @@ python -m pytest -q                  # the tests that need no database
 ```
 
 The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The database tests:
-[docs/testing.md](docs/testing.md).
+[docs/testing.md](docs/testing.md). The page on this computer, from saved answers: [web/README.md](web/README.md).
 
 ## What is where
 
@@ -540,8 +547,8 @@ The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The d
 | The eight stations (rule S) | `station_hours.py`, `station_features.py`, `station_weather.py`, `rule_s.py` |
 | Ship the model | `fit_model.py`, `modelfile.py`, `models/` (the model files, and `live.json`: what runs and what is served), `forecast.py`, `live_weather.py` (weather for a live model: tested, not used) |
 | Serve | `service.py`, `app.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `make_readonly_role.py`, `seed_local.py`, `bench.py` |
-| Show | `page/` (the live page's template, fonts and saved answers), `build_page.py`, `docs/index.html` (the built page) |
-| The new page, in work and not live | `web/` (React, TypeScript, Vite; its own tests and a job in CI) |
+| Show | `web/` (the live page: React, TypeScript, Vite; its own tests and a job in CI, which also deploys it) |
+| The old page, kept as the way back | `page/` (its template, fonts and saved answers), `build_page.py`, `docs/index.html` (the built file) |
 | Check | `tests/`, `conftest.py`, `.github/workflows/ci.yml` |
 | Run on a schedule | `.github/workflows/ingest.yml` |
 | Record | `docs/`, `results/`, `figures/`, `readme_figures.py`, `readme_tables.py` |

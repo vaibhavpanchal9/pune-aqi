@@ -4,9 +4,11 @@ The page at https://vaibhavpanchal9.github.io/pune-aqi/ as a project of its own:
 with Vite. It asks the public service for its answers and draws them. It asks no other address for anything:
 the typefaces are files in `src/fonts/`, with their licences in `public/licences/`.
 
-**It is not live yet.** Until the switch, the live page is still the old one (`../page/`, built into
-`../docs/index.html`). Why the page moved here, what was given up and the rules it is built by:
-`../docs/decisions.md`, the entries of 24 and 25 December 2026.
+**How it goes live.** The last job of CI deploys the build to GitHub Pages: on main alone, and only when
+every other job of that run has passed (`../docs/deploy.md`, last section). The old page (`../page/`, built
+into `../docs/index.html`) stays in the repository as the way back until this one is proven. Why the page
+moved here, what was given up and the rules it is built by: `../docs/decisions.md`, the entries of 24 and 25
+December 2026.
 
 ```bash
 npm ci              # the packages, exactly as package-lock.json names them; no package runs a script
@@ -107,4 +109,6 @@ refused and reported. They are not in CI.
 weighed on 25 December 2026 plus a tenth: JavaScript 92,700 bytes, styles 4,500, typefaces 86,900. A build
 that grows past them fails CI. The saved copy is three small scripts of its own and is not part of a first
 visit: the script checks that no saved answer is in a script of a first visit.
-While today's page is in the repository, the script also prints its size, counted the same way, for comparison.
+While the old page is in the repository, the script also prints its size, counted the same way, for comparison.
+`npm run size -- --write ../results/page_size_<the day>.txt` writes the same lines into a file: the README's
+sizes come from such a file.

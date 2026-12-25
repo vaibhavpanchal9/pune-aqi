@@ -4,9 +4,9 @@
 
 No number goes into the README unless a file of the repository holds it. tests/test_readme_tables.py does that
 for the section on December 2026. This file does it for the rest: where Nigdi's model loses, the early-saved
-hours, the day of rule L's report, and the counts of tests, stations and files. Every file read here is in git:
-the README, results/, the two live model files, models/live.json and data/SHA256SUMS. No database and no
-network. One test asks pytest itself how many tests there are; that takes a few seconds.
+hours, the day of rule L's report, the sizes of the page, and the counts of tests, stations and files. Every
+file read here is in git: the README, results/, the two live model files, models/live.json, data/SHA256SUMS,
+the CI workflow and the frontend's size script. No database and no network. One test asks pytest itself how many tests there are; that takes a few seconds.
 """
 
 import json
@@ -271,13 +271,34 @@ def test_what_the_readme_calls_not_built_is_not_built():
     assert all("weather" not in spec for spec in models) and "no model asks for it" in text
     assert (ROOT / "live_weather.py").exists() and "import live_weather" in (ROOT / "forecast.py").read_text(encoding="utf-8")
     assert not (ROOT / "rule_l.py").exists() and "whose script `rule_l.py` is not written yet" in text
-    page = (ROOT / "page" / "template.html").read_text(encoding="utf-8")
-    assert "The service did not answer." in page and 'the page says "The service did not answer"' in text
-    # the new page is in work in web/, and the live page is still the one that page/ builds
-    assert (ROOT / "web" / "package.json").exists() and not (ROOT / ".github" / "workflows" / "pages.yml").exists()
-    assert "Also in work and not live: the live page rebuilt as a React project, in `web/`" in text
-    assert "describe the live one, which is still built from `page/`." in text
-    assert "`web/` (React, TypeScript, Vite; its own tests and a job in CI)" in part("## What is where")
+    # the live page is the React project in web/. It has words of its own for a refused station, so the README
+    # no longer calls them not built
+    approved = json.loads((ROOT / "web" / "src" / "text" / "approved.json").read_text(encoding="utf-8"))
+    assert approved["refused"] == "The service has no forecast for this station." and "refused station" not in text
+    # CI deploys the page, and the old page is still in the repository as the way back
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "uses: actions/deploy-pages@" in ci and (ROOT / "web" / "package.json").exists()
+    assert (ROOT / "page" / "template.html").exists() and (ROOT / "docs" / "index.html").exists()
+    assert "built from `page/` into `docs/index.html`, is still in the repository as the way back." in text
+    where = part("## What is where")
+    assert "`web/` (the live page: React, TypeScript, Vite; its own tests and a job in CI, which also deploys it)" in where
+    assert "| The old page, kept as the way back | `page/` (its template, fonts and saved answers), `build_page.py`" in where
+
+
+def test_the_sizes_of_the_two_pages_are_the_ones_the_size_script_wrote():
+    """web/scripts/size.mjs wrote the file, on the build of 25 December 2026 (its first lines say how)."""
+    lines = (ROOT / "results" / "page_size_2026-12-25.txt").read_text(encoding="utf-8")
+    size = lambda name: int(re.search(rf"^{name} +(\d+) bytes", lines, re.M).group(1))
+    new, old, script, fonts = size("in all"), size("the old page"), size("JavaScript"), size("fonts")
+    text = part("## How it is built")
+    assert f"A first visit loads {new:,} bytes, counted as a browser receives them: {script:,} of JavaScript and {fonts:,} of typefaces among them." in text
+    assert f"The old page was one hand-written file of {old:,} bytes" in text
+    assert new > old, "the README says that the new page is the heavier one"
+    # the limits that CI holds are these sizes plus a tenth, rounded up to the next hundred
+    limits = re.search(r"const LIMITS = \{ JavaScript: ([\d_]+), styles: ([\d_]+), fonts: ([\d_]+) \}",
+                       (ROOT / "web" / "scripts" / "size.mjs").read_text(encoding="utf-8"))
+    up = lambda bytes_: -(-bytes_ * 11 // 1000) * 100
+    assert [int(n.replace("_", "")) for n in limits.groups()] == [up(script), up(size("styles")), up(fonts)]
 
 
 def test_every_script_of_the_repository_is_in_the_table_of_what_is_where():

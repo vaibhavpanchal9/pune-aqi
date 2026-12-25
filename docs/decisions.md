@@ -3284,3 +3284,108 @@ never be reachable on the live page. Three things show that they are not:
 **Stage 5 goes to main** (Vaibhav, 25 December), with these three points, checked as before: no changed path
 is one of Render's eleven or a file the hourly job loads, and every test passes on exactly the committed
 files. The live page stays today's page.
+
+## 2026-12-25 (4) — the second part of the switch is prepared on the branch: CI's last job deploys the page; the README's new words; the changed test
+
+This is prepared on the branch `react-page` alone. Main does not have it, so nothing is deployed. I click
+only after I have read the workflow, the README's words and the order below.
+
+**My two rules for the workflow** (Vaibhav, 25 December).
+
+1. The page is deployed only if every test of CI passed on that same commit. The Python tests too, because
+   they hold the page's numbers.
+2. Only GitHub's own actions, with their versions named, and no more rights than Pages needs.
+
+**The deploy is the last job of CI, not a workflow of its own.** Entry (2) planned a file `pages.yml`. Rule 1
+decided against it. Two ways were looked at, with GitHub's documentation read on 25 December:
+
+- A workflow of its own that starts when a run of CI ends, and goes on if that run's conclusion is
+  "success". The documentation shows this pattern. But the pages read do not say what the conclusion of a
+  whole run is when one of its jobs failed or was skipped, and such a workflow starts on the newest commit of
+  main, so it would have to fetch the tested commit itself.
+- The deploy as a job of CI that names every other job under `needs`. The documentation says: "If a job fails
+  or is skipped, all jobs that need it are skipped". One run is one commit. This is chosen.
+
+What is given up: CI's file now holds a job that may write to Pages, and a mistake in the deploy job is a
+mistake in CI's file.
+
+**How rule 1 is kept.**
+
+- The job `deploy` has `needs: [tests, image, web]`. These are all the other jobs: the Python tests on 3.12
+  and 3.14 with the database, the build of the API's image, and the frontend's five checks. GitHub skips
+  `deploy` when one of them has failed or was skipped.
+- No Python test can be left out: in CI a run with a skipped test fails (`PYTEST_NO_SKIPS`).
+- Nothing in the workflow lets a job go on, or count as passed, after a failure: no `always()`, no
+  `continue-on-error`.
+- The same commit: all jobs of one run work on the commit of that run. The deploy job checks out nothing and
+  builds nothing. It hands Pages the build that the `web` job of its own run kept, after that job's size check.
+- The condition is written out: the step that keeps the build and the deploy job both have
+  `if: success() && github.ref == 'refs/heads/main'`. So nothing rests on a default: what came before has
+  passed, and the branch is main. A pull request never has this name.
+
+**How rule 2 is kept.**
+
+- The actions: `actions/checkout@v5`, `actions/setup-python@v6` and `actions/setup-node@v7`, which CI used
+  before, and two new ones, `actions/upload-pages-artifact@v5` and `actions/deploy-pages@v5`. On 25 December
+  both new ones stood at v5.0.1. They run on GitHub's machines and cost nothing for a public repository.
+  `actions/configure-pages`, which entry (2) named, is not needed and not used.
+- The rights: every job may read the repository, as before. The deploy job alone has `pages: write` and
+  `id-token: write`. GitHub's documentation and the action's README name these two as the least a deploy
+  needs. The release note of `deploy-pages` v4.0.0 names a third, `actions: read`. The action's code of today
+  finds the build through the run's own artifact service and not through that right, so it is not given. If
+  the first deploy fails with "Resource not accessible", this is the first place to look.
+
+**Held by tests, because it cannot be tried.** The deploy job has never run: its first run is the switch.
+`tests/test_deploy_page.py` reads the workflow file and holds each point above, in seven tests. Eight copies
+of the workflow, each broken in one way, were each caught: `web` taken out of `needs`; `continue-on-error`
+on the Python tests; the deploy job for every branch; the deploy job with `always()`; every job allowed to
+write; an action that is not GitHub's own; the size check taken out before the build is kept; a second
+workflow that can deploy. The
+Python tests are 571 now.
+
+**The README's new words** (they are true from the switch on):
+
+- "How it works", point 5: "The page is a React project in `web/`, served by GitHub Pages as plain files.
+  The reader's browser asks the API its four questions, and the page draws the answers."
+- "A page with no server": "The live page is a React and TypeScript project in `web/`, built by Vite into
+  plain files that GitHub Pages serves. It asks no address but the API: its typefaces are files of its own."
+- New, where the page loses: "The new page is heavier than the old one. A first visit loads 168,045 bytes,
+  counted as a browser receives them: 84,219 of JavaScript and 78,932 of typefaces among them. The old page
+  was one hand-written file of 71,305 bytes." The numbers are in `results/page_size_2026-12-25.txt`, which
+  the size script wrote (`npm run size -- --write`), and a test holds the README to that file.
+- New: "The page is deployed by CI, and only when every job has passed."
+- "CI on every code push" now also names the frontend's checks.
+- Taken out of what is not built: "Words of its own for a refused station". The new page has them: "The
+  service has no forecast for this station." It also lists only the stations the service names.
+- What waits: the saved copy of 24 December is to be saved again; and "The old page, one hand-written file
+  built from `page/` into `docs/index.html`, is still in the repository as the way back. It is removed when
+  the new page is proven."
+- "What is where": `web/` is the live page; `page/`, `build_page.py` and `docs/index.html` are "The old page,
+  kept as the way back".
+
+**The changed test.** `test_what_the_readme_calls_not_built_is_not_built` in `tests/test_readme.py` held
+that the new page was in work and that `pages.yml` did not exist. The facts change with the switch, so it now
+holds: the approved sentence for a refused station exists and the README no longer calls it not built; CI's
+file has the deploy; the old page's files are still there; and the README's new words for both. It was not
+changed to make it pass: the old test would fail on the new facts, and that is why it is replaced.
+
+**The order of the switch.** It replaces points 2 to 7 of entry (2). The saved copy comes after the switch
+(entry (3)).
+
+1. I read the workflow, the README's words and this order, and say yes.
+2. My click, first: the repository's Settings, Pages, "Build and deployment", Source: "GitHub Actions". Until
+   the next step the live page should stay as it is, but GitHub's documentation does not say so.
+3. I say that it is done. Then main moves forward to `react-page`, checked as always: the changed paths, and
+   every test on exactly the committed files. Then the push of main, with my yes for that push.
+4. CI runs on that commit, about four minutes. If every job passes, the deploy job runs, and the new page is
+   live. If a job fails, nothing is deployed.
+5. The check, as at the launch: CI's five jobs, both stations in Chrome at the live address, the links, no
+   console messages, the API at the same commit, the next hourly run green.
+6. If something is wrong, the way back: my click back ("Deploy from a branch", `main`, `/docs`, Save), then a
+   new commit that takes the deploy job out and puts the README's words back.
+7. Afterwards, each with my yes: the saved answers again on about 28 December, as a small deploy of its own;
+   and, when the new page is proven, the removal of the old page's files, with my decision on what holds the
+   words when today's page is no longer there as the judge.
+
+The click must come before the push. GitHub's documentation does not say what the deploy job does while the
+Source is still "Deploy from a branch".

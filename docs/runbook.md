@@ -117,6 +117,12 @@ REFUSED. Fix: `sudo networksetup -setdnsservers Wi-Fi 1.1.1.1 8.8.8.8` (undo wit
 
 ## The live page (added 28 Nov 2026)
 
+**From the day of the switch on** (prepared 25 Dec 2026): the live page is the React project in `web/`, and
+the last job of CI deploys it ([deploy.md](deploy.md), last section). To change it: change `web/`, run
+`npm run check` there and the Python tests, and push to main. It is live when every job of that run has
+passed. What follows here, and "Changing the live page" below, describe the old page, `docs/index.html`. It is
+kept as the way back until the new page is proven.
+
 https://vaibhavpanchal9.github.io/pune-aqi/ is `docs/index.html`, served by GitHub Pages. It asks the API
 from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by `build_page.py`: see
 "Changing the live page" below.

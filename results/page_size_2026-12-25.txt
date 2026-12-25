@@ -1,0 +1,13 @@
+The size of the built page, as web/scripts/size.mjs printed it.
+Made by: cd web && npm run build && node scripts/size.mjs --write <this file>
+JavaScript, styles and the page are counted as a browser receives them (gzip). Font files are counted as they are.
+
+JavaScript    84219 bytes   limit   92700   ok
+styles         4067 bytes   limit    4500   ok
+fonts         78932 bytes   limit   86900   ok
+saved answers inside a first visit: none
+the saved copy    2661 bytes   three scripts, loaded only when it is asked for
+the states of development inside the build: none
+the page        827 bytes
+in all       168045 bytes for a first visit
+the old page  71305 bytes for a first visit, as one file (docs/index.html)
