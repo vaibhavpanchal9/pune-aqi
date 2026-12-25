@@ -29,8 +29,8 @@ import pandas as pd
 
 import frozen
 import weather
+from aqi.explore.early_hours import SAME, touched
 from dataset import feature_columns, usable
-from early_hours import SAME, touched
 from evaluate import evaluate, persistence, predictions
 from intervals import METHODS, evaluate_intervals
 from splits import walk_forward

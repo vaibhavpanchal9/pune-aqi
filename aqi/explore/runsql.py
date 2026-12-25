@@ -1,7 +1,7 @@
 """Run a .sql file (or one query) against whatever db.py points at, print each result as a table.
 
-    python runsql.py sql/00_inventory.sql
-    python runsql.py -c "SELECT count(*) FROM measurements"
+    python -m aqi.explore.runsql sql/00_inventory.sql
+    python -m aqi.explore.runsql -c "SELECT count(*) FROM measurements"
 
 Comments (-- ...) are stripped BEFORE splitting on ';', so a ';' inside a comment is harmless.
 The last comment line before a statement is printed as its label.

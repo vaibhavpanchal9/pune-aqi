@@ -54,7 +54,7 @@ Read the README and the newest entries of the decisions log before changing how 
 - The old page (not live, kept as the way back): edit `page/template.html`, then `python build_page.py`.
   `--check` only compares.
 - Health of the live pipeline: `python healthcheck.py` (it reads the cloud database).
-- The live record: `python runsql.py sql/11_forecasts.sql` and `python runsql.py sql/12_band.sql`.
+- The live record: `python -m aqi.explore.runsql sql/11_forecasts.sql` and `python -m aqi.explore.runsql sql/12_band.sql`.
 - What the hourly job would write, without writing it: `python forecast.py --dry-run`
 - The latest runs of the hourly job and of CI (public, no token):
   `curl -s "https://api.github.com/repos/vaibhavpanchal9/pune-aqi/actions/workflows/ingest.yml/runs?per_page=3"`

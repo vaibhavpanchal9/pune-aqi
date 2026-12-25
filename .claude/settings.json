@@ -17,7 +17,7 @@
       "Bash(python forecast.py *)",
       "Bash(python -m aqi.tools.apply_schema *)",
       "Bash(python -m aqi.tools.make_readonly_role *)",
-      "Bash(python runsql.py *)"
+      "Bash(python -m aqi.explore.runsql *)"
     ],
     "deny": [
       "Read(./.env)",

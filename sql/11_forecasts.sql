@@ -1,5 +1,5 @@
 -- Step 10: the forecasts table as evidence. Run after forecast.py has written at least once:
---     python runsql.py sql/11_forecasts.sql
+--     python -m aqi.explore.runsql sql/11_forecasts.sql
 -- The scores fill up as target hours arrive; rerun daily.
 
 -- Q41: the forecasts on file for hours still ahead, newest model version (what the API serves)

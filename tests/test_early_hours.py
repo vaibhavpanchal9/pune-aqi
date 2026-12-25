@@ -8,7 +8,7 @@ Made-up hours, no database and no internet.
 import pandas as pd
 import pytest
 
-from early_hours import HOUR, compare, counts, touched
+from aqi.explore.early_hours import HOUR, compare, counts, touched
 
 START = pd.Timestamp("2026-11-01 00:30", tz="UTC")
 

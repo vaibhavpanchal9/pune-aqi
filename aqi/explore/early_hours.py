@@ -1,7 +1,7 @@
 """How many stored readings are not what OpenAQ says now? Read-only: it changes no reading and no forecast.
 
-    python early_hours.py               # ask OpenAQ for every hour of three stations again, then compare
-    python early_hours.py --saved       # compare with the answers saved by the last run
+    python -m aqi.explore.early_hours            # ask OpenAQ for every hour of three stations again, then compare
+    python -m aqi.explore.early_hours --saved    # compare with the answers saved by the last run
 
 A station sends four quarter-hour values per hour. OpenAQ publishes the hour as soon as the first quarters
 are in, and corrects it when the others arrive. ingest.py keeps the first value it sees (ON CONFLICT DO

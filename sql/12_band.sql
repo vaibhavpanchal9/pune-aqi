@@ -1,5 +1,5 @@
 -- Step 15: where the live band misses. Run:
---     python runsql.py sql/12_band.sql
+--     python -m aqi.explore.runsql sql/12_band.sql
 -- "Scored" = the target hour has a reading that the value policy keeps (positive, below 985).
 
 -- Q46: live band per version and tier: actuals below it, inside it, above it

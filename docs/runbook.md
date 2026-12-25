@@ -30,7 +30,7 @@ uses the same database through `DATABASE_URL` in `.env`. Nothing depends on the 
 - Cloud: Actions tab → run → `ingest last 72 h` step. GitHub keeps logs 90 days.
 - Local: `logs/ingest.log` (gitignored) — every local run of ingest.py/backfill.py appends to it.
 - Database: `SELECT run_at, mode, status, rows_inserted, error_text FROM ingestion_runs ORDER BY run_at DESC LIMIT 20;`
-  (`python runsql.py -c "..."`). This table is the resume evidence; never delete from it.
+  (`python -m aqi.explore.runsql -c "..."`). This table is the resume evidence; never delete from it.
 
 ## Switching the database
 - Neon (default): `DATABASE_URL=postgresql://…` present in `.env`. All scripts use it.
@@ -86,7 +86,7 @@ it wrote and the newest forecast; "0 new rows" is normal when no new reading has
 `python forecast.py --dry-run` shows what it would write without writing. The forecast and healthcheck
 steps run even if ingest failed.
 
-Evidence: `python runsql.py sql/11_forecasts.sql` -- Q41 what is on file, Q42 lead time, Q43 live MAE,
+Evidence: `python -m aqi.explore.runsql sql/11_forecasts.sql` -- Q41 what is on file, Q42 lead time, Q43 live MAE,
 coverage and persistence on the same hours, Q44 availability.
 
 Refit (a new version): `python dataset.py && python fit_model.py --version v2`, commit `models/v2.json`,

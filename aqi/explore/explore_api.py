@@ -2,9 +2,9 @@
 
 Run it three ways:
 
-    python explore_api.py --raw          # task 4: dump the raw JSON
-    python explore_api.py                # task 5: one tidy line per station
-    python explore_api.py --markdown     # task 6: the table for docs/data_sources.md
+    python -m aqi.explore.explore_api --raw         # task 4: dump the raw JSON
+    python -m aqi.explore.explore_api               # task 5: one tidy line per station
+    python -m aqi.explore.explore_api --markdown    # task 6: the table for docs/data_sources.md
 
 Nothing here writes to the database. This script only looks.
 """

@@ -1,6 +1,6 @@
 """Day 1, task 6b. Which PM2.5 sensor at each station is actually alive?
 
-    python audit_sensors.py
+    python -m aqi.explore.audit_sensors
 
 Several Pune stations expose two PM2.5 sensors. That happens because OpenAQ
 onboarded a second CPCB feed in Feb 2025 that overlaps the older one. If you

@@ -19,11 +19,11 @@ from pathlib import Path
 import pandas as pd
 
 import dataset
-import early_hours
 import frozen
 import modelfile
 import rule_s
 import rule_w
+from aqi.explore import early_hours
 from aqi.tools import readme_tables
 
 ROOT = Path(__file__).resolve().parents[1]

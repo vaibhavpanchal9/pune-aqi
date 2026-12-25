@@ -1,15 +1,15 @@
 """Step 5. Data-quality audit. Prints the tables docs/data_quality.md is written from.
 
-    python quality_report.py                      # per-station tables + detail for the primary station
-    python quality_report.py --sensor 12236449    # detail for another station
+    python -m aqi.explore.quality_report                      # per-station tables + detail for the primary station
+    python -m aqi.explore.quality_report --sensor 12236449    # detail for another station
 
 Every rule in docs/decisions.md ("gap policy", "value policy") must point at a number printed here.
 """
 
 import argparse
 
+from aqi.explore.runsql import print_rows
 from db import get_conn
-from runsql import print_rows
 
 PRIMARY = 12238693
 
