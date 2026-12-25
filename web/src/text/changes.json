@@ -35,7 +35,7 @@
     {
       "today": "The hours ahead",
       "why": "today it stands over the chart only while the page waits or has no hour ahead; the new page draws no chart then, and over a chart the title says how many hours it shows",
-      "yes": null
+      "yes": "2026-12-24"
     }
   ]
 }

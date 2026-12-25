@@ -4,7 +4,7 @@ import { Plain, PlainRow } from "../../explain/Plain";
 import { ScaleMeter } from "../../explain/ScaleMeter";
 import { TenDots } from "../../explain/TenDots";
 import { whole } from "../../logic/numbers";
-import drafts from "../../text/drafts.json";
+import approved from "../../text/approved.json";
 import fixed from "../../text/fixed.json";
 import {
   lastForecastSentence,
@@ -63,7 +63,7 @@ export function Answer({
               <p className={styles.reason}>{wakingSentence(waiting.seconds)}</p>
             </>
           )}
-          {waiting.kind === "refused" && <p className={styles.headline}>{drafts.refused}</p>}
+          {waiting.kind === "refused" && <p className={styles.headline}>{approved.refused}</p>}
           {waiting.kind === "failed" && (
             <>
               <p className={styles.headline}>{fixed.noAnswer}</p>
@@ -121,9 +121,9 @@ function Hour({ row }: { row: ForecastRow }) {
       <p className={styles.written}>{writtenSentence(row)}</p>
       <div className={styles.words}>
         <PlainRow>
-          <Plain ask={drafts.askPm25}>{drafts.plainPm25}</Plain>
-          <Plain ask={drafts.askUnit}>{drafts.plainUnit}</Plain>
-          <Plain ask={drafts.askRange}>{drafts.plainRange}</Plain>
+          <Plain ask={approved.askPm25}>{approved.plainPm25}</Plain>
+          <Plain ask={approved.askUnit}>{approved.plainUnit}</Plain>
+          <Plain ask={approved.askRange}>{approved.plainRange}</Plain>
         </PlainRow>
       </div>
     </div>

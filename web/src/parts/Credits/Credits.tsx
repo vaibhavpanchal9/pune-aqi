@@ -1,5 +1,4 @@
 import approved from "../../text/approved.json";
-import drafts from "../../text/drafts.json";
 import fixed from "../../text/fixed.json";
 import styles from "./Credits.module.css";
 
@@ -14,8 +13,8 @@ export function Credits() {
         {fixed.builtBy} {approved.builtWith}
       </p>
       <p>
-        {drafts.typefaces} <a href="./licences/OFL-Hind.txt">{drafts.licenceHind}</a>{" "}
-        <a href="./licences/OFL-Newsreader.txt">{drafts.licenceNewsreader}</a>
+        {approved.typefaces} <a href="./licences/OFL-Hind.txt">{approved.licenceHind}</a>{" "}
+        <a href="./licences/OFL-Newsreader.txt">{approved.licenceNewsreader}</a>
       </p>
     </footer>
   );

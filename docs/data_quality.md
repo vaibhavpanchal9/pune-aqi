@@ -166,3 +166,31 @@ These cannot be fixed on our side; they are listed so the README's "where it los
 See `decisions.md`, entries dated 2026-10-30: the value policy (what becomes NULL) and the gap
 policy (what gets filled, what gets excluded). Expected effect at Pashan: ~88 readings (0.65%)
 become NULL; ~250 missing hours get forward-filled; ~1,100 hours stay missing and are excluded.
+
+## After this report: gaps at the source, noted as they happen
+
+The report above was made on 30 October 2026. From then on, a gap at the source that lasts more than a day is
+noted here, as `healthcheck.py` asks.
+
+### 23 to 24 December 2026: no reading from any of the 13 stations for 28 hours
+
+- **Start.** The last hour before the gap is Wednesday 23 December, 16:00 Indian time (10:30 UTC).
+- **The gap.** No station has a reading for any hour from 17:00 on 23 December to 20:00 on 24 December: 28
+  hours.
+- **End.** The readings came back with the hour 21:00 on Thursday 24 December. Our job saved it on Friday 25
+  December at 01:31, for 10 of the 13 stations, Pashan and Transport Nagar-Nigdi among them. Since then 10 or
+  11 stations have a reading for each hour.
+- **Not delivered later.** On 25 December at 08:52 the 28 hours were still missing at every station.
+
+It was at the source, not in our job. Asked on 24 December at 22:57 Indian time, OpenAQ answered without an
+error for both served stations, and its newest hour was the same as ours: 23 December, 16:00. In the 24 hours
+before that question our job ran 28 times, each time without an error and with no new row.
+
+What it did to the forecasts, read from the tables on 25 December at 08:52:
+
+- 24 forecasts for Pashan are for hours inside the gap (23 December 17:00 to 24 December 16:00). They cannot
+  be checked unless the source still delivers those hours.
+- Pashan has no forecast for 31 hours, from 24 December 17:00 to 25 December 23:00: a forecast starts from the
+  reading 24 hours before its hour, and those readings do not exist.
+- Transport Nagar-Nigdi got no new forecast. Its model has one size alone, and it needs readings that are
+  inside the gap (`docs/decisions.md`, 2026-12-24 (5)).

@@ -129,7 +129,7 @@ async function everyState(): Promise<string> {
     }),
   );
   render(<App />);
-  await screen.findByText(drafts.refused);
+  await screen.findByText(approved.refused);
   keep();
   cleanup();
   window.history.replaceState(null, "", "/");
@@ -156,6 +156,7 @@ test("every fixed and every approved sentence is on the page in some state, or i
 
 test("what waits for a yes is on the page too, so that it can be seen in place", async () => {
   const words = await everyState();
-  const missing = Object.entries(drafts).filter(([, sentence]) => !words.includes(sentence));
+  const waiting: Record<string, string> = drafts; // nothing waits just now: every new sentence has its yes
+  const missing = Object.entries(waiting).filter(([, sentence]) => !words.includes(sentence));
   expect(missing).toEqual([]);
 });

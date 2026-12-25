@@ -1,7 +1,6 @@
 import { ASK, forStation, SERVICE } from "../../api/client";
 import type { Answers } from "../../api/types";
 import approved from "../../text/approved.json";
-import drafts from "../../text/drafts.json";
 import fixed from "../../text/fixed.json";
 import links from "../../text/links.json";
 import { askedSentence, factsOf } from "../../text/sentences";
@@ -43,9 +42,9 @@ export function Runs({ answers, sensorId, isDefault, stale, onAgain }: Props) {
         <a href={at(ASK.status)}>{fixed.linkStatus}</a>
       </p>
       <p className={shared.links}>
-        <a href={links.decisions}>{drafts.linkDecisions}</a>
-        <a href={links.api}>{drafts.linkApi}</a>
-        <a href={links.runbook}>{drafts.linkRunbook}</a>
+        <a href={links.decisions}>{approved.linkDecisions}</a>
+        <a href={links.api}>{approved.linkApi}</a>
+        <a href={links.runbook}>{approved.linkRunbook}</a>
       </p>
       <p className={styles.asked}>
         <span role="status">{stale ? fixed.noAnswerThisTime : askedSentence(answers)}</span>

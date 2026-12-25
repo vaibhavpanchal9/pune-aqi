@@ -3119,3 +3119,44 @@ say which element they mean. What they check is unchanged.
 **The numbers of stage 4.** 196 frontend tests (152 before). 563 Python tests, as before. A first visit loads
 168,003 bytes, compressed: JavaScript 84,175, styles 4,067, typefaces 78,932, against limits of 100,000,
 12,000 and 90,000. The saved copy is 2,661 bytes more, when it is asked for.
+
+## 2026-12-25 — the whole page is approved and goes to main; every new sentence has its yes; the gap at the source of 23 and 24 December
+
+**The whole page: yes** (Vaibhav, 24 December, late evening). I looked at the pictures of stage 4. It goes to
+main, after the same two checks as before.
+
+**The list of stage 4: yes to all of it, with two changes to the plain words** (Vaibhav, 24 December).
+
+- The range. "It will be a little off" said too little. Now: "A forecast is one number, and it is rarely exactly
+  right. The range says how far off it may be: the real reading should fall inside it eight times in ten."
+- "Same as now". The first words did not say what the guess is. I asked for a check against the code and
+  against today's page, and for today's words if today's page already says it. It does, in the key over the
+  bars: "“same as now”: the reading from 24 hours earlier, repeated". And the code agrees: the service compares
+  each reading with the reading at the hour the forecast started from, 24 hours before (`service.py`, `SCORED`
+  and `SCORE_COLUMNS`). So the plain words are: "It is the simplest guess there is: the reading from 24 hours
+  earlier, repeated. A forecast is worth something only when it misses by less than this guess does."
+- The removal of "The hours ahead": yes.
+
+All 21 new sentences of entry (9) are in `web/src/text/approved.json` now, these two in their new words.
+Nothing waits in `drafts.json`.
+
+**The gap at the source is noted in `docs/data_quality.md`** (Vaibhav, 24 December: yes). First it was shown
+that the gap is at the source and not in our job. Asked once on 24 December at 22:57 Indian time, read only,
+OpenAQ answered without an error for Pashan and for Transport Nagar-Nigdi, and its newest hour was the same as
+ours: 23 December, 16:00. Not an error: nothing new. Our job had run 28 times in the 24 hours before, each
+time without an error and with no new row. I had asked for the note "with its start and still going on". By
+the time it was written, on 25 December at 08:52, the readings were back. So the note gives the start and the
+end: no reading from any of the 13 stations for 28 hours, from 17:00 on 23 December to 20:00 on 24 December,
+and those hours were not delivered later.
+
+**The turn of an hour is a known limit of the database tests** and is written in `docs/testing.md` now: about
+7 seconds in an hour, not seen so far, and a run that fails this way passes when it is run again.
+
+**The saved copy is saved again before the switch** (Vaibhav, 24 December). The saved answers are from 24
+December at 00:54, a night when the readings were late: the copy itself says so in its status line. When the
+source is back and a day is normal, new answers are saved, for the tests and for the saved copy. On 25
+December at 08:52 the source was back and the day was not normal yet: Pashan had 7 hours ahead where a normal
+day has about 20, and Nigdi had no forecast.
+
+**Stage 5: yes** (Vaibhav, 24 December): the real browser, the size and the documents, on the branch
+`react-page`. The switch is not started.

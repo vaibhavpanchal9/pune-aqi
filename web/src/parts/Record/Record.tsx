@@ -4,7 +4,7 @@ import { Timeline } from "../../explain/Timeline";
 import { InsideMeter, MissBars } from "../../explain/TwoBars";
 import { thousands } from "../../logic/numbers";
 import { recordOf, tierRows } from "../../logic/record";
-import drafts from "../../text/drafts.json";
+import approved from "../../text/approved.json";
 import fixed from "../../text/fixed.json";
 import {
   availabilitySentence,
@@ -93,8 +93,8 @@ export function Record({ stats, sensorId, row, horizonHours }: Props) {
         </span>
       </p>
       <PlainRow>
-        <Plain ask={drafts.askMiss}>{drafts.plainMiss}</Plain>
-        <Plain ask={drafts.askSame}>{drafts.plainSame}</Plain>
+        <Plain ask={approved.askMiss}>{approved.plainMiss}</Plain>
+        <Plain ask={approved.askSame}>{approved.plainSame}</Plain>
       </PlainRow>
       {rows.map((one) => (
         <div className={styles.pair} key={one.label}>

@@ -1,5 +1,5 @@
 import type { ForecastRow } from "../api/types";
-import drafts from "../text/drafts.json";
+import approved from "../text/approved.json";
 import fixed from "../text/fixed.json";
 import { hourLabel } from "../text/sentences";
 import styles from "./Timeline.module.css";
@@ -10,14 +10,14 @@ import styles from "./Timeline.module.css";
 export function Timeline({ row, horizonHours }: { row: ForecastRow; horizonHours: number }) {
   const target = new Date(row.target_time).getTime();
   const points = [
-    { what: drafts.timelineFrom, when: hourLabel(target - horizonHours * 3600000) },
+    { what: approved.timelineFrom, when: hourLabel(target - horizonHours * 3600000) },
     { what: fixed.thWritten, when: hourLabel(row.issued_at) },
-    { what: drafts.timelineFor, when: hourLabel(target) },
-    { what: drafts.timelineChecked, when: null },
+    { what: approved.timelineFor, when: hourLabel(target) },
+    { what: approved.timelineChecked, when: null },
   ];
   return (
     <div className={styles.timeline}>
-      <h3 className={styles.title}>{drafts.timelineTitle}</h3>
+      <h3 className={styles.title}>{approved.timelineTitle}</h3>
       <ol className={styles.points}>
         {points.map((point) => (
           <li key={point.what} className={point.when ? undefined : styles.open}>

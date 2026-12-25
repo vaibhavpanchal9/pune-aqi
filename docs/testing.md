@@ -77,6 +77,8 @@ These tests create and drop databases, so three rules keep real data safe:
 2. They never use the database named in `TEST_DATABASE_URL`. They make two scratch databases beside it, apply `schema.sql` to them, and drop them at the end. The seeded local database is left alone.
 3. Before a table is emptied, the fixture checks that the project's own `get_conn()` landed on the scratch database.
 
+**A known limit: the turn of an hour.** A database test fixes "this hour" when it starts, and the database's clock moves on. A test that is running at the very second an hour turns can therefore fail for no reason. The 49 database tests take about 7 seconds, so this can happen in about 7 seconds of an hour. It has not been seen. A run that fails this way passes when it is run again. One test did depend on the minute and failed in the last three minutes of every hour; it was repaired on 24 December 2026 (`docs/decisions.md`, 2026-12-24 (7) and (8)).
+
 ## In CI
 
 `.github/workflows/ci.yml` starts an empty `postgres:16-alpine` next to the tests (a service container), at the same address as the local one. The tests run on Python 3.12 and 3.14.
