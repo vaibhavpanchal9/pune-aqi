@@ -25,9 +25,13 @@ on:
 permissions:
   contents: read
 
+# One run per branch at a time. On a pull request a newer run cancels the older one. On main it never does:
+# a run that is going may be in the middle of a deploy, so it runs to its end and the newer run waits.
+# If a still newer run arrives while one waits, the waiting one is dropped before it starts and the newest
+# takes its place: that one holds the dropped commit's changes too.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   tests:

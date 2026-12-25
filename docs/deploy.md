@@ -92,8 +92,11 @@ main (`decisions.md`, 2026-12-25 (4)).
   The page is built from `web/` alone, so such a push changes nothing on it.
 - **To deploy again without a change:** in the repository's Actions tab, run the newest `ci` run of main
   again. It tests again, and then deploys.
-- **A newer push stops an older run.** CI keeps one run per branch. A push to main while a run is going
-  cancels that run, its deploy too. The new run deploys if it passes.
+- **On main a newer run waits.** CI keeps one run per branch at a time. On main a newer run never cancels a
+  run that is going: that run could be in the middle of a deploy, so it runs to its end, and the newer run
+  starts after it. If a still newer run arrives while one waits, the waiting one is dropped before it starts
+  and the newest takes its place. It holds the dropped commit's changes too. On a pull request a newer run
+  still cancels the older one: nothing is deployed there.
 - **`docs/` is no longer served.** With the Source "GitHub Actions", Pages serves what the deploy job hands
   it: the built page. The documents stay in the repository, and the page's links to them lead to GitHub.
   `docs/index.html`, the old page, stays in the repository as the way back.

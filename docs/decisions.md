@@ -3389,3 +3389,47 @@ changed to make it pass: the old test would fail on the new facts, and that is w
 
 The click must come before the push. GitHub's documentation does not say what the deploy job does while the
 Source is still "Deploy from a branch".
+
+## 2026-12-25 (5) — yes to the workflow, the README's words and the order; before the switch: on main a newer run never cancels a run that is going
+
+**Yes to all three** (Vaibhav, 25 December): the workflow, the README's new words and the order of the switch
+of entry (4). And yes to the deploy as the last job of CI, not a workflow of its own.
+
+**One change before the switch: on main, runs wait for each other.** CI had `cancel-in-progress: true` for
+every branch: a newer run cancelled the older run of the same branch. Since entry (4) a run on main can be in
+the middle of a deploy, and a newer run must never cancel that. Now the line is
+`cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`. On main it is false, so nothing is cancelled and
+the newer run waits. On a pull request it stays true: nothing is deployed there.
+
+What GitHub's documentation says, read on 25 December:
+
+- "When a concurrent job or workflow is queued, if another job or workflow using the same concurrency group in
+  the repository is in progress, the queued job or workflow will be `pending`."
+- "To also cancel any currently running job or workflow in the same concurrency group, specify
+  `cancel-in-progress: true`." So a run that is going is cancelled only where that is given. The
+  documentation does not say in so many words that it then runs to its end.
+- The line may be an expression. The documentation's own example keeps the runs of one kind of branch from
+  being cancelled in the same way.
+- "By default, any existing `pending` job or workflow in the same concurrency group will be canceled and the
+  new queued job or workflow will take its place." So only one run waits. If a still newer run arrives, the
+  waiting one is dropped before it starts, and the newest takes its place. That one holds the dropped
+  commit's changes too, so the newest commit of main is what is tested and deployed last.
+- There is an option that lets every run wait, `queue: max`. The documentation says that it is not allowed
+  together with `cancel-in-progress: true`, which the pull requests here still use. It is not used.
+
+Held by a test: `test_on_main_a_newer_run_waits_and_never_cancels_a_run_that_is_going` in
+`tests/test_deploy_page.py`. It holds the line itself, that it is the only line of its kind in the workflow,
+and that no job has a rule of its own. The Python tests are 572 now.
+
+**After my word "clicked", and not before** (Vaibhav, 25 December):
+
+1. The changed paths, the check on exactly the committed files, and the push of main.
+2. CI is watched. If the deploy job fails, nothing more is changed, and it is reported.
+3. When the page is live, the check as at the launch: CI's five jobs, both stations at the live address in
+   Chrome at desktop and phone size, `?saved`, the links, no console messages, no request to any address but
+   the page and the API, and the API's commit. If the new page does not work at the live address, I am told
+   at once, so that I can click back.
+4. The report does not wait for the next hourly run. Its line is added later.
+5. The page on my Mac is stopped.
+
+After the switch, a new task, as a plan only: tidy the repository. Nothing is changed for it before my yes.

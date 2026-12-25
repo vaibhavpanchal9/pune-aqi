@@ -8,6 +8,8 @@ read the workflow file and hold Vaibhav's two rules of 25 December 2026 (docs/de
   1. The page is deployed only if every test of CI passed on that same commit. The Python tests too.
   2. Only GitHub's own actions, with their versions named, and no more rights than Pages needs.
 
+And his third, of the same day ((5) there): on main a newer run never cancels a run that is going.
+
 The file is read as text: the repository has no YAML reader, and none is added for this.
 """
 
@@ -89,6 +91,19 @@ def test_the_page_is_deployed_from_main_alone_and_it_is_the_build_that_ci_checke
     assert deploy[deploy.index("    steps:"):].split() == ["steps:", "-", "id:", "deployment", "uses:", "actions/deploy-pages@v5"]
     assert "run:" not in deploy and "checkout" not in deploy
     assert "    environment:\n      name: github-pages\n" in deploy
+
+
+def test_on_main_a_newer_run_waits_and_never_cancels_a_run_that_is_going():
+    """A run that is cancelled could be in the middle of its deploy. So on main nothing is cancelled: the newer
+    run waits. On a pull request, where nothing is deployed, a newer run still cancels the older one."""
+    text = code("ci.yml")
+    top = text[:text.index("\njobs:\n") + 1]
+    assert ("\nconcurrency:\n  group: ci-${{ github.ref }}\n"
+            "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}\n\n") in top
+    # It is the only rule of this kind: no job has one of its own, and no run is cancelled by any other line.
+    assert [text.count(word) for word in ("concurrency:", "cancel-in-progress", "queue:")] == [1, 1, 0]
+    # The branch that is never cancelled is the branch that is deployed.
+    assert "github.ref == 'refs/heads/main'" in ON_MAIN
 
 
 # ------------------------------------------------------------------ rule 2: GitHub's own actions, and no more rights than Pages needs
