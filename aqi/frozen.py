@@ -1,8 +1,8 @@
 """Is a file still exactly the one that was frozen? Every script that decides a rule asks this first.
 
-    python frozen.py                        # check every file in data/SHA256SUMS
-    python frozen.py --add FILE ...         # freeze files: write their sha256 into data/SHA256SUMS
-    python frozen.py --add-folder FOLDER    # freeze all .json files of a folder with a list of its own
+    python -m aqi.frozen                        # check every file in data/SHA256SUMS
+    python -m aqi.frozen --add FILE ...         # freeze files: write their sha256 into data/SHA256SUMS
+    python -m aqi.frozen --add-folder FOLDER    # freeze all .json files of a folder with a list of its own
 
 The order is fixed (docs/decisions.md, 2026-12-18 (5)): the full sha256 goes into the decisions log, then
 commit and push, then the rule runs. So check() wants three things: the file is in the list, its sha256 is the
@@ -18,9 +18,9 @@ import argparse
 import sys
 from pathlib import Path
 
+from aqi.paths import ROOT
 from weather import fingerprint
 
-ROOT = Path(__file__).resolve().parent
 LIST = ROOT / "data" / "SHA256SUMS"
 LOG = ROOT / "docs" / "decisions.md"
 

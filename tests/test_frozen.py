@@ -5,7 +5,7 @@
 
 import pytest
 
-import frozen
+from aqi import frozen
 
 
 @pytest.fixture

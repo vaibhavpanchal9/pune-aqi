@@ -1,7 +1,7 @@
 """The weather the hourly job will read: is previous_day1, read live, close enough to the archive?
 
-    python weather_live_field.py          # measures nothing: it names the files it would read
-    python weather_live_field.py --run    # once: results/weather_live_field.txt
+    python -m aqi.rule_w.weather_live_field          # measures nothing: it names the files it would read
+    python -m aqi.rule_w.weather_live_field --run    # once: results/weather_live_field.txt
 
 The live check (weather_live_compare.py) compared the latest forecast in each snapshot with the archive's
 final previous_day1. The hourly job will not read the latest forecast. It reads previous_day1 (decisions,
@@ -17,16 +17,16 @@ file, or if the same code does not give the live check's own numbers again. It n
 import argparse
 import json
 import sys
-from pathlib import Path
 
 import pandas as pd
 
-import frozen
 import weather
-import weather_live_compare as check
+from aqi import frozen
+from aqi.paths import ROOT
+from aqi.rule_w import weather_live_compare as check
 from dataset import usable
 
-RESULT = Path(__file__).resolve().parent / "results" / "weather_live_field.txt"
+RESULT = ROOT / "results" / "weather_live_field.txt"
 FIELD = "_previous_day1"            # the field the live check chose for rule W, and the one the hourly job reads
 READS = ("list of the snapshots", "archive's values", "weather table", "feature file, hours only",
          "the live check's result")

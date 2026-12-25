@@ -44,13 +44,11 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-import frozen
-import rule_s
-import station_features
-import station_weather
 import weather
+from aqi import frozen
 from aqi.modelling.baselines import load_features
 from aqi.modelling.intervals import ALPHA, CAL_WEEKS, split_calibration
+from aqi.rule_s import rule_s, station_features, station_weather
 from dataset import PRIMARY, HORIZON, feature_columns
 from modelfile import DEFAULT_MODEL, load_model
 from weather_live_check import LATITUDE, LONGITUDE

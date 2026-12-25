@@ -1,6 +1,6 @@
 """The archive of past weather forecasts at the eight stations' own places, as files. For rule S.
 
-    python station_weather.py     # download the months that are not saved yet, then one table per station
+    python -m aqi.rule_s.station_weather    # download the months that are not saved yet, then one table per station
 
 The choice is in docs/decisions.md, 2026-12-18 (9): if rule W adopts weather, each station gets the weather of
 its own place, asked at OpenAQ's coordinates, with the field that the live check picks for Pashan. Both fields
@@ -22,7 +22,7 @@ import time
 import requests
 
 import weather
-from station_hours import STATIONS
+from aqi.rule_s.station_hours import STATIONS
 
 PLACES = {                   # (latitude, longitude) from OpenAQ's API, 18 Dec 2026: docs/decisions.md, 2026-12-18 (9)
     12236443: (18.57304, 73.927715),      # Mhada Colony
@@ -70,7 +70,7 @@ def uncovered(sensor, table):
     """{day: rows}: usable rows of the station's feature file without complete weather in that field. Empty if
     the feature file is not built yet. Only the file's hours are used."""
     from dataset import usable
-    from station_features import path_of, read_features
+    from aqi.rule_s.station_features import path_of, read_features
     if not path_of(sensor).exists():
         return {}
     rows = usable(read_features(path_of(sensor))).index

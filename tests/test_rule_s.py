@@ -3,7 +3,7 @@
     pytest tests/test_rule_s.py -v
 
 That Pashan's frozen file gives v1.0's numbers again through rule S's code is not a test, because the frozen
-file is not in git: `python rule_s.py` shows it, and --run stops if it does not.
+file is not in git: `python -m aqi.rule_s.rule_s` shows it, and --run stops if it does not.
 """
 
 from pathlib import Path
@@ -12,12 +12,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import frozen
-import rule_s
-import rule_w
-import station_features
-import station_weather
 import weather
+from aqi import frozen
+from aqi.rule_s import rule_s, station_features, station_weather
+from aqi.rule_w import rule_w
 from dataset import feature_columns, make_features, usable
 
 HOURS = pd.date_range("2025-02-18 19:30", "2026-11-12 23:30", freq="h", tz="UTC")

@@ -19,11 +19,11 @@ from pathlib import Path
 import pandas as pd
 
 import dataset
-import frozen
 import modelfile
-import rule_s
-import rule_w
+from aqi import frozen
 from aqi.explore import early_hours
+from aqi.rule_s import rule_s
+from aqi.rule_w import rule_w
 from aqi.tools import readme_tables
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -104,7 +104,7 @@ def test_the_readme_counts_the_tests_as_pytest_collects_them():
 
 
 def test_the_frozen_files_are_as_many_as_the_readme_says():
-    assert f"`python frozen.py` checks all {len(frozen.read_list(frozen.LIST))}." in words()
+    assert f"`python -m aqi.frozen` checks all {len(frozen.read_list(frozen.LIST))}." in words()
 
 
 # ------------------------------------------------------------------ where Nigdi's model loses

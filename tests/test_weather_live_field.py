@@ -10,10 +10,10 @@ import json
 import pandas as pd
 import pytest
 
-import frozen
 import weather
-import weather_live_compare as wlc
-import weather_live_field as field
+from aqi import frozen
+from aqi.rule_w import weather_live_compare as wlc
+from aqi.rule_w import weather_live_field as field
 from test_weather_live_compare import LATE, ONES, answer
 
 DAY1 = "_previous_day1"

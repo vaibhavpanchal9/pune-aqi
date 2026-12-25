@@ -13,9 +13,9 @@ import re
 import pandas as pd
 import pytest
 
-import frozen
-import rule_s
-import rule_w
+from aqi import frozen
+from aqi.rule_s import rule_s
+from aqi.rule_w import rule_w
 from aqi.tools import readme_tables
 
 W, S, N = readme_tables.tables().values()            # the weather test, the eight stations, the station that passes

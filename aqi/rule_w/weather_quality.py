@@ -1,7 +1,7 @@
 """Do the weather values of rules W and S make sense? Reads the weather tables, changes nothing.
 
-    python weather_quality.py              # Pashan's table -> results/weather_quality.txt
-    python weather_quality.py --stations   # the eight stations' tables -> results/station_weather_quality.txt, once
+    python -m aqi.rule_w.weather_quality   # Pashan's table -> results/weather_quality.txt
+    python -m aqi.rule_w.weather_quality --stations   # the eight stations' tables -> results/station_weather_quality.txt, once
 
 The same idea as quality_report.py for PM2.5: every statement about the weather data points at a number
 printed here. It looks for empty and impossible values, a clock that is off (the hottest hour of the day),
@@ -11,16 +11,16 @@ came. Every station's table gets exactly the checks that Pashan's got. No PM2.5 
 
 import argparse
 import sys
-from pathlib import Path
 
 import pandas as pd
 
-import frozen
-import station_weather
 import weather
-from station_hours import STATIONS
+from aqi import frozen
+from aqi.paths import ROOT
+from aqi.rule_s import station_weather
+from aqi.rule_s.station_hours import STATIONS
 
-RESULT = Path(__file__).resolve().parent / "results" / "weather_quality.txt"
+RESULT = ROOT / "results" / "weather_quality.txt"
 STATION_RESULT = RESULT.parent / "station_weather_quality.txt"
 POSSIBLE = {"relative_humidity_2m": (0, 100), "precipitation": (0, None), "cloud_cover": (0, 100),
             "wind_speed_10m": (0, None), "wind_direction_10m": (0, 360)}

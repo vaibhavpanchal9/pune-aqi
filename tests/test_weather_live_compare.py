@@ -13,9 +13,9 @@ import pandas as pd
 import pytest
 import requests
 
-import frozen
 import weather
-import weather_live_compare as wlc
+from aqi import frozen
+from aqi.rule_w import weather_live_compare as wlc
 
 PLAIN = {"temperature_2m": 20.0, "relative_humidity_2m": 50.0, "precipitation": 0.0, "cloud_cover": 40.0,
          "surface_pressure": 945.0, "wind_speed_10m": 10.0, "wind_direction_10m": 270.0}

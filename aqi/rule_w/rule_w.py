@@ -1,8 +1,8 @@
 """Rule W: does the weather forecast make the PM2.5 forecast for Pashan better?
 
-    python rule_w.py                # v2's 21 columns only: must give v1.0's numbers again. Reads no weather
-    python rule_w.py --early-rows   # once: which rows of the frozen file use an hour that was saved too early
-    python rule_w.py --run          # once, after the live check: results/rule_w.txt and results/rule_w_folds.csv
+    python -m aqi.rule_w.rule_w                 # v2's 21 columns only: must give v1.0's numbers again. Reads no weather
+    python -m aqi.rule_w.rule_w --early-rows    # once: which rows of the frozen file use an hour that was saved too early
+    python -m aqi.rule_w.rule_w --run           # once, after the live check: results/rule_w.txt and results/rule_w_folds.csv
 
 The rule is in docs/decisions.md: 2026-12-13 (2) (the three conditions), 2026-12-16 (the 16 columns, the
 weather model) and 2026-12-18 (7) (details of this script). The same rows, the same six windows, the same
@@ -23,20 +23,20 @@ written into a result file: OpenAQ names no licence for them.
 import argparse
 import re
 import sys
-from pathlib import Path
 
 import pandas as pd
 
-import frozen
 import weather
+from aqi import frozen
 from aqi.explore.early_hours import SAME, touched
 from aqi.modelling.evaluate import evaluate, persistence, predictions
 from aqi.modelling.intervals import METHODS, evaluate_intervals
 from aqi.modelling.splits import walk_forward
 from aqi.modelling.train import make_ridge
+from aqi.paths import ROOT
 from dataset import feature_columns, usable
 
-RESULTS = Path(__file__).resolve().parent / "results"
+RESULTS = ROOT / "results"
 LIVE_CHECK = RESULTS / "weather_live_check.txt"
 EARLY_ROWS = RESULTS / "rule_w_early_rows.csv"
 REPORT, FOLDS = RESULTS / "rule_w.txt", RESULTS / "rule_w_folds.csv"

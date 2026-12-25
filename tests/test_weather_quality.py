@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 import weather
-import weather_quality as wq
+from aqi.rule_w import weather_quality as wq
 
 
 @pytest.fixture

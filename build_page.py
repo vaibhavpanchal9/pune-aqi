@@ -60,7 +60,7 @@ def stations():
     first. `tiers` is how many tiers the station's model has. With one, the model has no smaller version to fall
     back on, and the page says why some hours have no forecast (docs/decisions.md, 2026-12-21 (5))."""
     from modelfile import DEFAULT_MODEL, live_models, load_model, tiers_of
-    from station_hours import STATIONS
+    from aqi.rule_s.station_hours import STATIONS
     default = load_model(DEFAULT_MODEL)["sensor_id"]
     names = {default: "Pashan", **STATIONS}
     serve = live_models()["serve"]

@@ -483,7 +483,7 @@ the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2
   is written. Model files are never overwritten: a new model is a new version.
 - **Rules before results, on frozen files.** In December 2026 each rule was committed before its test
   ran. Every file a rule reads is frozen first: its sha256 is in `data/SHA256SUMS` and in the decisions
-  log, and the scripts stop if a file is not the frozen one. `python frozen.py` checks all 37.
+  log, and the scripts stop if a file is not the frozen one. `python -m aqi.frozen` checks all 37.
 - **Forecasts are write-once.** The key of a forecast is (sensor, target hour, model version).
 - **Least privilege.** The API connects with a database role that can only read.
 - **One image, tested as it is built.** The Docker build runs the API tests; if they fail there is no

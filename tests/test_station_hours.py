@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-import station_hours as sh
+from aqi.rule_s import station_hours as sh
 from openaq_client import OpenAQError
 
 

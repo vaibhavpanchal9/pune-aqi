@@ -12,9 +12,9 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-import station_features
-import station_weather as sw
 import weather
+from aqi.rule_s import station_features
+from aqi.rule_s import station_weather as sw
 from tests.test_weather import answer_for
 
 MHADA, THERGAON = 12236443, 12243017

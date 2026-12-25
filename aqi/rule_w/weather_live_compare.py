@@ -1,8 +1,8 @@
 """The weather live check: was what the live job could read close enough to the archive that rule W uses?
 
-    python weather_live_compare.py             # count the snapshots and check that every file can be read
-    python weather_live_compare.py --archive   # from Saturday 19 Dec, 19:30 Indian time: save the archive's values
-    python weather_live_compare.py --compare   # once, after that: results/weather_live_check.txt
+    python -m aqi.rule_w.weather_live_compare            # count the snapshots and check that every file can be read
+    python -m aqi.rule_w.weather_live_compare --archive  # from Saturday 19 Dec, 19:30 Indian time: save the archive's values
+    python -m aqi.rule_w.weather_live_compare --compare  # once, after that: results/weather_live_check.txt
 
 The rule is in docs/decisions.md: 2026-12-16 (what is compared, the limits) and 2026-12-18 (2) (late
 snapshots). In short: the normal forecast field in each snapshot against the archive's final previous_day1
@@ -20,19 +20,18 @@ import json
 import sys
 from collections import namedtuple
 from datetime import datetime, timezone
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import requests
 
-import frozen
 import weather
+from aqi import frozen
+from aqi.paths import ROOT
 from weather_live_check import MODEL, OUT as SNAPSHOTS, VARIABLES
 
-HERE = Path(__file__).resolve().parent
-ARCHIVE = HERE / "data" / "weather_live_check_archive.json"
-RESULT = HERE / "results" / "weather_live_check.txt"
+ARCHIVE = ROOT / "data" / "weather_live_check_archive.json"
+RESULT = ROOT / "results" / "weather_live_check.txt"
 
 CLOSES = pd.Timestamp("2026-12-19T13:00Z")         # 18:30 Indian time: later snapshots are not used
 ARCHIVE_FROM = pd.Timestamp("2026-12-19T14:00Z")   # 8 h after the last run the deciding hours need (06:00 UTC)

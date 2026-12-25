@@ -1,7 +1,7 @@
 """Rule S: which of the eight new stations are good enough to be served?
 
-    python rule_s.py          # Pashan's frozen file through rule S's code, v2's columns: v1.0's numbers again
-    python rule_s.py --run    # once, after rule W: results/rule_s.txt and results/rule_s_folds.csv
+    python -m aqi.rule_s.rule_s          # Pashan's frozen file through rule S's code, v2's columns: v1.0's numbers again
+    python -m aqi.rule_s.rule_s --run    # once, after rule W: results/rule_s.txt and results/rule_s_folds.csv
 
 The rule is in docs/decisions.md: 2026-12-13 (2) (the three conditions) and 2026-12-18 (13) (its details).
 Every station: its frozen feature file, Pashan's six windows with the 24-hour gap, rule W's recipe (ridge,
@@ -19,21 +19,20 @@ do not come out again first, or if its own result exists already. No measured va
 import argparse
 import re
 import sys
-from pathlib import Path
 
 import pandas as pd
 
-import frozen
-import rule_w
-import station_features
-import station_weather
 import weather
+from aqi import frozen
 from aqi.modelling.evaluate import evaluate, persistence
 from aqi.modelling.splits import walk_forward
+from aqi.paths import ROOT
+from aqi.rule_s import station_features, station_weather
+from aqi.rule_s.station_hours import STATIONS
+from aqi.rule_w import rule_w
 from dataset import usable
-from station_hours import STATIONS
 
-RESULTS = Path(__file__).resolve().parent / "results"
+RESULTS = ROOT / "results"
 RULE_W = RESULTS / "rule_w.txt"
 REPORT, FOLDS = RESULTS / "rule_s.txt", RESULTS / "rule_s_folds.csv"
 

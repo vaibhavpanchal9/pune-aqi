@@ -13,13 +13,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import frozen
-import rule_s
-import station_features
-import station_weather
 import weather
+from aqi import frozen
 from aqi.modelling import fit_model
 from aqi.modelling.tiers import tier_defs
+from aqi.rule_s import rule_s, station_features, station_weather
 from dataset import PRIMARY, feature_columns, usable
 from forecast import assign_tiers, predict
 from modelfile import tiers_of

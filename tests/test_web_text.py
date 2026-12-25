@@ -157,7 +157,7 @@ def test_what_waits_for_a_yes_is_not_yet_among_the_fixed_or_the_approved_sentenc
 # ------------------------------------------------------------------ the fixed numbers in the new page's text
 def test_the_weather_tests_numbers_are_rule_ws():
     from aqi.tools import readme_tables
-    import rule_w
+    from aqi.rule_w import rule_w
     report = rule_w.REPORT.read_text(encoding="utf-8")
     _, without, with_weather, _ = readme_tables.MEAN.findall(report)[0]
     better = re.search(r"better in (\d)$", report, re.M).group(1)
@@ -192,8 +192,8 @@ def test_the_stations_paragraph_counts_what_rule_s_and_the_audit_found():
 
 def test_nigdis_two_windows_are_rule_ss_to_one_decimal_from_the_file_itself():
     import pandas as pd
-    import rule_s
-    import rule_w
+    from aqi.rule_s import rule_s
+    from aqi.rule_w import rule_w
     folds = pd.read_csv(rule_s.FOLDS)
     nigdi = folds[folds["sensor"] == NIGDI].set_index("fold")
     winter, worst = nigdi.loc[rule_w.WINTER], nigdi.loc[nigdi["mae"].idxmax()]

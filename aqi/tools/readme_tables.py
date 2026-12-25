@@ -20,10 +20,10 @@ import sys
 
 import pandas as pd
 
-import frozen
-import rule_s
-import rule_w
+from aqi import frozen
 from aqi.paths import ROOT
+from aqi.rule_s import rule_s
+from aqi.rule_w import rule_w
 
 TABLES = ROOT / "results" / "readme_tables.md"
 README = ROOT / "README.md"

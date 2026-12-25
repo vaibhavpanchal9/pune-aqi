@@ -1,6 +1,6 @@
 """The final PM2.5 values of the eight new stations, asked again from OpenAQ, as files. For rule S.
 
-    python station_hours.py          # download the stations that are not saved yet, then say what is there
+    python -m aqi.rule_s.station_hours    # download the stations that are not saved yet, then say what is there
 
 Our own table holds many hours that were saved before they were complete (docs/decisions.md, 2026-12-16 (2)).
 Rule S is tested on OpenAQ's final values instead (2026-12-18), so all eight stations are on the same footing.
@@ -19,14 +19,14 @@ This script reads no database and writes none. A failed request stops it; the st
 import sys
 import time
 from datetime import date, timedelta
-from pathlib import Path
 
 import pandas as pd
 
+from aqi.paths import ROOT
 from openaq_client import OpenAQError, iter_sensor_hours
 from weather import fingerprint, month_windows
 
-FOLDER = Path(__file__).resolve().parent / "data" / "stations"
+FOLDER = ROOT / "data" / "stations"
 STATIONS = {12236443: "Mhada Colony", 12243017: "Thergaon", 12237996: "Park Street Wakad",
             12236463: "Revenue Colony-Shivajinagar", 12236457: "Transport Nagar-Nigdi", 12248370: "Katraj Dairy",
             12237987: "Gavalinagar", 12238676: "Bhumkar Nagar"}

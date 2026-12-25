@@ -1,7 +1,7 @@
 """Rule S's feature files: the eight stations from OpenAQ's final values, by the code that made Pashan's.
 
-    python station_features.py --check   # only the check on Pashan
-    python station_features.py           # the check, then the eight files and results/station_features.txt, once
+    python -m aqi.rule_s.station_features --check    # only the check on Pashan
+    python -m aqi.rule_s.station_features            # the check, then the eight files and results/station_features.txt, once
 
 One code path. The readings come from an OpenAQ file instead of our table; everything after that is
 dataset.from_readings(), the code that made the frozen file: the value policy, the grid, the gap policy, v2's
@@ -24,13 +24,13 @@ import sys
 
 import pandas as pd
 
-import frozen
 import weather
+from aqi import frozen
 from aqi.explore.early_hours import SAME, touched
 from aqi.modelling.splits import walk_forward
+from aqi.rule_s.station_hours import LAST, STATIONS
+from aqi.rule_s.station_hours import path_of as readings_of
 from dataset import from_readings, usable
-from station_hours import LAST, STATIONS
-from station_hours import path_of as readings_of
 
 FOLDER = weather.DATA / "stations"
 PASHAN_OPENAQ = weather.DATA / "early_hours" / "openaq_12238693.csv"   # OpenAQ's values of 16 Dec 2026

@@ -3,7 +3,7 @@
     pytest tests/test_station_features.py -v
 
 That Pashan's frozen file comes out again from OpenAQ's values is not a test here, because those files are not
-in git: `python station_features.py --check` shows it, and the build stops if it does not.
+in git: `python -m aqi.rule_s.station_features --check` shows it, and the build stops if it does not.
 """
 
 from types import SimpleNamespace
@@ -13,11 +13,11 @@ import pandas as pd
 import pytest
 
 import dataset
-import frozen
-import rule_w
-import station_features as sf
 import weather
+from aqi import frozen
 from aqi.modelling.splits import walk_forward
+from aqi.rule_s import station_features as sf
+from aqi.rule_w import rule_w
 from dataset import from_readings, usable
 
 HOURS = pd.date_range("2025-02-18 19:30", "2026-11-12 23:30", freq="h", tz="UTC")

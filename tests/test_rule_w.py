@@ -2,7 +2,7 @@
 
     pytest tests/test_rule_w.py -v
 
-That v2 comes out as 8.911 again is not a test, because the frozen file is not in git: `python rule_w.py`
+That v2 comes out as 8.911 again is not a test, because the frozen file is not in git: `python -m aqi.rule_w.rule_w`
 shows it, and --run stops if it does not.
 """
 
@@ -10,10 +10,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import frozen
-import rule_w
 import weather
+from aqi import frozen
 from aqi.modelling.splits import walk_forward
+from aqi.rule_w import rule_w
 from dataset import feature_columns, make_features, usable
 
 HOURS = pd.date_range("2025-02-18 19:30", "2026-11-12 23:30", freq="h", tz="UTC")
@@ -109,7 +109,7 @@ def test_the_field_comes_from_the_live_check_and_from_nowhere_else(tmp_path):
 
 
 def test_the_rule_reads_the_field_from_a_report_of_the_live_check_itself():
-    import weather_live_compare as live
+    from aqi.rule_w import weather_live_compare as live
     text = live.report.__code__.co_consts
     assert any("rule W uses previous_day" in str(c) for c in text)
 

@@ -14,9 +14,9 @@ import pytest
 import requests
 
 import live_weather
-import station_weather
 import weather
 from aqi.modelling import fit_model
+from aqi.rule_s import station_weather
 
 STATION = 12236443                                   # Mhada Colony
 TODAY = date(2026, 12, 23)
