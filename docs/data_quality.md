@@ -194,3 +194,39 @@ What it did to the forecasts, read from the tables on 25 December at 08:52:
   reading 24 hours before its hour, and those readings do not exist.
 - Transport Nagar-Nigdi got no new forecast. Its model has one size alone, and it needs readings that are
   inside the gap (`docs/decisions.md`, 2026-12-24 (5)).
+
+**What the gap still does to the forecasts: worked out, not seen** (noted on 25 December). A model's inputs
+reach back. The full size reads the readings of 1, 2, 3, 6, 12, 24 and 48 hours before, and of 6 and 7 days
+before. So the gap is felt again each time one of those hours falls into it. The table says, for each hour of
+the 14 days of the report of rule L (24 December 00:00 to 6 January 23:00, 336 hours), which size of a
+station's model has all its inputs.
+
+This is worked out, not seen. It comes from made-up readings: one for every hour, except the 28 hours of the
+gap, put through the project's own feature code. So it shows what the gap alone does. The real readings have
+other missing hours, so a station can have fewer forecasts than this, and never more. The script is a trial
+script and is kept outside the repository, with its printout.
+
+| The hours a forecast is for (Indian time) | Hours | Pashan (three sizes) | Transport Nagar-Nigdi (the full size alone) |
+| ----------------------------------------- | ----- | -------------------- | ------------------------------------------- |
+| 24 December 00:00 to 24 December 16:00    | 17    | full                 | full                                        |
+| 24 December 17:00 to 25 December 23:00    | 31    | no forecast          | no forecast                                 |
+| 26 December 00:00 to 26 December 20:00    | 21    | short                | no forecast                                 |
+| 26 December 21:00 to 27 December 20:00    | 24    | day                  | no forecast                                 |
+| 27 December 21:00 to 30 December 16:00    | 68    | full                 | full                                        |
+| 30 December 17:00 to 1 January 20:00      | 52    | day                  | no forecast                                 |
+| 1 January 21:00 to 6 January 23:00        | 123   | full                 | full                                        |
+
+In all, of the 336 hours: Pashan has the full size for 208, the day size for 76, the short size for 21 and no
+forecast for 31. Nigdi has the full size for 208 and no forecast for 128.
+
+Seen so far, read from the table of forecasts on 25 December at 15:38:
+
+- Pashan has 17 forecasts of the full size for 24 December 00:00 to 16:00, and 11 of the short size for 26
+  December 00:00 to 10:00. Both are as worked out, as far as the hours have come.
+- Nigdi has six forecasts in all, for 23 December 08:00 to 13:00. That is before the 14 days. It has none for
+  any hour of the 14 days yet: also none for 24 December 00:00 to 16:00, where the gap alone would have
+  allowed 17. So Nigdi's own readings had other missing hours, and Nigdi can have a forecast for at most 191 of
+  the 336 hours.
+
+The window of the report stays as it is (`docs/decisions.md`, 2026-12-25 (3)). On 8 January the report
+compares this table with what happened.

@@ -21,6 +21,10 @@ Read the README and the newest entries of the decisions log before changing how 
   "2026-12-24 (8)". Read them before touching `web/`. It does not depend on the report, the repair or the
   tag below.
 - **What waits, in this order:**
+  - For the page, apart from the numbered points: first the switch, with the saved copy of 24 December
+    (`docs/decisions.md`, "2026-12-25 (2)" and "(3)": Vaibhav's click, then the push). Then, on about 28 December,
+    the saved answers are saved again (`web/fixtures/`, and with them the saved copy), as a small deploy of
+    its own.
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
      one run ("2026-12-18 (16)").

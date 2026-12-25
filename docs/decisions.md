@@ -3248,3 +3248,39 @@ tests are unchanged.
    I decide then what holds the words afterwards.
 
 The decision on `/stats` and the tag v2.0 are not part of the switch. They wait for January, as before.
+
+## 2026-12-25 (3) — my answers on stage 5: the Nigdi finding is noted and the window of rule L stays; the switch comes before the new saved copy; `?state=` does nothing on the built page; stage 5 goes to main
+
+**The Nigdi finding is noted, and the window of the report stays as it is** (Vaibhav, 25 December). The gap at
+the source of 23 and 24 December is felt again later: a model's full size reads the readings of 24 and 48
+hours before, and of 6 and 7 days before. Nigdi's model has the full size alone. Worked out with made-up
+readings and the project's own feature code, the gap alone leaves Nigdi without a forecast for 128 of the 336
+hours of the report: 24 December 17:00 to 27 December 20:00, and 30 December 17:00 to 1 January 20:00. Seen on
+25 December: Nigdi has no forecast for any hour of the 14 days yet, also not for the first 17, so it can have
+one for at most 191 of the 336 hours. The table is in `docs/data_quality.md`, marked as worked out and not
+seen. The script is a trial script and stays outside the repository.
+
+The window of the report of 8 January stays as it is: the hours from 24 December 00:00 to 6 January 23:00.
+Nothing is moved and nothing is added because of the gap. The report says Nigdi's live numbers, whatever they
+are (2026-12-21 (5)). On 8 January it also compares what was worked out here with what happened.
+
+**The switch comes before the new saved copy** (Vaibhav, 25 December). I change my order of 24 December. We do
+not wait for a normal day at the source. The switch comes first, with the saved copy of 24 December. That copy
+says in its own status line that the readings were late that night. The answers are saved again on about 28
+December, as a small deploy of its own. `CLAUDE.md` notes it under what waits.
+
+**On the built page, `?state=` does nothing.** The states of development show made-up numbers, so they must
+never be reachable on the live page. Three things show that they are not:
+
+- The code. The page reaches for the file that knows the states only when it is built for development. A
+  build for the live page drops that branch.
+- The build. No script of the build holds a word of the states, and no source map names `saved-dev.ts` or
+  `made-up.ts`. `npm run size` checks this now, and it runs in CI: a build that held them would fail there.
+- The real browser. The walk opens the built page with each of the five words in the address, for both
+  stations. Each time it is the same page as without the word: the same words on it, the same four questions
+  to the service, and as fast. That makes six more checks, 33 in all. The same comparison against the
+  development page on my Mac finds another page for all five words, so the check can fail.
+
+**Stage 5 goes to main** (Vaibhav, 25 December), with these three points, checked as before: no changed path
+is one of Render's eleven or a file the hourly job loads, and every test passes on exactly the committed
+files. The live page stays today's page.

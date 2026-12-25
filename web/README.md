@@ -54,7 +54,9 @@ the saved answers do not have, for either station:
 | `?state=holes`      | Three of the hours ahead have no forecast (MADE UP)                  |
 | `?state=checked-5`  | A record of five checked hours (MADE UP)                             |
 
-These states exist only in development. The built page asks the live service and knows none of them.
+These states exist only in development. The built page asks the live service and knows none of them: there a
+word like `?state=holes` changes nothing. `npm run size` holds that in CI (no script of the build has their
+words), and the walk holds it in a real browser.
 
 ## The page's words
 
@@ -96,7 +98,8 @@ refused and reported. They are not in CI.
 - **The walk** (`browser/walk.mjs`) does what a visitor does, and prints one line for each check: the keyboard
   alone (the Tab key reaches every control in the page's order, each shows where the focus is, the keys work);
   nothing moves, for a visitor who asked for less motion and for anyone else; no answer and "Try again"; the
-  saved copy and the way back; a slow service; a station the service refuses; a tap on a phone.
+  saved copy and the way back; a slow service; a station the service refuses; a tap on a phone; and `?state=`
+  in the address changes nothing on the built page.
 
 ## The size
 

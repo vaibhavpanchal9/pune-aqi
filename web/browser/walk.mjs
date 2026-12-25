@@ -10,6 +10,8 @@
 //   - the states: no answer and "Try again", the saved copy and the way back, a slow service, a station the
 //     service refuses, asking again with no answer
 //   - a phone: a tap on the chart picks an hour
+//   - the states of development: a word like ?state=holes in the address, which shows made-up numbers on a
+//     developer's computer, changes nothing on the built page
 // It prints one line for each check and ends with an error if one failed. Nothing is downloaded.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -42,6 +44,7 @@ const noises = [];
 async function open(browser, { width = 1280, height = 900, path = "/", options = {}, service = {} } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, timezoneId: "Europe/Berlin", ...options });
   const how = { status: null, delay: 0, only: null, ...service };
+  const questions = []; // what this page asked the service, in order
   await context.route("**/*", async (route) => {
     const address = new URL(route.request().url());
     if (address.origin === PAGE) return route.continue();
@@ -50,6 +53,7 @@ async function open(browser, { width = 1280, height = 900, path = "/", options =
       return route.abort();
     }
     const asked = address.pathname + address.search;
+    questions.push(asked);
     const body = ANSWERS[asked];
     const refused = how.status && (!how.only || how.only.test(asked));
     if (how.delay) await new Promise((done) => setTimeout(done, how.delay));
@@ -68,7 +72,7 @@ async function open(browser, { width = 1280, height = 900, path = "/", options =
   });
   page.on("pageerror", (error) => noises.push(`error on the page: ${error.message}`));
   await page.goto(PAGE + path);
-  return { page, how, close: () => context.close() };
+  return { page, how, questions, close: () => context.close() };
 }
 
 /** One part of the walk. A step that throws is one failed check, and the other parts still run. */
@@ -389,6 +393,55 @@ try {
       const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       check("nothing sticks out to the side", wider <= 0, `${wider} px`);
       await close();
+    }
+  });
+
+  // ---------------------------------------------------------------- the states of development
+  await part("the states of development", async () => {
+    // On a developer's computer a word in the address opens a state, two of them with made-up numbers
+    // (src/api/saved-dev.ts). The built page must not know these words: with each of them it must be the same
+    // page as without, with the same words on it, asking the service the same questions, and as fast.
+    const seen = async (path) => {
+      const started = Date.now();
+      const { page, questions, close } = await open(browser, { path });
+      const there = await shows(
+        page,
+        path.includes(String(NIGDI)) ? "No forecast is on file for the hours ahead." : HOUR,
+      );
+      const took = Date.now() - started;
+      const lines = (await page.locator("body").innerText()).split("\n").filter((line) => !line.startsWith("Asked on"));
+      await close();
+      return { there, took, lines, questions: [...questions].sort().join(" ") };
+    };
+    const differs = (one, plain) => {
+      if (!one.there) return "the forecast did not come";
+      if (one.took >= 3000) return `it took ${one.took} ms`;
+      if (one.questions !== plain.questions) return `it asked ${one.questions}`;
+      const at = one.lines.findIndex((line, index) => line !== plain.lines[index]);
+      if (at >= 0 || one.lines.length !== plain.lines.length)
+        return `other words on the page: ${one.lines[at] ?? "fewer lines"}`;
+      return "";
+    };
+    const pashan = await seen("/");
+    const nigdi = await seen(`/?sensor_id=${NIGDI}`);
+    check(
+      "the page without a word in its address shows words and asks the service its four questions",
+      pashan.there &&
+        nigdi.there &&
+        pashan.lines.length > 30 &&
+        pashan.questions === "/forecast /stations /stats /status",
+      `${pashan.lines.length} lines; asked ${pashan.questions}`,
+    );
+    for (const word of ["no-answer", "slow", "refused", "holes", "checked-5"]) {
+      const notes = [
+        differs(await seen(`/?state=${word}`), pashan),
+        differs(await seen(`/?state=${word}&sensor_id=${NIGDI}`), nigdi),
+      ].filter(Boolean);
+      check(
+        `?state=${word} in the address changes nothing on the built page, for either station`,
+        notes.length === 0,
+        notes.join(" | "),
+      );
     }
   });
 

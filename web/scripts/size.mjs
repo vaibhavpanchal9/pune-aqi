@@ -8,6 +8,7 @@
 //
 // A first visit loads what dist/index.html names. The saved copy is three more small scripts, loaded only
 // when a visitor asks for it: they are counted apart, and the saved answers must be nowhere else.
+// The build must hold nothing of the states of development: they show made-up numbers.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,6 +72,21 @@ if (later.length !== 3 || other.length) {
     `the saved copy ${String(gzip(later)).padStart(7)} bytes   three scripts, loaded only when it is asked for`,
   );
 }
+// The states of development (src/api/saved-dev.ts, with the made-up numbers of src/made-up.ts) must not be in
+// the build: on the live page no word in the address may show a made-up number. So no script of the build may
+// hold their words, and no source map may name their files.
+const DEV_WORDS = ["made to give no answer", "checked-5", "no-answer"];
+const DEV_FILES = /saved-dev|made-up/;
+const dev = [
+  ...scripts.filter((file) => DEV_WORDS.some((word) => readFileSync(file, "utf8").includes(word))),
+  ...all
+    .filter((file) => file.endsWith(".map"))
+    .filter((file) => JSON.parse(readFileSync(file, "utf8")).sources.some((source) => DEV_FILES.test(source))),
+];
+if (dev.length) over += 1;
+console.log(
+  `the states of development inside the build: ${dev.map((file) => file.slice(DIST.length)).join(", ") || "none"}`,
+);
 const page = gzip([join(DIST, "index.html")]);
 console.log(`the page    ${String(page).padStart(7)} bytes`);
 console.log(
