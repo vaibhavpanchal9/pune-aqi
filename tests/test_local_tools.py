@@ -13,9 +13,8 @@ import sys
 
 import pytest
 
-import bench
-import make_readonly_role as role
-import seed_local
+from aqi.tools import bench, seed_local
+from aqi.tools import make_readonly_role as role
 
 
 # ----------------------------------------------------------------------------- make_readonly_role.py

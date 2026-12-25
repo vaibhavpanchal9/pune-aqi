@@ -1,7 +1,7 @@
 """Step 12. Measure how fast the API answers, from wherever this is run.
 
-    python bench.py --url https://pune-aqi-api.onrender.com          # 30 requests per endpoint
-    python bench.py --url http://127.0.0.1:8000 --n 50 --out results/latency_local.csv
+    python -m aqi.tools.bench --url https://pune-aqi-api.onrender.com    # 30 requests per endpoint
+    python -m aqi.tools.bench --url http://127.0.0.1:8000 --n 50 --out results/latency_local.csv
 
 For each endpoint it reports:
     first   the very first request. On a free host that sleeps when idle this includes waking up

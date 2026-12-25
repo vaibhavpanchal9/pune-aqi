@@ -70,7 +70,7 @@ jobs:
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
       - name: lint (unused and undefined names)
-        run: python -m pyflakes *.py tests/*.py
+        run: python -m pyflakes *.py aqi tests/*.py
       - name: tests with coverage
         # The floor stops coverage from sliding backwards; the real number is in the log.
         # It no longer shows that the database tests ran: without them coverage was 66.29% on 23 Dec 2026,

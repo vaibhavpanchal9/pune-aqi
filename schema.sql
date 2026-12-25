@@ -1,5 +1,5 @@
 -- schema.sql
--- Apply with:  python apply_schema.py   (uses DATABASE_URL if set, else the local PG* settings)
+-- Apply with:  python -m aqi.tools.apply_schema   (uses DATABASE_URL if set, else the local PG* settings)
 -- Every statement is IF NOT EXISTS / OR REPLACE, so it is safe to run again and again.
 --
 -- Design note (worth being able to explain in an interview):

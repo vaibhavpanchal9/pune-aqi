@@ -1,6 +1,6 @@
 """The two README pictures that put forecasts next to what was measured.
 
-    python readme_figures.py      # -> figures/forecast_example.png, figures/forecast_diwali.png
+    python -m aqi.tools.readme_figures    # -> figures/forecast_example.png, figures/forecast_diwali.png
 
 Both use the walk-forward test rows, scored with the band exactly as it is live (band_weekly.out_of_sample),
 so every forecast on them was made by a model that had not seen that hour.

@@ -38,12 +38,12 @@ uses the same database through `DATABASE_URL` in `.env`. Nothing depends on the 
   Note: port 5432 on this Mac is held by a system Postgres (PID 535, user postgres, since Oct 2026);
   the container `aqi-pg` cannot bind it. Re-create it on 5433 when needed:
   `docker rm -f aqi-pg && docker run --name aqi-pg -e POSTGRES_PASSWORD=… -e POSTGRES_DB=aqi -p 5433:5432 -d --restart unless-stopped postgres:16`
-  then set `PGPORT=5433` in `.env` and run `python apply_schema.py`.
+  then set `PGPORT=5433` in `.env` and run `python -m aqi.tools.apply_schema`.
 
 ## Rebuilding from nothing
-    python apply_schema.py            # tables, indexes, v_features (all IF NOT EXISTS / OR REPLACE)
-    python ingest.py --discover       # station registry (19 locations, 13 live PM2.5 sensors)
-    python backfill.py                # Feb 2025 -> today, month by month, skips full months
+    python -m aqi.tools.apply_schema    # tables, indexes, v_features (all IF NOT EXISTS / OR REPLACE)
+    python ingest.py --discover         # station registry (19 locations, 13 live PM2.5 sensors)
+    python -m aqi.tools.backfill        # Feb 2025 -> today, month by month, skips full months
     python healthcheck.py
 
 ## Secrets

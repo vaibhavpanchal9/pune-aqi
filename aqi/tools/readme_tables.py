@@ -1,7 +1,7 @@
 """The tables of the README's section on December 2026, written from the result files.
 
-    python readme_tables.py            # -> results/readme_tables.md
-    python readme_tables.py --check    # change nothing: do that file and the README hold what the results give?
+    python -m aqi.tools.readme_tables            # -> results/readme_tables.md
+    python -m aqi.tools.readme_tables --check    # change nothing: do that file and the README hold what the results give?
 
 No number in those tables is typed by hand. Every one is read from the results of rule W and rule S
 (results/rule_w.txt, results/rule_s.txt, results/rule_s_folds.csv), which are frozen: the script stops if one
@@ -17,15 +17,14 @@ Three tables:
 import argparse
 import re
 import sys
-from pathlib import Path
 
 import pandas as pd
 
 import frozen
 import rule_s
 import rule_w
+from aqi.paths import ROOT
 
-ROOT = Path(__file__).resolve().parent
 TABLES = ROOT / "results" / "readme_tables.md"
 README = ROOT / "README.md"
 WINDOW = re.compile(r"^(\d)\s+(\d{4}-\d\d-\d\d)\s+(\d{4}-\d\d-\d\d)\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+"
@@ -153,7 +152,7 @@ def main(argv=None):
     except (Stop, frozen.NotFrozen) as problem:
         print(f"stopped: {problem}")
         return 1
-    print(f"results/{TABLES.name}: " + ("what the result files give" if same else "NOT what the result files give. Run: python readme_tables.py"))
+    print(f"results/{TABLES.name}: " + ("what the result files give" if same else "NOT what the result files give. Run: python -m aqi.tools.readme_tables"))
     print("README.md: " + ("holds every table as written" if not missing else "does NOT hold: " + "; ".join(missing)))
     return 0 if same and not missing else 1
 

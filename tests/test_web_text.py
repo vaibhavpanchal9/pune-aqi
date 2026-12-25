@@ -156,7 +156,7 @@ def test_what_waits_for_a_yes_is_not_yet_among_the_fixed_or_the_approved_sentenc
 
 # ------------------------------------------------------------------ the fixed numbers in the new page's text
 def test_the_weather_tests_numbers_are_rule_ws():
-    import readme_tables
+    from aqi.tools import readme_tables
     import rule_w
     report = rule_w.REPORT.read_text(encoding="utf-8")
     _, without, with_weather, _ = readme_tables.MEAN.findall(report)[0]
@@ -170,7 +170,7 @@ def test_the_weather_tests_numbers_are_rule_ws():
 
 
 def test_the_stations_paragraph_counts_what_rule_s_and_the_audit_found():
-    import readme_tables
+    from aqi.tools import readme_tables
     rows = readme_tables.stations()
     mae = sum("the MAE" in r["fails"] for r in rows)
     band = sum(any(f.startswith("the band") for f in r["fails"]) for r in rows)

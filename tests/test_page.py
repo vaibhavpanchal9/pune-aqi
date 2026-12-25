@@ -148,7 +148,7 @@ def test_every_test_number_says_which_kind_it_is():
 # ---------------------------------------------------------------- the fixed numbers in the page's text
 # Every number that can change comes from the service. These few are fixed text, and each is held to the file it comes from.
 def test_the_weather_tests_numbers_are_rule_ws():
-    import readme_tables
+    from aqi.tools import readme_tables
     import rule_w
     report = rule_w.REPORT.read_text(encoding="utf-8")
     _, without, with_weather, _ = readme_tables.MEAN.findall(report)[0]
@@ -162,7 +162,7 @@ def test_the_weather_tests_numbers_are_rule_ws():
 
 
 def test_the_stations_paragraph_counts_what_rule_s_and_the_audit_found():
-    import readme_tables
+    from aqi.tools import readme_tables
     rows = readme_tables.stations()
     mae = sum("the MAE" in r["fails"] for r in rows)
     band = sum(any(f.startswith("the band") for f in r["fails"]) for r in rows)

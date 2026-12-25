@@ -22,9 +22,9 @@ import dataset
 import early_hours
 import frozen
 import modelfile
-import readme_tables
 import rule_s
 import rule_w
+from aqi.tools import readme_tables
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"

@@ -41,9 +41,8 @@ import fit_model
 import forecast
 import healthcheck
 import ingest
-import make_readonly_role
-import seed_local
 import service
+from aqi.tools import make_readonly_role, seed_local
 from openaq_client import OpenAQError
 
 TEST_URL = os.getenv("TEST_DATABASE_URL")

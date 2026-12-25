@@ -1,8 +1,8 @@
 """Step 11. Copy a slice of the cloud database into the local Postgres started by docker compose.
 
-    docker compose up -d db          # the local database (host port 5433); schema.sql runs on first start
-    python seed_local.py             # last 30 days of readings and runs, every sensor, every forecast
-    python seed_local.py --days 90
+    docker compose up -d db           # the local database (host port 5433); schema.sql runs on first start
+    python -m aqi.tools.seed_local    # last 30 days of readings and runs, every sensor, every forecast
+    python -m aqi.tools.seed_local --days 90
 
 Source: DATABASE_URL from .env (Neon). It is only ever read from.
 Target: the compose database, postgresql://aqi:localdev@127.0.0.1:5433/aqi (override with --target).

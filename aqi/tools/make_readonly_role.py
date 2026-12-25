@@ -1,8 +1,8 @@
 """Step 12. A database user for the public API that can read five tables and do nothing else.
 
-    python make_readonly_role.py            # create the role, save its connection string in .env
-    python make_readonly_role.py --rotate   # give the role a new password (the old one stops working)
-    python make_readonly_role.py --check    # only test the saved connection string: read yes, write no
+    python -m aqi.tools.make_readonly_role             # create the role, save its connection string in .env
+    python -m aqi.tools.make_readonly_role --rotate    # give the role a new password (the old one stops working)
+    python -m aqi.tools.make_readonly_role --check     # only test the saved connection string: read yes, write no
 
 Why: the API is about to be on a public address. Until now it has used the same credentials as the
 ingestion job, which can insert, delete and drop. If the API's credentials ever leak -- a log line, a
@@ -24,16 +24,17 @@ import argparse
 import os
 import secrets
 import string
-from pathlib import Path
 from urllib.parse import urlparse, urlunparse
 
 import psycopg2
 from dotenv import load_dotenv
 from psycopg2 import sql
 
+from aqi.paths import ROOT
+
 ROLE = "aqi_api"
 TABLES = ["measurements", "ingestion_runs", "forecasts", "sensors", "locations"]
-ENV_FILE = Path(__file__).resolve().parent / ".env"
+ENV_FILE = ROOT / ".env"
 ENV_KEY = "API_DATABASE_URL"
 
 

@@ -1,8 +1,8 @@
 # The API in a container, two ways.
 #
-#   docker compose up --build                     local stack: Postgres (host port 5433) + API (port 8000)
-#   python seed_local.py                          copy a month of data from Neon into the local Postgres
-#   docker compose --profile cloud up api-cloud   the same image talking to Neon instead (port 8001)
+#   docker compose up --build                      local stack: Postgres (host port 5433) + API (port 8000)
+#   python -m aqi.tools.seed_local                 copy a month of data from Neon into the local Postgres
+#   docker compose --profile cloud up api-cloud    the same image talking to Neon instead (port 8001)
 #
 # Ports are bound to 127.0.0.1, so nothing here is reachable from other machines on the network.
 # The local database password below is for this throwaway container only. It is not a secret and

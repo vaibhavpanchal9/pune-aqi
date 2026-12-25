@@ -218,7 +218,7 @@ After v1.0 two things were tried. For each one, the rule that decides was writte
 [docs/decisions.md](docs/decisions.md) and committed before the test ran. The test is the one above: six
 8-week windows, a 24-hour gap, the same ridge, MAE against "same as now" (persistence). Every number in this
 section is in a result file that a script wrote. The three tables are written by
-[`readme_tables.py`](readme_tables.py) into [results/readme_tables.md](results/readme_tables.md), and a test
+[`readme_tables.py`](aqi/tools/readme_tables.py) into [results/readme_tables.md](results/readme_tables.md), and a test
 compares them with this page.
 
 ### The weather test

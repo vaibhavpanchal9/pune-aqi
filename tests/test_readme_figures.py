@@ -9,7 +9,7 @@ made instead of the hour it is for, drawing a line across a hole in the data, an
 import numpy as np
 import pandas as pd
 
-import readme_figures as rf
+from aqi.tools import readme_figures as rf
 
 HOUR, DAY = pd.Timedelta(hours=1), pd.Timedelta(days=1)
 START = pd.Timestamp("2026-03-01 00:00", tz="Asia/Kolkata")

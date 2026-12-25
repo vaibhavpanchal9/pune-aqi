@@ -50,7 +50,7 @@ Read the README and the newest entries of the decisions log before changing how 
 - The frontend: `cd web`, `npm ci`, then `npm run check` (lint, type check, tests, build, size limit). Node 26.
   `npm run dev` shows the page on this Mac from the saved answers; a word in the address opens a state
   (`web/README.md`). After a build, `npm run look` and `npm run walk` check it in the Mac's own Chrome: not in CI.
-- Lint: `python -m pyflakes *.py tests/*.py`
+- Lint: `python -m pyflakes *.py aqi tests/*.py`
 - The old page (not live, kept as the way back): edit `page/template.html`, then `python build_page.py`.
   `--check` only compares.
 - Health of the live pipeline: `python healthcheck.py` (it reads the cloud database).
@@ -78,8 +78,9 @@ Read the README and the newest entries of the decisions log before changing how 
 Stop and ask before each of these, and say exactly what it will do:
 
 - `git commit`, `git push`, `git tag`. Stage files by name, never with `git add -A` or `git add .`.
-- Anything that writes to the cloud database: `ingest.py`, `backfill.py`, `forecast.py` without
-  `--dry-run`, `apply_schema.py`, `make_readonly_role.py`, or SQL that is not a plain `SELECT`.
+- Anything that writes to the cloud database: `ingest.py`, `forecast.py` without `--dry-run`, the scripts
+  `backfill.py`, `apply_schema.py` and `make_readonly_role.py` in `aqi/tools/`, or SQL that is not a plain
+  `SELECT`.
   Before a change to the schema, copy the `forecasts` table to a file outside the repository.
 - A change to what the API serves or what the hourly job writes: model version, stations, tiers.
 - A new dependency, a new outside service, or anything that could cost money. Free tiers only.

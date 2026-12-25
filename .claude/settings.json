@@ -13,10 +13,10 @@
       "Bash(git push *)",
       "Bash(git tag *)",
       "Bash(python ingest.py *)",
-      "Bash(python backfill.py *)",
+      "Bash(python -m aqi.tools.backfill *)",
       "Bash(python forecast.py *)",
-      "Bash(python apply_schema.py *)",
-      "Bash(python make_readonly_role.py *)",
+      "Bash(python -m aqi.tools.apply_schema *)",
+      "Bash(python -m aqi.tools.make_readonly_role *)",
       "Bash(python runsql.py *)"
     ],
     "deny": [

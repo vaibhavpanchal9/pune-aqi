@@ -1,7 +1,7 @@
 """Step 3. Backfill every hour since the sensors restarted (Feb 2025), one month at a time.
 
-    python backfill.py                       # 2025-02-18 -> today
-    python backfill.py --start 2026-06-01    # a later start, if you ever need one
+    python -m aqi.tools.backfill                       # 2025-02-18 -> today
+    python -m aqi.tools.backfill --start 2026-06-01    # a later start, if you ever need one
 
 Why month by month and not one 20-month window: progress you can watch, one
 ingestion_runs row per month, a commit per month, and if it dies halfway you
