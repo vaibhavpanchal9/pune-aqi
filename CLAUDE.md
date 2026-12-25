@@ -22,13 +22,18 @@ Read the README and the newest entries of the decisions log before changing how 
   ("2026-12-25 (8)"). The rules the page is built by: `docs/decisions.md`, entries "2026-12-24" and
   "2026-12-24 (2)", and for its words and its rules "2026-12-24 (4)", "2026-12-24 (6)" and "2026-12-24 (8)".
   Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
+- **33 Python files are in the package `aqi/`** (`docs/decisions.md`, "2026-12-26", with the table from old name
+  to new name): in `tools`, `explore`, `modelling`, `rule_w` and `rule_s`, and `aqi/frozen.py`. They are started
+  from the top folder, `python -m aqi.explore.runsql ...`, and imported as `from aqi.modelling import splits`.
+  The 13 files that the API or the hourly job loads lie at the top until January. They import nothing from
+  `aqi/`: the API's image does not hold it.
 - **What waits, in this order:**
   - For the page, apart from the numbered points: on about 28 December the saved answers are saved again
     (`web/fixtures/`, and with them the saved copy), as a small deploy of its own. Then Vaibhav decides when the
     old page's files go (`docs/decisions.md`, "2026-12-25 (8)").
-  - For the order in the repository, apart from them too ("2026-12-25 (8)"): 33 of the 48 Python files at the
-    top move into a package `aqi/`, on the branch `tidy`. Main moves only after Vaibhav has read the report. The
-    13 files that the API or the hourly job loads stay where they are until the API's deploy in January.
+  - For the order in the repository, apart from them too: the 13 files at the top that the API or the hourly job
+    loads move into `aqi/` as well, together, with the API's deploy in January ("2026-12-25 (8)"; what has to
+    change with them: the end of "2026-12-26").
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
      one run ("2026-12-18 (16)").

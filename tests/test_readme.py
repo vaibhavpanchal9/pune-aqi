@@ -270,7 +270,8 @@ def test_what_the_readme_calls_not_built_is_not_built():
     assert [len(modelfile.tiers_of(spec)) for spec in models] == [3, 1] and "Nigdi's has the full model alone" in text
     assert all("weather" not in spec for spec in models) and "no model asks for it" in text
     assert (ROOT / "live_weather.py").exists() and "import live_weather" in (ROOT / "forecast.py").read_text(encoding="utf-8")
-    assert not (ROOT / "rule_l.py").exists() and "whose script `rule_l.py` is not written yet" in text
+    written = [*ROOT.glob("rule_l.py"), *ROOT.glob("aqi/**/rule_l.py")]
+    assert written == [] and "whose script `rule_l.py` is not written yet" in text
     # the live page is the React project in web/. It has words of its own for a refused station, so the README
     # no longer calls them not built
     approved = json.loads((ROOT / "web" / "src" / "text" / "approved.json").read_text(encoding="utf-8"))
@@ -302,8 +303,15 @@ def test_the_sizes_of_the_two_pages_are_the_ones_the_size_script_wrote():
 
 
 def test_every_script_of_the_repository_is_in_the_table_of_what_is_where():
-    table = part("## What is where")
+    """In the rows of the table, not in the words around it. A script at the top by its name; a script of the package
+    aqi/ by its full path, or by its name in a row that names its folder too: so the table says where it is."""
+    section = readme().split("\n## What is where\n")[1].split("\n## ")[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ")]
+    table = "\n".join(rows)
     assert sorted(p.name for p in ROOT.glob("*.py") if f"`{p.name}`" not in table) == []
+    package = [p.relative_to(ROOT) for p in ROOT.glob("aqi/**/*.py") if p.name != "__init__.py"]
+    named = [p for p in package if f"`{p}`" in table or any(f"`{p.parent}/`" in row and f"`{p.name}`" in row for row in rows)]
+    assert len(package) > 30 and [str(p) for p in package if p not in named] == []
     assert "`models/`" in table and "`live.json`" in table and "`data/SHA256SUMS`" in table
 
 

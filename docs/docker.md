@@ -22,7 +22,7 @@ docker build --target test -t pune-aqi-api:test . \
   && docker run --rm pune-aqi-api:test python -m pytest tests/test_api.py -q
 docker compose --profile cloud up -d api-cloud        # port 8001, the image talking to Neon (.env)
 docker compose up -d db api                           # port 8000, with a local Postgres on host port 5433
-python seed_local.py                                  # copy 30 days from Neon into the local Postgres
+python -m aqi.tools.seed_local                        # copy 30 days from Neon into the local Postgres
 docker compose --profile cloud down                   # stop everything; the local data is kept
 docker compose down -v                                # stop and delete the local data too
 ```

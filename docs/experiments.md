@@ -1,6 +1,6 @@
 # Experiments — Step 8, 3 Nov 2026
 
-All on `python train.py`: six walk-forward folds (docs/validation.md), MAE in µg/m³, Pashan, 10,138
+All on `python -m aqi.modelling.train`: six walk-forward folds (docs/validation.md), MAE in µg/m³, Pashan, 10,138
 usable rows, 21 features. Two runs produce byte-identical CSVs (`results/model_comparison.csv`).
 
 | model | 1 (winter) | 2 | 3 | 4 | 5 | 6 (autumn) | mean |

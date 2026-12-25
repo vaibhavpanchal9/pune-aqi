@@ -1,6 +1,6 @@
 # Data quality — 30 Oct 2026
 
-Produced by `python quality_report.py` (default station: Panchawati_Pashan, 12238693). Every number
+Produced by `python -m aqi.explore.quality_report` (default station: Panchawati_Pashan, 12238693). Every number
 in the policies in `decisions.md` points at a table here. Re-run after any change to the ingest.
 
 ## Headline numbers

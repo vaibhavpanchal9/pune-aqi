@@ -2,8 +2,8 @@
 
 Source: OpenAQ v3, `/sensors/{id}/hours`, PM2.5 (parameters_id=2), 13 live reference-grade
 CPCB/MPCB/IITM stations within 25 km of Pune. Backfilled 2025-02-18 → 2026-10-23 with
-`python backfill.py`; kept current by the GitHub Actions job every 2 h. Every number below is
-the output of `python runsql.py sql/00_inventory.sql` on this date.
+`python -m aqi.tools.backfill`; kept current by the GitHub Actions job every 2 h. Every number below is
+the output of `python -m aqi.explore.runsql sql/00_inventory.sql` on this date.
 
 ## Totals
 (paste table 1)

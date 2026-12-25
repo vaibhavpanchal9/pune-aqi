@@ -3544,3 +3544,126 @@ until the old page goes: a change to them would run CI and deploy the page again
 
 If a check fails, the work stops at that commit, and the reason is written down. Main moves only after I have
 read the report.
+
+## 2026-12-26 — step 1 of the tidying: the 33 Python files that neither the API nor the hourly job loads are in the package `aqi/`; the table from old name to new name
+
+33 of the 48 Python files have left the top of the repository, in four commits on the branch `tidy`; this entry
+comes with the fifth. Why, and by which rules: entry 2026-12-25 (8). At the top 15 are left: the 13 files that the
+API or the hourly job loads, `conftest.py`, which pytest needs there, and the old page's `build_page.py`. None of the
+13 has changed, no path that makes Render build the API, no file the hourly job loads and no kept result.
+
+**From old name to new name.** Older entries of this log and the files in `results/` keep the old names. This table
+is the bridge.
+
+| Before | Now | Started as |
+| --- | --- | --- |
+| `apply_schema.py` | `aqi/tools/apply_schema.py` | `python -m aqi.tools.apply_schema` |
+| `backfill.py` | `aqi/tools/backfill.py` | `python -m aqi.tools.backfill` |
+| `bench.py` | `aqi/tools/bench.py` | `python -m aqi.tools.bench` |
+| `make_readonly_role.py` | `aqi/tools/make_readonly_role.py` | `python -m aqi.tools.make_readonly_role` |
+| `readme_figures.py` | `aqi/tools/readme_figures.py` | `python -m aqi.tools.readme_figures` |
+| `readme_tables.py` | `aqi/tools/readme_tables.py` | `python -m aqi.tools.readme_tables` |
+| `seed_local.py` | `aqi/tools/seed_local.py` | `python -m aqi.tools.seed_local` |
+| `audit_sensors.py` | `aqi/explore/audit_sensors.py` | `python -m aqi.explore.audit_sensors` |
+| `early_hours.py` | `aqi/explore/early_hours.py` | `python -m aqi.explore.early_hours` |
+| `explore_api.py` | `aqi/explore/explore_api.py` | `python -m aqi.explore.explore_api` |
+| `quality_report.py` | `aqi/explore/quality_report.py` | `python -m aqi.explore.quality_report` |
+| `runsql.py` | `aqi/explore/runsql.py` | `python -m aqi.explore.runsql` |
+| `band_calibration.py` | `aqi/modelling/band_calibration.py` | `python -m aqi.modelling.band_calibration` |
+| `band_weekly.py` | `aqi/modelling/band_weekly.py` | `python -m aqi.modelling.band_weekly` |
+| `baselines.py` | `aqi/modelling/baselines.py` | `python -m aqi.modelling.baselines` |
+| `error_analysis.py` | `aqi/modelling/error_analysis.py` | `python -m aqi.modelling.error_analysis` |
+| `error_direction.py` | `aqi/modelling/error_direction.py` | `python -m aqi.modelling.error_direction` |
+| `evaluate.py` | `aqi/modelling/evaluate.py` | `python -m aqi.modelling.evaluate` |
+| `fit_model.py` | `aqi/modelling/fit_model.py` | `python -m aqi.modelling.fit_model` |
+| `intervals.py` | `aqi/modelling/intervals.py` | `python -m aqi.modelling.intervals` |
+| `metrics.py` | `aqi/modelling/metrics.py` | not started, only imported |
+| `splits.py` | `aqi/modelling/splits.py` | `python -m aqi.modelling.splits` |
+| `tiers.py` | `aqi/modelling/tiers.py` | `python -m aqi.modelling.tiers` |
+| `train.py` | `aqi/modelling/train.py` | `python -m aqi.modelling.train` |
+| `rule_w.py` | `aqi/rule_w/rule_w.py` | `python -m aqi.rule_w.rule_w` |
+| `weather_live_compare.py` | `aqi/rule_w/weather_live_compare.py` | `python -m aqi.rule_w.weather_live_compare` |
+| `weather_live_field.py` | `aqi/rule_w/weather_live_field.py` | `python -m aqi.rule_w.weather_live_field` |
+| `weather_quality.py` | `aqi/rule_w/weather_quality.py` | `python -m aqi.rule_w.weather_quality` |
+| `rule_s.py` | `aqi/rule_s/rule_s.py` | `python -m aqi.rule_s.rule_s` |
+| `station_features.py` | `aqi/rule_s/station_features.py` | `python -m aqi.rule_s.station_features` |
+| `station_hours.py` | `aqi/rule_s/station_hours.py` | `python -m aqi.rule_s.station_hours` |
+| `station_weather.py` | `aqi/rule_s/station_weather.py` | `python -m aqi.rule_s.station_weather` |
+| `frozen.py` | `aqi/frozen.py` | `python -m aqi.frozen` |
+
+Read a script's description before starting it: several write over kept files. `early_hours` does so even with
+three frozen files, unless it is started with `--saved`.
+
+New are `aqi/paths.py`, the one file of the package that looks at its own place and tells others where the top
+folder is, and an `__init__.py` in each of the six folders, with a line on what the folder is for.
+
+**How a file is used now.** It is started from the top folder of the repository, as the table says. It is imported
+as `from aqi.modelling import splits`. Two folders hold a file of their own name: it is
+`from aqi.rule_s import rule_s`, never `from aqi import rule_s`, which gives the folder.
+
+**What changed inside the files.** Three things only: the imports; eleven lines in nine files that looked for
+`results/`, `data/` or `.env` beside the script and now ask `aqi/paths.py`; and the commands in descriptions and in
+two printed messages. The code of every file was compared with the old one, read as code and not as text: nothing
+else differs.
+
+**What keeps an old name on purpose.**
+
+- A text that a script writes into a kept result file, such as "Written once by rule_w.py." With a new name in it
+  the script would no longer write the same file.
+- Comments in files that must not change before January: `forecast.py` (two places), `dataset.py` (three),
+  `transform.py`, `live_weather.py` and `weather.py`, and `render.yaml`, where a changed comment would deploy the
+  API.
+- A file name without its folder in a document or a comment. Every name is there only once, and the README's "What
+  is where" says in which folder.
+
+**The rules of the assistant** (`.claude/settings.json`). Four of the commands it must ask for have a new name:
+`backfill`, `apply_schema`, `make_readonly_role` and `runsql`. A rule looks at the text of a command, so the old
+rules would have matched nothing any more. No rule was added or taken out.
+
+**The lint and two tests would have looked at less, and stayed green.** CI's lint read `*.py` and `tests/*.py`; now
+it reads `aqi/` too. The test that every script is in the README's table looked at the top folder alone; now it
+looks into `aqi/` as well and wants the folder in the same row. The test that `rule_l.py` is not written yet does so
+too. No test was added, taken out or renamed.
+
+**What each of the five commits was checked for,** before it was pushed to the branch:
+
+- the 13 files at the top, Render's eleven paths and the hourly job's 16 files are not among the changed paths;
+- the fingerprints of 70 files are the ones written down before the first commit: every file in `models/`,
+  `results/` and `figures/`, `data/SHA256SUMS`, the 13 files at the top and the other paths that deploy;
+- git sees every moved file as a rename, so `git log --follow` shows its whole history;
+- every import in the repository, also inside a function, finds its file and the name in it;
+- pytest collects the same tests by the same names as before, and all of them pass on exactly the committed files,
+  with the database, none skipped; the lint is clean; the frontend's five checks pass.
+
+The first four were checked by scripts that are not in the repository. They are on my Mac beside it, in
+`../pune-aqi-backups/tidy_2026-12-26/`, for January. They were tried on eight wrong moves, for example a forgotten
+import that no test runs, a changed comment in `forecast.py` and one blank more in a kept result. Each was caught.
+
+**The same words before and after.** Nine scripts only read and print when they are started like this: `frozen`,
+`rule_w`, `rule_s`, `station_features --check`, `weather_live_compare`, `weather_live_field`, `fit_model --again`,
+`readme_tables --check` and `splits`. They were started on main before the move and by their new commands after it,
+and what they print is the same, sign for sign. So rule W's and rule S's code still gives v1.0's 8.911, v2's 171
+numbers still come out of the frozen file with a difference of zero, and all 37 frozen files are unchanged.
+
+**What this does not show.**
+
+- The other scripts were not started: they write over kept files, ask OpenAQ or reach a database. Six of them have
+  no test either: `apply_schema`, `backfill`, `runsql`, `quality_report`, `explore_api` and `audit_sensors`. For those
+  six there is only the comparison of the code and of the imports.
+- Six scripts take no options, so even `--help` runs them for real: `apply_schema.py` would write to the cloud
+  database, `error_direction.py` and `readme_figures.py` would write over kept files, and `audit_sensors.py` would ask
+  OpenAQ. `station_hours.py` and `station_weather.py` ask only for what is not saved yet.
+- CI has not seen the package yet. By itself it starts only for a push to main. A pull request, or a start by hand
+  on the branch, would run its tests and deploy nothing; neither was done. So Python 3.12 and Linux meet the package for the first
+  time when main moves. CI tests before it deploys, and the hourly job loads none of the 33 files.
+
+**Left for January,** with the API's deploy, all in one commit:
+
+- the 13 files at the top move together, and the comments named above get the new names;
+- the paths in `render.yaml`, the `Dockerfile` and `ingest.yml`;
+- the rules for `ingest.py`, `forecast.py` and `healthcheck.py` in `.claude/settings.json`: under new names the old
+  ones match nothing;
+- four lines that look for a folder beside their own file, in `ingest.py`, `modelfile.py`, `weather.py` and
+  `weather_live_check.py`. `weather.DATA` is one of them, and scripts in `aqi/rule_w/`, `aqi/rule_s/` and
+  `aqi/modelling/` build their paths on it;
+- the comparison of two dry runs in the runbook, which looks only at files at the top.

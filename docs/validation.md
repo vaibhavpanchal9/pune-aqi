@@ -22,7 +22,7 @@ learned from.
 - Windows are defined by timestamps, not row positions, so missing hours cannot shift them; a hole just
   means fewer rows in that fold (fold 2 below: the 11–19 Jan 2026 outage).
 
-## The folds on Pashan (`python splits.py`, 3 Nov 2026)
+## The folds on Pashan (`python -m aqi.modelling.splits`, 3 Nov 2026)
 
 ```
  fold                train_from                  train_to  train_rows                 test_from                   test_to  test_rows  gap_hours

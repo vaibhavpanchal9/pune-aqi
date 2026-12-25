@@ -25,7 +25,7 @@ and write the exact number of requests allowed here, plus the sleep you set in
 
 ### Stations near Pune
 
-FILL THIS IN — Day 1, task 6. Run `python explore_api.py --markdown` and paste
+FILL THIS IN — Day 1, task 6. Run `python -m aqi.explore.explore_api --markdown` and paste
 the table below.
 
 | ID | Station | Provider | Reference monitor | Parameters | First data | Last data | Days stale |

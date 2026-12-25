@@ -1,6 +1,6 @@
 # Error analysis — ridge vs persistence, 48 weeks out-of-sample (6 Nov 2026)
 
-`python error_analysis.py` → `results/error_analysis.csv` and three figures. Every forecast is out-of-sample:
+`python -m aqi.modelling.error_analysis` → `results/error_analysis.csv` and three figures. Every forecast is out-of-sample:
 each hour was predicted by a model trained only on data before its fold. 5,761 forecasts.
 Overall MAE: **ridge 8.56 vs persistence 9.25** (pooled; the per-fold means are 8.66 vs 9.36).
 

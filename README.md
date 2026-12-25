@@ -518,7 +518,7 @@ the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env                 # fill in OPENAQ_KEY and DATABASE_URL
-python apply_schema.py && python ingest.py --discover && python backfill.py
+python -m aqi.tools.apply_schema && python ingest.py --discover && python -m aqi.tools.backfill
 python healthcheck.py
 ```
 
@@ -526,7 +526,7 @@ Then:
 
 ```bash
 python dataset.py                    # the feature file for the primary station
-python train.py                      # every model and baseline on the six test windows
+python -m aqi.modelling.train        # every model and baseline on the six test windows
 python forecast.py --dry-run         # what the hourly job would write, without writing it
 uvicorn app:app --reload             # the API at http://127.0.0.1:8000/docs
 python -m pytest -q                  # the tests that need no database
@@ -537,21 +537,27 @@ The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The d
 
 ## What is where
 
+At the top of the repository lie the Python files that the hourly job or the API loads, and two more:
+`conftest.py` and the old page's `build_page.py`. The tests are in `tests/`. All others are in the package
+`aqi/`, and the table names the folder. They are started from the top folder, because many of them look for
+`data/` and `results/` there: for example `python -m aqi.tools.readme_tables --check`, which changes nothing.
+
 | Part | Files |
 |---|---|
-| Collect | `openaq_client.py`, `transform.py`, `ingest.py`, `backfill.py`, `db.py`, `schema.sql`, `apply_schema.py`, `healthcheck.py` |
-| Know the data | `explore_api.py`, `quality_report.py`, `audit_sensors.py`, `runsql.py`, `sql/`, `early_hours.py` (the early-saved hours) |
-| Build and judge models | `dataset.py`, `splits.py`, `metrics.py`, `baselines.py`, `evaluate.py`, `train.py`, `error_analysis.py`, `intervals.py`, `tiers.py`, `band_calibration.py`, `band_weekly.py`, `error_direction.py` |
-| Freeze what a rule reads | `frozen.py`, `data/SHA256SUMS`, `data/README.md` |
-| The weather test (rule W) | `weather.py`, `weather_quality.py`, `weather_live_check.py`, `weather_live_compare.py`, `weather_live_field.py`, `rule_w.py` |
-| The eight stations (rule S) | `station_hours.py`, `station_features.py`, `station_weather.py`, `rule_s.py` |
-| Ship the model | `fit_model.py`, `modelfile.py`, `models/` (the model files, and `live.json`: what runs and what is served), `forecast.py`, `live_weather.py` (weather for a live model: tested, not used) |
-| Serve | `service.py`, `app.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `make_readonly_role.py`, `seed_local.py`, `bench.py` |
+| Collect | `openaq_client.py`, `transform.py`, `ingest.py`, `db.py`, `schema.sql`, `healthcheck.py`; by hand, in `aqi/tools/`: `apply_schema.py`, `backfill.py` |
+| Know the data | `sql/`; in `aqi/explore/`: `explore_api.py`, `quality_report.py`, `audit_sensors.py`, `runsql.py`, `early_hours.py` (the early-saved hours) |
+| Build and judge models | `dataset.py`; in `aqi/modelling/`: `splits.py`, `metrics.py`, `baselines.py`, `evaluate.py`, `train.py`, `error_analysis.py`, `intervals.py`, `tiers.py`, `band_calibration.py`, `band_weekly.py`, `error_direction.py` |
+| Freeze what a rule reads | `aqi/frozen.py`, `data/SHA256SUMS`, `data/README.md` |
+| The weather test (rule W) | `weather.py`, `weather_live_check.py`; in `aqi/rule_w/`: `weather_quality.py`, `weather_live_compare.py`, `weather_live_field.py`, `rule_w.py` |
+| The eight stations (rule S) | in `aqi/rule_s/`: `station_hours.py`, `station_features.py`, `station_weather.py`, `rule_s.py` |
+| Ship the model | in `aqi/modelling/`: `fit_model.py`; at the top: `modelfile.py`, `models/` (the model files, and `live.json`: what runs and what is served), `forecast.py`, `live_weather.py` (weather for a live model: tested, not used) |
+| Serve | `service.py`, `app.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`; in `aqi/tools/`: `make_readonly_role.py`, `seed_local.py`, `bench.py` |
 | Show | `web/` (the live page: React, TypeScript, Vite; its own tests and a job in CI, which also deploys it) |
 | The old page, kept as the way back | `page/` (its template, fonts and saved answers), `build_page.py`, `docs/index.html` (the built file) |
 | Check | `tests/`, `conftest.py`, `.github/workflows/ci.yml` |
 | Run on a schedule | `.github/workflows/ingest.yml` |
-| Record | `docs/`, `results/`, `figures/`, `readme_figures.py`, `readme_tables.py` |
+| Record | `docs/`, `results/`, `figures/`; in `aqi/tools/`: `readme_figures.py`, `readme_tables.py` |
+| Know where the top folder is | `aqi/paths.py` |
 
 Documents: [decisions](docs/decisions.md) · [runbook](docs/runbook.md) · [API](docs/api.md) ·
 [Docker](docs/docker.md) · [deployment](docs/deploy.md) · [testing](docs/testing.md)

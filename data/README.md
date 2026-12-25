@@ -3,7 +3,7 @@
 Every file that a rule in [docs/decisions.md](../docs/decisions.md) reads is frozen before the rule runs:
 it is not changed any more, and its sha256 is written down in three places: in the tables below, in the
 decisions log and in `SHA256SUMS`. Below is one row for every line of `SHA256SUMS`. To check the files you
-have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python frozen.py`.
+have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python -m aqi.frozen`.
 
 ## In this repository
 
@@ -15,7 +15,7 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
 - **Where they came from.** [Open-Meteo](https://open-meteo.com/)'s
   [Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api), model GFS (`gfs_global`) of the US
   weather service NOAA, asked on 18 Dec 2026 at each station's coordinates as OpenAQ's API gives them:
-  Pashan's by [`weather.py`](../weather.py), the eight others by [`station_weather.py`](../station_weather.py).
+  Pashan's by [`weather.py`](../weather.py), the eight others by [`station_weather.py`](../aqi/rule_s/station_weather.py).
   Open-Meteo answers from the model's grid point next to the place; it is named in the table.
 - **Credit and licence.** [Weather data by Open-Meteo.com](https://open-meteo.com/), licence
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The underlying forecasts are from NOAA
@@ -54,7 +54,7 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
   each, named by the time it was asked. They are the weather the live service would have seen at that moment.
   Same credit and licence as the weather tables above.
 - **What we changed.** Nothing. The five answers asked after the set closed (19 Dec, 13:00 UTC) were moved out of
-  the folder before the freeze and are not in this repository; [`weather_live_compare.py`](../weather_live_compare.py)
+  the folder before the freeze and are not in this repository; [`weather_live_compare.py`](../aqi/rule_w/weather_live_compare.py)
   would not use them anyway ([decisions](../docs/decisions.md), 2026-12-19 (1)).
 - The folder has its own list, `weather_live_check/SHA256SUMS`, one line per file; that list is frozen like a file.
 
@@ -93,9 +93,10 @@ here. Their sha256 is, so that a copy can be checked. A private copy of each is 
 | `stations/features_12237987_frozen_2026-12-18.csv` | Gavalinagar: rule S's feature file, built by `station_features.py` from `stations/openaq_12237987.csv` | `ab20e9eb7c2865ee518fd4c6b66d91288f961e1dca656e94117c83a93003bd18` |
 | `stations/features_12238676_frozen_2026-12-18.csv` | Bhumkar Nagar: rule S's feature file, built by `station_features.py` from `stations/openaq_12238676.csv` | `dfee73b5bc535c69e1f0946878718db0292e104ff3fad5a05637813b6c257d00` |
 
-- The station files can be asked for again with a free OpenAQ key: [`station_hours.py`](../station_hours.py).
-  If OpenAQ has not changed a value since, the fingerprints are the same, and `python station_features.py`
-  builds the same feature files from them.
+- The station files can be asked for again with a free OpenAQ key: [`station_hours.py`](../aqi/rule_s/station_hours.py).
+  If OpenAQ has not changed a value since, the fingerprints are the same. The feature files were built from them
+  once, by `station_features.py`. It also needs two private files of Pashan, and it stops when
+  `results/station_features.txt` is there, so that nothing is written twice.
 - The Pashan file cannot be rebuilt exactly. 99 of its 10,225 usable rows use an hour that our job had saved
   before it was complete, and OpenAQ has corrected those hours since
   ([results/early_hours.txt](../results/early_hours.txt)). Built from OpenAQ's values of 16 Dec 2026, every

@@ -24,7 +24,7 @@
 `aqi_api`, made by `make_readonly_role.py`: SELECT on five tables, a 5 second statement timeout, at most
 10 connections. Verified at creation on 18 Nov: it read 151,949 readings and a DELETE was refused.
 
-To change its password: `python make_readonly_role.py --rotate`, then copy without displaying it
+To change its password: `python -m aqi.tools.make_readonly_role --rotate`, then copy without displaying it
 (`grep '^API_DATABASE_URL=' .env | cut -d= -f2- | tr -d '\n' | pbcopy`), paste into Render >
 pune-aqi-api > Environment > DATABASE_URL, and save. Render redeploys with the new value.
 
@@ -32,7 +32,7 @@ pune-aqi-api > Environment > DATABASE_URL, and save. Render redeploys with the n
 
 Two clocks. *End to end* is what a visitor waits: server plus network. *Server only* is the API's own
 time, reported in the `Server-Timing` header on every answer; it does not depend on the visitor.
-`python bench.py --url <address>` measures both.
+`python -m aqi.tools.bench --url <address>` measures both.
 
 | measured from Pune | end to end p50 | end to end p95 | server only |
 |---|---|---|---|
