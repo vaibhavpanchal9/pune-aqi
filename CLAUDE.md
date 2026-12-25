@@ -15,20 +15,20 @@ Read the README and the newest entries of the decisions log before changing how 
 - **Read before touching the models, the hourly job or the API:** `docs/decisions.md`, entries
   "2026-12-13 (2)" (the plan and the rules W, S and L), "2026-12-21 (5)" (the plan after the tests),
   "2026-12-23 (2)" (the launch) and "2026-12-23 (3)" (what waits).
-- **The page is a React project, in `web/`. The switch to it is prepared and waits for Vaibhav's click.**
-  Stages 1 to 5 are on main, and nothing of them is deployed. The second part of the switch is on the branch
-  `react-page` alone: the deploy job in `ci.yml`, the README's new words and their tests (`docs/decisions.md`,
-  "2026-12-25 (4)": the order, with his click first). While `git log main --oneline -- tests/test_deploy_page.py`
-  prints nothing, main does not have it, and the live page is `page/` as it is. Never move main to that commit
-  before he has said that he has clicked. The rules the page is built by: `docs/decisions.md`, entries
-  "2026-12-24" and "2026-12-24 (2)", and for its words and its rules "2026-12-24 (4)", "2026-12-24 (6)" and
-  "2026-12-24 (8)". Read them before touching `web/`. It does not depend on the report, the repair or the
-  tag below.
+- **The page is a React project, in `web/`, and it is live** since the switch of 25 Dec 2026 (commit 4d32e80;
+  `docs/decisions.md`, "2026-12-25 (7)"). The last job of `ci.yml` deploys it, on main alone and only when every
+  other job of the same run has passed (`docs/deploy.md`, last section). The old page (`page/`,
+  `docs/index.html`) is not live any more: it stays in the repository as the way back until Vaibhav decides
+  ("2026-12-25 (8)"). The rules the page is built by: `docs/decisions.md`, entries "2026-12-24" and
+  "2026-12-24 (2)", and for its words and its rules "2026-12-24 (4)", "2026-12-24 (6)" and "2026-12-24 (8)".
+  Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
 - **What waits, in this order:**
-  - For the page, apart from the numbered points: first the switch, with the saved copy of 24 December
-    (`docs/decisions.md`, "2026-12-25 (3)" and "(4)": Vaibhav's click, then the push). Then, on about 28 December,
-    the saved answers are saved again (`web/fixtures/`, and with them the saved copy), as a small deploy of
-    its own.
+  - For the page, apart from the numbered points: on about 28 December the saved answers are saved again
+    (`web/fixtures/`, and with them the saved copy), as a small deploy of its own. Then Vaibhav decides when the
+    old page's files go (`docs/decisions.md`, "2026-12-25 (8)").
+  - For the order in the repository, apart from them too ("2026-12-25 (8)"): 33 of the 48 Python files at the
+    top move into a package `aqi/`, on the branch `tidy`. Main moves only after Vaibhav has read the report. The
+    13 files that the API or the hourly job loads stay where they are until the API's deploy in January.
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
      one run ("2026-12-18 (16)").
@@ -51,8 +51,8 @@ Read the README and the newest entries of the decisions log before changing how 
   `npm run dev` shows the page on this Mac from the saved answers; a word in the address opens a state
   (`web/README.md`). After a build, `npm run look` and `npm run walk` check it in the Mac's own Chrome: not in CI.
 - Lint: `python -m pyflakes *.py tests/*.py`
-- The old page (live until the switch, then the way back): edit `page/template.html`, then
-  `python build_page.py`. `--check` only compares.
+- The old page (not live, kept as the way back): edit `page/template.html`, then `python build_page.py`.
+  `--check` only compares.
 - Health of the live pipeline: `python healthcheck.py` (it reads the cloud database).
 - The live record: `python runsql.py sql/11_forecasts.sql` and `python runsql.py sql/12_band.sql`.
 - What the hourly job would write, without writing it: `python forecast.py --dry-run`
@@ -69,10 +69,9 @@ Read the README and the newest entries of the decisions log before changing how 
   in `render.yaml`. The Docker build runs `tests/test_api.py`; if that fails there is no new image.
   If the API starts importing another module or package, add it to the `Dockerfile`, to `buildFilter`
   and to `requirements-api.txt` (`docs/deploy.md`, `docs/docker.md`).
-- GitHub Pages serves `docs/` from main: a changed `docs/index.html` is the live page minutes later. From
-  the switch on that ends: a push to main that runs CI deploys the page from `web/`, when every job of that
-  run has passed (`docs/deploy.md`, last section), and `docs/` is no longer served.
-- CI does not run for commits that only change documents or results.
+- A push to main that runs CI deploys the page from `web/`, when every job of that run has passed
+  (`docs/deploy.md`, last section). `docs/` is no longer served.
+- CI does not run for commits that only change documents or results. Such a push deploys nothing.
 
 ## Ask first
 
@@ -139,5 +138,6 @@ Stop and ask before each of these, and say exactly what it will do:
 
 ## Before saying a step is done
 
-The tests pass, the lint is clean, `python build_page.py --check` passes if the page was touched, the
-documents that describe the change are up to date, and the diff has been shown.
+The tests pass, the lint is clean, `npm run check` passes if `web/` was touched and
+`python build_page.py --check` if the old page was, the documents that describe the change are up to date, and
+the diff has been shown.

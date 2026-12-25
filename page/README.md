@@ -1,7 +1,9 @@
-# The live page's sources
+# The old page's sources
 
-`docs/index.html`, the page at https://vaibhavpanchal9.github.io/pune-aqi/, is built from this folder.
-It is one file with no libraries; the fonts and a saved copy of three real answers are packed into it.
+`docs/index.html`, the page that was live at https://vaibhavpanchal9.github.io/pune-aqi/ until 25 December
+2026, is built from this folder. The live page is made in `web/` now, and this one is kept as the way back
+(`docs/decisions.md`, 2026-12-25 (7) and (8)). It is one file with no libraries; the fonts and a saved copy of
+three real answers are packed into it.
 
 | File | What it is |
 |---|---|
@@ -16,4 +18,4 @@ python build_page.py --check    # changes nothing; says whether docs/index.html 
 python -m pytest tests/test_page.py -q
 ```
 
-Never edit `docs/index.html` by hand. A push that changes it changes the live page a few minutes later.
+Never edit `docs/index.html` by hand. A push that changes it changes nothing on the live page any more.

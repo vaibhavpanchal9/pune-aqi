@@ -3451,3 +3451,96 @@ passes, the branch is pushed. If a test fails, its name and its output come to m
 
 From now on this is how the database tests are run on my Mac before a push: the clocks compared, the Mac
 kept awake, the whole output kept.
+
+## 2026-12-25 (7) — the switch is done: the React page is live at the old address, and CI deployed it
+
+I clicked on 25 December: in the repository's Settings, under Pages, the Source is "GitHub Actions" now. Then I
+wrote "clicked", and main moved forward from `16442b5` to `4d32e80`, the commit that had been checked an hour
+before. It was pushed at 18:27 Indian time. Of its 12 changed paths none is one of Render's eleven, and none is
+one of the 16 files the hourly job loads.
+
+**CI deployed the page.** Run 51788572162, on `4d32e80`: all five jobs passed. The last test job ended at
+18:29:43. The deploy job started at 18:29:52 and ended at 18:30:01. So the page was live about three minutes
+after the push, and only after every test had passed on that same commit.
+
+**What was checked at the live address,** from 18:32 to 18:36:
+
+- All 16 files of the built page are served, byte for byte as a fresh build of `4d32e80` makes them.
+- In Chrome at desktop width: Pashan with its forecast; Transport Nagar-Nigdi with "No forecast is on file for
+  the hours ahead."; and `?saved` with the saved copy and its line "It is not live."
+- The same three at phone width. Nothing sticks out to the side.
+- No message in the browser's console, and no request to any address but the page's own and the API's.
+- The page has 12 links. Ten addresses answer with HTTP 200. The other two lead into the README, on the
+  repository's front page, and the heading that one of them names is there.
+- The API still runs `2f5f93f`: the switch did not touch it.
+- The first hourly run on the new main, at 18:30:58, was green.
+
+**What this check does not show.**
+
+- The phone width was a frame 360 pixels wide inside a desktop window: the Chrome window on my Mac would not go
+  narrower. That shows the layout. It does not show touch, and it is not a real phone.
+- It was one browser, Chrome. Firefox and Safari are not tested.
+- Whether the page was away for a moment between my click and the deploy. After the click and before the push
+  the old page was still served, byte for byte. Between the push and 18:32 nobody looked.
+
+**What is different from now on.**
+
+- A push to main that runs CI deploys the page from `web/`, when every job of that run has passed. A push that
+  only changes documents, results or figures runs no CI and deploys nothing.
+- `docs/` is no longer served: `decisions.md` at the old address answers 404. The page's links to the documents
+  lead to the repository on GitHub.
+- The old page, `docs/index.html`, stays in the repository. The way back is point 6 of the order in entry (4):
+  my click back, then a commit that takes the deploy job out and puts the README's words back.
+
+## 2026-12-25 (8) — the repository is tidied in steps: my eight decisions, and step 0
+
+48 Python files lie next to each other at the top of the repository. From their names nobody can tell which of
+them run live, which made a number in the README, and which are run by hand. After the switch a plan was
+written, and I said yes to it.
+
+**What shapes the steps.** The API's image holds 5 of the 48 files and the hourly job loads 11. Three are in
+both, so 13 files are live. They import only each other: the other files can move without touching a live one.
+But the 13 cannot be moved apart, because `healthcheck.py`, which is in the API's image, imports `forecast.py`,
+which the hourly job runs.
+
+**My eight decisions** (Vaibhav, 25 December).
+
+1. The code goes into one package, `aqi`. Its folders now: `tools` (run by hand), `explore` (know the data),
+   `modelling` (build and judge models), `rule_w` and `rule_s` (the two December tests). In January: `pipeline`
+   (what runs every hour) and `api`.
+2. `SETUP.md` is removed. It was written before the first real run, and nothing names it. The README's "Run it"
+   and the runbook say how the project is run.
+3. `docs/resume_admin.md` and `docs/interview_prep.md` leave the repository. My own rule is that my resume and
+   my study notes are in no repository.
+4. `docs/sql_notes.md` and the five weekly notes in `docs/notes/` leave it too, for the same reason.
+5. `.claude/settings.json` stays public. It holds the rules the assistant works under, as `CLAUDE.md` does, and
+   no secret.
+6. The time: step 0 now. Step 1, the files that are not live, on a branch of its own, `tidy`. Steps 2 and 3, the
+   13 live files, together in January with the API's deploy that is planned anyway. Until 6 January the hourly
+   job writes the forecasts of rule L's 14 days, and a forecast that is not written cannot be made again.
+7. The old page is not removed yet. It stays as the way back. I decide on about 28 December, when the saved
+   copy is saved again. For the words afterwards I prefer `web/src/text/fixed.json` as the record, with its
+   fingerprint in this log.
+8. The branch `react-page` is deleted, on GitHub and on my Mac: main holds all of it. The branch `launch` on my
+   Mac stays as it is.
+
+**Step 0, with this entry.** The nine files of points 2 to 4 are out. The eight notes were copied to a private
+folder outside the repository first, and each copy was compared byte for byte. They stay in the repository's
+history: taking them out of it would rewrite the history, and my rules forbid that. No number in the README, no
+result file and no other document rests on one of the nine. One line of the README changed: its list of
+documents named the weekly notes. The plan had said that no file links them, and that was wrong.
+
+`CLAUDE.md`, `docs/deploy.md`, `docs/runbook.md`, `docs/testing.md` and `page/README.md` now say that the React
+page is live and the old page is not. Comments in the code still call the old page "today's page". They stay
+until the old page goes: a change to them would run CI and deploy the page again for nothing.
+
+**The rules of step 1.** Main does not move and nothing is deployed. Five commits, and for each of them:
+
+- every file is moved with `git mv`, so that its history follows it;
+- none of the 13 live files, none of Render's eleven paths and none of the hourly job's 16 files changes;
+- every file in `results/`, `figures/` and `models/`, and `data/SHA256SUMS`, keeps its fingerprint;
+- pytest collects the same tests by the same names, and all of them pass on exactly the committed files, with
+  the database, none skipped.
+
+If a check fails, the work stops at that commit, and the reason is written down. Main moves only after I have
+read the report.

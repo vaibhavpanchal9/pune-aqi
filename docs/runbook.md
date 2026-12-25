@@ -117,15 +117,15 @@ REFUSED. Fix: `sudo networksetup -setdnsservers Wi-Fi 1.1.1.1 8.8.8.8` (undo wit
 
 ## The live page (added 28 Nov 2026)
 
-**From the day of the switch on** (prepared 25 Dec 2026): the live page is the React project in `web/`, and
-the last job of CI deploys it ([deploy.md](deploy.md), last section). To change it: change `web/`, run
-`npm run check` there and the Python tests, and push to main. It is live when every job of that run has
-passed. What follows here, and "Changing the live page" below, describe the old page, `docs/index.html`. It is
-kept as the way back until the new page is proven.
+**Since the switch of 25 Dec 2026** the live page is the React project in `web/`, and the last job of CI
+deploys it ([deploy.md](deploy.md), last section). To change it: change `web/`, run `npm run check` there and
+the Python tests, and push to main. It is live when every job of that run has passed. What follows here, and
+"Changing the old page" below, were written for the old page, `docs/index.html`. It is kept as the way back
+until the new page is proven.
 
-https://vaibhavpanchal9.github.io/pune-aqi/ is `docs/index.html`, served by GitHub Pages. It asks the API
-from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by `build_page.py`: see
-"Changing the live page" below.
+https://vaibhavpanchal9.github.io/pune-aqi/ was `docs/index.html` until then, served by GitHub Pages. It asks
+the API from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by `build_page.py`: see
+"Changing the old page" below.
 
 - **"Waking the service"** for up to a minute: normal on free hosting. Nothing to do.
 - **"The service did not answer"**: open https://pune-aqi-api.onrender.com/health in a new tab.
@@ -144,7 +144,7 @@ from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by 
   this. On the page's first day Brave stopped `/health` (the rule `||onrender.com/health` in the
   EasyPrivacy list), which is why the page asks `/status`.
 
-## Changing the live page (added 13 Dec 2026)
+## Changing the old page (added 13 Dec 2026; not live since 25 Dec 2026)
 
 `docs/index.html` is built from `page/` (`page/README.md` says what each file is). Never edit it by hand.
 
@@ -153,8 +153,8 @@ from the reader's browser. Since 13 Dec 2026 that file is built from `page/` by 
 3. Optional, a look in a real browser (needs Node and Playwright):
    `node page/check.js "$PWD/docs/index.html" <a folder for the screenshots>`. Its last line must say
    `errors: none`.
-4. Commit `page/template.html` and `docs/index.html` together. The push is the deploy: Pages serves the
-   new page a few minutes later.
+4. Commit `page/template.html` and `docs/index.html` together. Until the switch the push was the deploy. Since
+   then Pages does not serve this file, so the push changes nothing on the live page.
 
 Since the launch (23 Dec 2026) the page has two stations and three kinds of text:
 

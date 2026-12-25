@@ -554,8 +554,7 @@ The API with a local Postgres in Docker: [docs/docker.md](docs/docker.md). The d
 | Record | `docs/`, `results/`, `figures/`, `readme_figures.py`, `readme_tables.py` |
 
 Documents: [decisions](docs/decisions.md) · [runbook](docs/runbook.md) · [API](docs/api.md) ·
-[Docker](docs/docker.md) · [deployment](docs/deploy.md) · [testing](docs/testing.md) ·
-[weekly notes](docs/notes/)
+[Docker](docs/docker.md) · [deployment](docs/deploy.md) · [testing](docs/testing.md)
 
 ---
 

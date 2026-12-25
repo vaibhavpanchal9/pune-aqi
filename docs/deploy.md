@@ -50,9 +50,12 @@ That measurement is why the header exists.
 **Cold start.** The free host sleeps after 15 minutes without traffic. The first request then took
 25 s, 18 s and 14 s on three occasions on 18 Nov. Open the address a minute before a demo.
 
-## The live page on GitHub Pages (28 Nov 2026)
+## The old page on GitHub Pages (28 Nov to 25 Dec 2026)
 
-https://vaibhavpanchal9.github.io/pune-aqi/ is the file `docs/index.html`. GitHub Pages serves the `docs/`
+This is how the old page was served until the switch of 25 December 2026. It holds again if the way back is
+taken (the end of the next section).
+
+https://vaibhavpanchal9.github.io/pune-aqi/ was the file `docs/index.html`. GitHub Pages served the `docs/`
 folder of the `main` branch (repository Settings > Pages > Deploy from a branch > `main`, `/docs`).
 
 - **Nothing is built.** The empty file `docs/.nojekyll` tells GitHub to serve the folder as it is. A push
@@ -65,12 +68,12 @@ folder of the `main` branch (repository Settings > Pages > Deploy from a branch 
 - **Render ignores the page.** `docs/` is not in the build filter of `render.yaml`, so a change to the
   page does not rebuild the API.
 
-## The page as a React project, deployed by CI (prepared 25 Dec 2026)
+## The live page: a React project, deployed by CI (since 25 Dec 2026)
 
-From the day of the switch on, this section replaces the one above. Until then the one above holds. The
-switch is two things on the same day, in this order: Vaibhav sets the Source of Pages to "GitHub Actions"
-(repository Settings > Pages > Build and deployment), and after that the commit with the deploy job reaches
-main (`decisions.md`, 2026-12-25 (4)).
+https://vaibhavpanchal9.github.io/pune-aqi/ is the page that `web/` builds. The switch to it was two things on
+the same day, in this order: Vaibhav set the Source of Pages to "GitHub Actions" (repository Settings > Pages >
+Build and deployment), and after that the commit with the deploy job reached main (`decisions.md`, 2026-12-25
+(4) and (7)).
 
 - **Who deploys.** The last job of `.github/workflows/ci.yml`, named `deploy`. No other workflow can.
 - **When.** On main alone, and only when every other job of the same run has passed: the Python tests on
@@ -86,8 +89,8 @@ main (`decisions.md`, 2026-12-25 (4)).
 - **With which actions.** GitHub's own, each with its version: `actions/upload-pages-artifact@v5` and
   `actions/deploy-pages@v5` (on 25 December 2026 both stood at v5.0.1), next to `actions/checkout@v5`,
   `actions/setup-python@v6` and `actions/setup-node@v7`, which CI used before.
-- **Held by tests.** The deploy cannot be tried before the switch. `tests/test_deploy_page.py` reads the
-  workflow file and holds every point above.
+- **Held by tests.** A deploy can only be tried by deploying. So `tests/test_deploy_page.py` reads the workflow
+  file and holds every point above.
 - **A push that CI skips deploys nothing.** CI skips a push that only changes documents, results or figures.
   The page is built from `web/` alone, so such a push changes nothing on it.
 - **To deploy again without a change:** in the repository's Actions tab, run the newest `ci` run of main
