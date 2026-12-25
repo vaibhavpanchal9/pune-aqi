@@ -14,12 +14,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import fit_model
 import forecast
 import live_weather
 import weather
+from aqi.modelling import fit_model
+from aqi.modelling.fit_model import build_spec
 from dataset import feature_columns, usable
-from fit_model import build_spec
 from modelfile import live_models
 from tests.test_forecast import readings_until
 

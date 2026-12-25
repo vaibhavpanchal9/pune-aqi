@@ -10,10 +10,10 @@ import json
 import numpy as np
 import pandas as pd
 
+from aqi.modelling.fit_model import build_spec, fit_pipeline, walk_forward_numbers
+from aqi.modelling.intervals import residual_band
 from dataset import feature_columns
-from fit_model import build_spec, fit_pipeline, walk_forward_numbers
 from forecast import predict, feature_rows, issuable, forecast_table, COLUMNS
-from intervals import residual_band
 from tests.test_train import synthetic_features
 
 
@@ -127,7 +127,7 @@ def test_walk_forward_numbers_come_from_the_file(tmp_path):
 
 def test_fit_pipeline_is_the_step8_ridge():
     """Same numbers as train.make_ridge on the same rows."""
-    from train import make_ridge
+    from aqi.modelling.train import make_ridge
     f = synthetic_features()
     cols = feature_columns(f)
     train, test = split(f)

@@ -13,10 +13,10 @@ import pandas as pd
 import pytest
 import requests
 
-import fit_model
 import live_weather
 import station_weather
 import weather
+from aqi.modelling import fit_model
 
 STATION = 12236443                                   # Mhada Colony
 TODAY = date(2026, 12, 23)

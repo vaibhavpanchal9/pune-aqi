@@ -17,8 +17,8 @@ import frozen
 import rule_w
 import station_features as sf
 import weather
+from aqi.modelling.splits import walk_forward
 from dataset import from_readings, usable
-from splits import walk_forward
 
 HOURS = pd.date_range("2025-02-18 19:30", "2026-11-12 23:30", freq="h", tz="UTC")
 

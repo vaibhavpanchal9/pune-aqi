@@ -1,7 +1,7 @@
 """Step 6 (2/2). Three (plus one) deliberately simple forecasters, scored on the last 8 weeks.
 
-    python baselines.py                       # reads data/features_12238693.csv, writes results/baselines.csv
-    python baselines.py --sensor 12236443 --weeks 8
+    python -m aqi.modelling.baselines         # reads data/features_12238693.csv, writes results/baselines.csv
+    python -m aqi.modelling.baselines --sensor 12236443 --weeks 8
 
 Every forecaster answers the same question: "what will PM2.5 be 24 hours from now?" using only what
 is known at the origin hour t. Each one is a column that already exists in the feature table:
@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from aqi.modelling.metrics import score
 from dataset import PRIMARY, usable
-from metrics import score
 
 HORIZON = 24
 

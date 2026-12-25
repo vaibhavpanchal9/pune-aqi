@@ -27,8 +27,8 @@ import pandas as pd
 import frozen
 import weather
 from aqi.explore.early_hours import SAME, touched
+from aqi.modelling.splits import walk_forward
 from dataset import from_readings, usable
-from splits import walk_forward
 from station_hours import LAST, STATIONS
 from station_hours import path_of as readings_of
 

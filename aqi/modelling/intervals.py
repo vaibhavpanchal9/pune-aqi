@@ -1,6 +1,6 @@
 """Step 9. Prediction intervals: not just "8.56", but "and here is the range".
 
-    python intervals.py           # -> results/intervals.csv
+    python -m aqi.modelling.intervals    # -> results/intervals.csv
 
 A point forecast of 45 µg/m³ is more useful with an honest band around it: "between 30 and 70, eight
 times out of ten". Three ways to get an 80% band (10th to 90th percentile), all judged the same way:
@@ -35,10 +35,10 @@ from sklearn.linear_model import QuantileRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.splits import walk_forward
+from aqi.modelling.train import make_ridge
 from dataset import PRIMARY, usable, feature_columns
-from splits import walk_forward
-from train import make_ridge
 
 TARGET = "y"
 ALPHA = 0.20                   # 80% band: quantiles ALPHA/2 and 1 - ALPHA/2

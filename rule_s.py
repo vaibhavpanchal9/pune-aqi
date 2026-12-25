@@ -28,9 +28,9 @@ import rule_w
 import station_features
 import station_weather
 import weather
+from aqi.modelling.evaluate import evaluate, persistence
+from aqi.modelling.splits import walk_forward
 from dataset import usable
-from evaluate import evaluate, persistence
-from splits import walk_forward
 from station_hours import STATIONS
 
 RESULTS = Path(__file__).resolve().parent / "results"

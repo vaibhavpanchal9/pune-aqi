@@ -30,11 +30,11 @@ import pandas as pd
 import frozen
 import weather
 from aqi.explore.early_hours import SAME, touched
+from aqi.modelling.evaluate import evaluate, persistence, predictions
+from aqi.modelling.intervals import METHODS, evaluate_intervals
+from aqi.modelling.splits import walk_forward
+from aqi.modelling.train import make_ridge
 from dataset import feature_columns, usable
-from evaluate import evaluate, persistence, predictions
-from intervals import METHODS, evaluate_intervals
-from splits import walk_forward
-from train import make_ridge
 
 RESULTS = Path(__file__).resolve().parent / "results"
 LIVE_CHECK = RESULTS / "weather_live_check.txt"

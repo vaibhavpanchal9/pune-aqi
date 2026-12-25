@@ -119,7 +119,7 @@ Stop and ask before each of these, and say exactly what it will do:
 - When a test will decide something, its rule, with the numbers, is committed to `docs/decisions.md`
   before the test runs. Afterwards every number is reported, the bad ones too.
 - The test is walk-forward: six 8-week windows, a 24-hour gap, MAE against persistence ("same as
-  now"). See `splits.py`, `train.py` and `results/frozen_run_2026-11-11.txt`.
+  now"). See `aqi/modelling/splits.py`, `aqi/modelling/train.py` and `results/frozen_run_2026-11-11.txt`.
 - Weather as an input: only weather *forecasts* that existed when the PM2.5 forecast was issued. Never
   the weather observed at the target hour: the live service cannot know it, so a test must not either.
 - Decisions are appended to `docs/decisions.md` as `## YYYY-MM-DD — title`. Old entries are not
@@ -131,8 +131,8 @@ Stop and ask before each of these, and say exactly what it will do:
   full hour in India). Reports and the page show Indian time.
 - The station publishes about 4 hours late. "+0 rows" in a run is normal; `healthcheck.py` tells a
   broken job from a late source.
-- `alpha` means three things in this code: the ridge penalty (1.0), `ALPHA = 0.20` in `intervals.py`
-  (the 80% band), and transparency in the plots.
+- `alpha` means three things in this code: the ridge penalty (1.0), `ALPHA = 0.20` in
+  `aqi/modelling/intervals.py` (the 80% band), and transparency in the plots.
 - The page asks `/status`, not `/health`: content blockers stop `onrender.com/health`. Keep both routes.
 - Test names are sentences (`test_a_forecast_is_drawn_at_the_hour_it_is_for`), and comments and
   documents are in plain, short English. Keep to that.

@@ -1,6 +1,6 @@
 """Step 6 (2/2). Error metrics, written by hand so you can say exactly what each one is.
 
-    from metrics import mae, rmse, bias, score
+    from aqi.modelling.metrics import mae, rmse, bias, score
 
 All three take two array-likes of the same length: y (what happened) and yhat (what was forecast).
 Rows where either is missing are ignored, and the count that was actually scored is returned too.

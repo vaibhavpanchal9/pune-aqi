@@ -10,8 +10,8 @@ information a live system never has. The first two tests pin the timing down to 
 import numpy as np
 import pandas as pd
 
-import band_calibration as bc
-from splits import walk_forward
+from aqi.modelling import band_calibration as bc
+from aqi.modelling.splits import walk_forward
 
 HOUR = pd.Timedelta(hours=1)
 

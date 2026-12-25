@@ -1,6 +1,6 @@
 """Step 17. When the model loses, which way is it wrong?
 
-    python error_direction.py        # -> results/error_direction.csv
+    python -m aqi.modelling.error_direction    # -> results/error_direction.csv
 
 Step 8 found WHERE the ridge loses to "same as now": in the winter test window and in hours above
 90 µg/m³. It did not say WHY. This script looks at the direction of the errors on the same out-of-sample
@@ -44,11 +44,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from band_weekly import out_of_sample
-from baselines import load_features
+from aqi.modelling.band_weekly import out_of_sample
+from aqi.modelling.baselines import load_features
+from aqi.modelling.error_analysis import BANDS, label
+from aqi.modelling.splits import walk_forward
 from dataset import PRIMARY, usable, feature_columns
-from error_analysis import BANDS, label
-from splits import walk_forward
 
 BAD_AIR = 90          # µg/m³: where Step 8's "Poor or worse" band starts
 WINTER_FOLD = 1       # the oldest test window, 11 Dec to 3 Feb

@@ -3,9 +3,9 @@
 import numpy as np
 import pandas as pd
 
+from aqi.modelling.intervals import residual_band, coverage, evaluate_intervals, METHODS
+from aqi.modelling.splits import walk_forward
 from dataset import feature_columns
-from intervals import residual_band, coverage, evaluate_intervals, METHODS
-from splits import walk_forward
 from tests.test_train import synthetic_features
 
 

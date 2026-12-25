@@ -1,7 +1,7 @@
 """Step 15. How should the 80% band be sized? An experiment on the walk-forward folds.
 
-    python band_calibration.py            # -> results/band_calibration.csv, figures/band_calibration.png
-    python band_calibration.py --end 2026-11-12T10:30:00Z     # the same test windows, whatever has arrived since
+    python -m aqi.modelling.band_calibration            # -> results/band_calibration.csv, figures/band_calibration.png
+    python -m aqi.modelling.band_calibration --end 2026-11-12T10:30:00Z  # the same test windows, whatever has arrived since
 
 Why. The band that is live is sized ONCE. The ridge is fitted without the last 8 weeks, its relative
 errors on those 8 weeks give two numbers (their 10th and 90th percentile), and those two numbers are
@@ -51,12 +51,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.intervals import ALPHA, CAL_WEEKS, coverage, split_calibration
+from aqi.modelling.metrics import mae
+from aqi.modelling.splits import walk_forward, describe
+from aqi.modelling.train import make_ridge
 from dataset import PRIMARY, HORIZON, usable, feature_columns
-from intervals import ALPHA, CAL_WEEKS, coverage, split_calibration
-from metrics import mae
-from splits import walk_forward, describe
-from train import make_ridge
 
 TARGET = "y"
 QS = (ALPHA / 2, 0.5, 1 - ALPHA / 2)      # lower edge, middle, upper edge of the band
@@ -160,7 +160,7 @@ def score_band(y, lo, mid, hi):
 def evaluate_schemes(f, folds, cols, schemes=SCHEMES):
     """One row per (scheme, fold). Also returns the largest difference between this file's static_8w band
     and intervals.py's residual-ratio band, which must be 0: same recipe, written twice."""
-    from intervals import residual_band
+    from aqi.modelling.intervals import residual_band
     rows, worst_diff = [], 0.0
     weeks_needed = sorted({n for kind, n in schemes if kind == "static"} | {CAL_WEEKS})
     for i, (tr_idx, te_idx) in enumerate(folds, start=1):

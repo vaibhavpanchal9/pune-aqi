@@ -1,6 +1,6 @@
 """Step 10b. Fallback tiers: the same ridge on shorter lag sets, for the hours the full model cannot do.
 
-    python tiers.py              # -> results/tier_comparison.csv, results/tier_availability.csv
+    python -m aqi.modelling.tiers    # -> results/tier_comparison.csv, results/tier_availability.csv
 
 The problem, measured on 10 Nov (docs/decisions.md): the full model needs the reading 1, 2, 3, 6, 12,
 24, 48, 144 and 168 hours ago. After a hole longer than the gap policy fills (3 h) each of those lags
@@ -35,14 +35,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.evaluate import evaluate, predictions
+from aqi.modelling.intervals import METHODS, evaluate_intervals
+from aqi.modelling.metrics import mae
+from aqi.modelling.splits import walk_forward
+from aqi.modelling.train import make_ridge
 from dataset import PRIMARY, usable, feature_columns
-from evaluate import evaluate, predictions
 from forecast import assign_tiers
-from intervals import METHODS, evaluate_intervals
-from metrics import mae
-from splits import walk_forward
-from train import make_ridge
 
 TARGET = "y"
 

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from metrics import mae, rmse, bias, score
+from aqi.modelling.metrics import mae, rmse, bias, score
 
 
 def test_perfect_forecast_scores_zero():

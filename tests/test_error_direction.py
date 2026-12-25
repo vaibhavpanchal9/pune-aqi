@@ -6,7 +6,7 @@
 import pandas as pd
 import pytest
 
-import error_direction as ed
+from aqi.modelling import error_direction as ed
 
 
 def forecasts(rows, fold=1):

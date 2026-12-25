@@ -144,7 +144,7 @@ def main():
     rows = usable(f)
     bad = pashan.index[pashan["differs"]]
     marks = touched(rows.index, bad)
-    from splits import walk_forward
+    from aqi.modelling.splits import walk_forward
     say(f"\n== the frozen file: {len(rows)} usable rows, how many use an hour that differs")
     parts = {"all rows": rows.index}
     for i, (train, test) in enumerate(walk_forward(rows.index), start=1):

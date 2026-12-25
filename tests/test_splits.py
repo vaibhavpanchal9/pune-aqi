@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from splits import walk_forward, describe
+from aqi.modelling.splits import walk_forward, describe
 
 
 def hourly_index(n_hours, start="2025-02-18 19:30", drop_every=None):

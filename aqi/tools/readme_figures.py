@@ -21,10 +21,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from band_weekly import fold_windows, out_of_sample
-from baselines import load_features
+from aqi.modelling.band_weekly import fold_windows, out_of_sample
+from aqi.modelling.baselines import load_features
+from aqi.modelling.splits import walk_forward
 from dataset import HORIZON, IST, PRIMARY, usable, feature_columns
-from splits import walk_forward
 
 DAYS = 14
 MIN_SHARE = 0.80

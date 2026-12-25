@@ -3,10 +3,10 @@
 import numpy as np
 import pandas as pd
 
+from aqi.modelling.evaluate import evaluate, persistence
+from aqi.modelling.splits import walk_forward
+from aqi.modelling.train import models_for, make_hgb, lag_columns
 from dataset import to_grid, make_features, usable
-from evaluate import evaluate, persistence
-from splits import walk_forward
-from train import models_for, make_hgb, lag_columns
 
 
 def synthetic_features(n_hours=24 * 420, seed=0):
@@ -54,7 +54,7 @@ def test_lag_columns_exclude_time_features():
 
 
 def test_delta_and_logratio_round_trip():
-    from train import encode, decode
+    from aqi.modelling.train import encode, decode
     f = synthetic_features().iloc[:50]
     for form in ("level", "delta", "logratio"):
         raw = encode(f, form)

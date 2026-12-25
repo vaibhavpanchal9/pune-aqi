@@ -37,11 +37,11 @@ from fastapi.testclient import TestClient
 import app as api
 import dataset
 import db
-import fit_model
 import forecast
 import healthcheck
 import ingest
 import service
+from aqi.modelling import fit_model
 from aqi.tools import make_readonly_role, seed_local
 from openaq_client import OpenAQError
 

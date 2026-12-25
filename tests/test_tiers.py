@@ -14,10 +14,10 @@ import pandas as pd
 from dataset import feature_columns, to_grid, fill_short_gaps, make_features
 import pytest
 
-from fit_model import build_spec, build_tiered_spec, check_not_overwriting
+from aqi.modelling.fit_model import build_spec, build_tiered_spec, check_not_overwriting
+from aqi.modelling.tiers import TIERS, tier_defs, evaluate_tiers
 from forecast import assign_tiers, feature_rows, forecast_table, predict
 from modelfile import tiers_of
-from tiers import TIERS, tier_defs, evaluate_tiers
 
 
 def hourly(n_hours, holes=(), seed=0, start="2025-02-18 19:30"):

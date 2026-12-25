@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from evaluate import evaluate, summary, persistence
-from splits import walk_forward
+from aqi.modelling.evaluate import evaluate, summary, persistence
+from aqi.modelling.splits import walk_forward
 
 
 def fake_features(n_hours=24 * 500, seed=0):

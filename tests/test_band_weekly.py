@@ -6,9 +6,9 @@
 import numpy as np
 import pandas as pd
 
-import band_weekly as bw
-from intervals import METHODS, evaluate_intervals
-from splits import walk_forward
+from aqi.modelling import band_weekly as bw
+from aqi.modelling.intervals import METHODS, evaluate_intervals
+from aqi.modelling.splits import walk_forward
 
 HOUR, DAY = pd.Timedelta(hours=1), pd.Timedelta(days=1)
 START = pd.Timestamp("2026-01-01 00:30", tz="UTC")

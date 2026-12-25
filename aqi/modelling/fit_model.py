@@ -1,10 +1,10 @@
 """Step 10 (1/3). Fit the product model ONCE and save it as numbers, not as a pickle.
 
-    python tiers.py                              # first: evaluates the tiers -> results/tier_comparison.csv
-    python fit_model.py                          # reads data/features_12238693.csv -> models/v2.json
-    python fit_model.py --version v3 --sensor 12236443
-    python fit_model.py --again                  # v2 fitted again from the frozen file must equal models/v2.json
-    python fit_model.py --station 12236457       # a station that rule S serves -> models/v3_12236457.json
+    python -m aqi.modelling.tiers                           # first: evaluates the tiers -> results/tier_comparison.csv
+    python -m aqi.modelling.fit_model                       # reads data/features_12238693.csv -> models/v2.json
+    python -m aqi.modelling.fit_model --version v3 --sensor 12236443
+    python -m aqi.modelling.fit_model --again               # v2 fitted again from the frozen file must equal models/v2.json
+    python -m aqi.modelling.fit_model --station 12236457    # a station that rule S serves -> models/v3_12236457.json
 
 What it fits is what was evaluated, refitted on every row each tier can use:
 
@@ -49,9 +49,9 @@ import rule_s
 import station_features
 import station_weather
 import weather
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.intervals import ALPHA, CAL_WEEKS, split_calibration
 from dataset import PRIMARY, HORIZON, feature_columns
-from intervals import ALPHA, CAL_WEEKS, split_calibration
 from modelfile import DEFAULT_MODEL, load_model
 from weather_live_check import LATITUDE, LONGITUDE
 
@@ -200,7 +200,7 @@ def v2_again(saved_path=DEFAULT_MODEL):
     """Fit v2 again from Pashan's frozen file and compare every fitted number with the saved file. Returns
     (largest difference, how many numbers were compared). Stops if a tier differs in its features, its rows or
     its calibration rows, or if any number differs by more than 1e-9."""
-    from tiers import tier_defs
+    from aqi.modelling.tiers import tier_defs
     f = frozen_features(PRIMARY)
     spec, _ = build_tiered_spec(f, tier_defs(feature_columns(f)), version="v2", sensor_id=PRIMARY)
     saved = load_model(saved_path)
@@ -261,7 +261,7 @@ def station_spec(sensor):
     """(spec, {tier name: (fitted pipeline, its rows)}) for a station that rule S serves. Every file is checked
     against its fingerprint before it is read, and nothing is chosen here: the weather and its field come from
     rule W's result, the station from rule S's."""
-    from tiers import tier_defs
+    from aqi.modelling.tiers import tier_defs
     tested = served_by_rule_s(sensor)
     frozen.check(rule_s.RULE_W)                               # first the fingerprint, then what it says
     goes_in, day = rule_s.rule_w_says(rule_s.RULE_W)
@@ -362,7 +362,7 @@ def fit_station(sensor):
 
 
 def main(argv=None):
-    from tiers import tier_defs                               # the tier definitions that were evaluated
+    from aqi.modelling.tiers import tier_defs                               # the tier definitions that were evaluated
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--sensor", type=int, default=PRIMARY)
@@ -396,7 +396,7 @@ def main(argv=None):
 
     numbers = tier_numbers()
     if not numbers:
-        raise SystemExit("results/tier_comparison.csv not found. Run: python tiers.py")
+        raise SystemExit("results/tier_comparison.csv not found. Run: python -m aqi.modelling.tiers")
     for tier in spec["tiers"]:
         tier["walk_forward"] = numbers.get(tier["name"])
     spec["cascade"] = numbers.get("cascade (v2)")

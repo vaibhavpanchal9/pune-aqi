@@ -3,7 +3,7 @@
     pytest tests/test_fit_model.py -v
 
 That v2 comes out again from the frozen file is not a test, because that file is not in git:
-`python fit_model.py --again` shows it.
+`python -m aqi.modelling.fit_model --again` shows it.
 """
 
 import json
@@ -13,17 +13,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import fit_model
 import frozen
 import rule_s
 import station_features
 import station_weather
 import weather
+from aqi.modelling import fit_model
+from aqi.modelling.tiers import tier_defs
 from dataset import PRIMARY, feature_columns, usable
 from forecast import assign_tiers, predict
 from modelfile import tiers_of
 from tests.test_rule_s import made_up, rule_w_result
-from tiers import tier_defs
 
 STATION = 12236443                                   # Mhada Colony: a real place in station_weather.PLACES
 OTHER = 12243017                                     # Thergaon: in the made-up result, rule S does not serve it

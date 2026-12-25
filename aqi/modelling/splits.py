@@ -1,6 +1,6 @@
 """Step 7 (1/2). Walk-forward splits: train on the past, test on the future, with a gap. Several times.
 
-    from splits import walk_forward
+    from aqi.modelling.splits import walk_forward
     folds = walk_forward(features.index)          # list of (train_index, test_index) pairs
 
 Why not a random split: a row at 10:00 and a row at 11:00 share almost all their information. Shuffle
@@ -72,7 +72,7 @@ def describe(folds):
 
 if __name__ == "__main__":
     import argparse
-    from baselines import load_features
+    from aqi.modelling.baselines import load_features
     from dataset import PRIMARY, usable
 
     ap = argparse.ArgumentParser()

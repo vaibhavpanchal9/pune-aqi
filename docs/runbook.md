@@ -89,8 +89,9 @@ steps run even if ingest failed.
 Evidence: `python -m aqi.explore.runsql sql/11_forecasts.sql` -- Q41 what is on file, Q42 lead time, Q43 live MAE,
 coverage and persistence on the same hours, Q44 availability.
 
-Refit (a new version): `python dataset.py && python fit_model.py --version v2`, commit `models/v2.json`,
-change `DEFAULT_MODEL` in forecast.py (or pass `--model`). Old rows keep their `model_version`.
+Refit (a new version): `python dataset.py && python -m aqi.modelling.fit_model --version v2`, commit
+`models/v2.json`, change `DEFAULT_MODEL` in forecast.py (or pass `--model`). Old rows keep their
+`model_version`.
 
 ## Model versions and tiers (added 13 Nov 2026)
 
@@ -99,11 +100,12 @@ the older note about DEFAULT_MODEL in forecast.py. v2 has three tiers (full > da
 "origin hours: N in the last 24 h -> full a, day b, short c, no tier d" says which tier served how many
 hours. "no tier" hours are the first 3 after a gap, or hours with no reading.
 
-A new version: `python dataset.py && python tiers.py && python fit_model.py --version v3`, then change
-DEFAULT_MODEL in modelfile.py and commit both. fit_model.py refuses to overwrite an existing model file:
+A new version: `python dataset.py && python -m aqi.modelling.tiers`, then
+`python -m aqi.modelling.fit_model --version v3`, then change DEFAULT_MODEL in modelfile.py and commit both.
+fit_model.py refuses to overwrite an existing model file:
 a version name means one model forever, because rows in `forecasts` refer to it.
 
-A new station's model (added 21 Dec 2026): `python fit_model.py --station <sensor>` writes
+A new station's model (added 21 Dec 2026): `python -m aqi.modelling.fit_model --station <sensor>` writes
 `models/v3_<sensor>.json` from the station's frozen feature file. It takes no other option. It stops unless
 rule S's frozen result serves that station, and it reads the weather only if rule W's result let it in. Such a
 model has the full tier alone, so it issues nothing for an hour whose last 7 days of readings are not complete

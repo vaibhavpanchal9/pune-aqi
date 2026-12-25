@@ -1,6 +1,6 @@
 """Step 8 (3/3). Where does the model win, and where does it lose to "same as now"?
 
-    python error_analysis.py            # -> results/error_analysis.csv, figures/error_by_hour.png,
+    python -m aqi.modelling.error_analysis    # -> results/error_analysis.csv, figures/error_by_hour.png,
                                         #    figures/error_vs_level.png, figures/pred_vs_actual.png
 
 Every forecast here is out-of-sample: each test row was predicted by a model trained only on data before
@@ -16,12 +16,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.evaluate import predictions, persistence
+from aqi.modelling.metrics import mae
+from aqi.modelling.splits import walk_forward
+from aqi.modelling.train import make_ridge
 from dataset import PRIMARY, usable, feature_columns
-from evaluate import predictions, persistence
-from metrics import mae
-from splits import walk_forward
-from train import make_ridge
 
 MODEL_NAME = "ridge"
 BANDS = [(0, 30, "1 Good (<=30)"), (30, 60, "2 Satisfactory (31-60)"), (60, 90, "3 Moderate (61-90)"),

@@ -1,11 +1,11 @@
 """Step 7 (2/2). The evaluation harness: one way to score ANY forecaster on the walk-forward folds.
 
-    python evaluate.py                 # the four baselines, six folds -> results/baselines_folds.csv, figures/folds.png
-    python evaluate.py --sensor 12236443
+    python -m aqi.modelling.evaluate    # the four baselines, six folds -> results/baselines_folds.csv, figures/folds.png
+    python -m aqi.modelling.evaluate --sensor 12236443
 
 From Python (Step 8 uses exactly this):
 
-    from evaluate import evaluate
+    from aqi.modelling.evaluate import evaluate
     table = evaluate(my_fit_predict, features, folds, name="hgb")
 
 A forecaster is any function  fit_predict(train, test) -> predictions for test  where `train` and
@@ -22,10 +22,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.metrics import score
+from aqi.modelling.splits import walk_forward, describe
 from dataset import PRIMARY, usable
-from metrics import score
-from splits import walk_forward, describe
 
 TARGET = "y"
 

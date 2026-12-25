@@ -1,8 +1,8 @@
 """Step 8. Models through the same harness as the baselines.
 
-    python train.py                          # three models + four baselines on six folds -> results/model_comparison.csv
-    python train.py --sensor 12236443
-    python train.py --models ridge hgb_all   # a subset
+    python -m aqi.modelling.train   # three models + four baselines on six folds -> results/model_comparison.csv
+    python -m aqi.modelling.train --sensor 12236443
+    python -m aqi.modelling.train --models ridge hgb_all   # a subset
 
 A model here is a fit_predict(train, test) function, exactly like a baseline (evaluate.py), so it is
 scored on the same rows by the same code. Three are defined:
@@ -46,10 +46,10 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.evaluate import evaluate, summary, BASELINES
+from aqi.modelling.splits import walk_forward
 from dataset import PRIMARY, usable, feature_columns
-from evaluate import evaluate, summary, BASELINES
-from splits import walk_forward
 
 TARGET = "y"
 SEED = 0

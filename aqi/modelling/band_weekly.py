@@ -1,7 +1,7 @@
 """Step 16. How far can one week stray? The live band, scored one week at a time.
 
-    python band_weekly.py            # -> results/band_weekly.csv, figures/band_weekly.png
-    python band_weekly.py --end 2026-11-11T23:30:00Z     # the same test windows, whatever has arrived since
+    python -m aqi.modelling.band_weekly            # -> results/band_weekly.csv, figures/band_weekly.png
+    python -m aqi.modelling.band_weekly --end 2026-11-11T23:30:00Z     # the same test windows, whatever has arrived since
 
 Why. Step 15 kept the band: over 48 test weeks it holds 0.81 of the actuals, and no other way of
 sizing it earned a switch. But the live record is days old, and a figure for a whole year says nothing
@@ -29,10 +29,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from baselines import load_features
+from aqi.modelling.baselines import load_features
+from aqi.modelling.intervals import ALPHA, residual_band
+from aqi.modelling.splits import walk_forward
 from dataset import PRIMARY, usable, feature_columns
-from intervals import ALPHA, residual_band
-from splits import walk_forward
 
 TARGET = "y"
 N_FOLDS, TEST_WEEKS = 6, 8                 # the defaults of splits.walk_forward

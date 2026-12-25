@@ -11,8 +11,8 @@ import pytest
 
 import forecast
 import healthcheck
+from aqi.modelling.fit_model import build_spec
 from dataset import feature_columns, usable
-from fit_model import build_spec
 from modelfile import load_model
 from tests.test_forecast import readings_until
 

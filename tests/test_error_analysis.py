@@ -2,9 +2,9 @@
 
 import pandas as pd
 
-from evaluate import predictions, persistence
-from splits import walk_forward
-from error_analysis import slice_table, label, BANDS, TIME_OF_DAY
+from aqi.modelling.error_analysis import slice_table, label, BANDS, TIME_OF_DAY
+from aqi.modelling.evaluate import predictions, persistence
+from aqi.modelling.splits import walk_forward
 from tests.test_train import synthetic_features
 
 
