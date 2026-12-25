@@ -8,6 +8,7 @@ import pashanStats from "../fixtures/2026-12-24/pashan-stats.json";
 import pashanStatus from "../fixtures/2026-12-24/pashan-status.json";
 import stationsAnswer from "../fixtures/2026-12-24/stations.json";
 import type { Answers, Forecast, Stations, Stats, Status } from "./api/types";
+import { madeUpHoursFor } from "./made-up";
 
 export const PASHAN = 12238693;
 export const NIGDI = 12236457;
@@ -25,41 +26,11 @@ export const nigdi = {
   forecast: nigdiForecast satisfies Forecast,
 } satisfies Answers;
 
-/** MADE UP, for the states the real answers do not have: the same answer with a live record of the main model
-    over this many checked hours. Its numbers are invented: 12.34 for the miss, 15.67 for "same as now",
-    80 in 100 inside the range. */
-export function madeUpChecked(stats: Stats, hours: number): Stats {
-  const score = {
-    scored_hours: hours,
-    mae: 12.34,
-    bias: -3.21,
-    coverage_80: 0.8,
-    mean_width: 40.1,
-    persistence_mae: 15.67,
-    first_scored: "2026-12-24T21:30:00Z",
-    last_scored: "2026-12-26T03:30:00Z",
-  };
-  return {
-    ...stats,
-    live: { ...stats.live, ...score },
-    live_by_tier: [{ tier: "full", ...score }, ...stats.live_by_tier.filter((tier) => tier.tier !== "full")],
-    lead_time: { ...stats.lead_time, forecasts_issued: hours + 20 },
-  };
-}
+export { madeUpChecked } from "./made-up";
 
 /** MADE UP: Pashan's hours ahead handed out as Nigdi's, with the hours at `places` taken out. Nigdi had no
     hour ahead that night, and a station with one model size is the one with the other reason for a gap. */
-export function madeUpNigdiHours(places: number[] = []): Answers {
-  return {
-    ...nigdi,
-    forecast: {
-      ...pashan.forecast,
-      sensor_id: NIGDI,
-      station: nigdi.forecast.station,
-      forecasts: pashan.forecast.forecasts.filter((_, at) => !places.includes(at)),
-    },
-  };
-}
+export const madeUpNigdiHours = (places: number[] = []): Answers => madeUpHoursFor(nigdi, pashan.forecast, places);
 
 /** A stand-in for `fetch` that answers the service's addresses from saved answers, and remembers what was asked.
     `says` changes what single addresses say: another answer, `null` for no answer at all, or a number for a refusal. */

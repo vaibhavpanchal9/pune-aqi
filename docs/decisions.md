@@ -3160,3 +3160,91 @@ day has about 20, and Nigdi had no forecast.
 
 **Stage 5: yes** (Vaibhav, 24 December): the real browser, the size and the documents, on the branch
 `react-page`. The switch is not started.
+
+## 2026-12-25 (2) — the page, stage 5: the walk in a real browser, the final size limits, the documents; and what the switch needs, in order
+
+Stage 5 is built, on the branch `react-page`. Nothing is deployed, and the switch is not started. No sentence
+on the page changed, and nothing was downloaded.
+
+**The walk in a real browser** (`web/browser/walk.mjs`, `npm run walk`). The pictures of `look.mjs` show how
+the page looks. The walk does what a visitor does, on the built page, in the Chrome that is on my Mac, with an
+empty temporary profile and no window. It makes 27 checks and prints a line for each:
+
+- The keyboard alone. The Tab key reaches 23 controls, in the page's order. Each shows where the focus is, and
+  none shows that mark without the focus. The arrow keys change the station. On the chart the arrow keys, Home
+  and End pick an hour, and the answer above changes with it. Enter opens a part that folds away, and asks
+  again.
+- Motion. Nothing on the page moves: for a visitor who asked their device for less motion, and for anyone else.
+- The states. No answer, and "Try again". The saved copy, and the way back to the live service. `?saved` in
+  the address. A slow service: "Asking the service." first, "Waking the service." after three seconds. A
+  station that the service refuses. Asking again with no answer.
+- A phone, 360 pixels wide. A tap on the chart picks an hour, a tap on a station changes the station, and
+  nothing sticks out to the side.
+- The page asked no address but its own and the service's, and the browser's console stayed empty.
+
+All 27 pass. The walk found no fault on the page. Two of the walk's own checks were wrong at first: one looked
+before the page was live again, and one tapped at a place that was not on the phone's screen. Both were
+corrected in the script. The page was not changed for them.
+
+What this does not show: the walk and the look run in one browser, Chrome, and only on my Mac. They are not in
+CI. Firefox and Safari are not tested.
+
+**Every state can be opened on my Mac.** `npm run dev` shows the page from the saved answers. A word in the
+address now opens a state that the saved answers do not have: `?state=no-answer`, `?state=slow`,
+`?state=refused`, `?state=holes` and `?state=checked-5` (`web/README.md` has the table). The last two show
+made-up numbers. The made-up answers are in one file, `web/src/made-up.ts`, for the tests and for
+development. They are not in the built page: its JavaScript weighed 84,219 bytes before this file and weighs
+84,219 bytes with it, and the size script still finds no saved answer in a first visit.
+
+**The final size limits.** The plan's ceilings were 100,000 bytes of JavaScript, 12,000 of styles and 90,000
+of typefaces. Now that the whole page is built, the limits are what it weighs plus a tenth, rounded up to the
+next hundred, and never above the ceilings:
+
+| What       | The build, bytes | The limit, bytes |
+| ---------- | ---------------- | ---------------- |
+| JavaScript | 84,219           | 92,700           |
+| Styles     | 4,067            | 4,500            |
+| Typefaces  | 78,932           | 86,900           |
+
+A build that grows past a limit fails CI. A first visit loads 168,045 bytes in all. The size script now also
+prints today's page, counted the same way: 71,305 bytes, as one file with its script, its typefaces and its
+saved copy. So the new page is the heavier one, by 96,740 bytes on a first visit. The README has to say this
+when the new page goes live.
+
+**The tests.** The frontend has 197 tests, one more than after stage 4: the states in development. The Python
+tests are unchanged.
+
+**What the switch needs from me, in this order.** It is not started. Each point waits for my yes.
+
+1. My look at stage 5, and my yes. Then main moves forward to `react-page`. That push deploys nothing: it
+   changes `web/`, documents and `CLAUDE.md`.
+2. A normal day at the source. Then the saved answers are saved again: the files in `web/fixtures/`, and with
+   them the saved copy. The tests that name an hour or a count of the saved night change with them, and I see
+   each change. A commit of its own.
+3. My yes to a list of three things, before anything is built:
+   - The deploy workflow, `.github/workflows/pages.yml`. It uses three actions of GitHub's own. GitHub's
+     documentation shows them as `actions/configure-pages@v5`, `actions/upload-pages-artifact@v4` and
+     `actions/deploy-pages@v4`. The deploy job needs the permissions `pages: write` and `id-token: write` and
+     names the environment `github-pages`. The actions run on GitHub's machines, free for a public repository.
+     They are new dependencies, so they need my yes.
+   - The README's new words: the page is a React project and it is live, and where the new page loses: it is
+     heavier.
+   - The test in `tests/test_readme.py` that today holds that `pages.yml` does not exist. It changes because
+     the fact changes, and I see the change before it is made.
+4. My one click, then the push, in that order. The click: the repository's Settings, Pages, "Build and
+   deployment", Source: "GitHub Actions". Then I say that it is done, and the commit with `pages.yml` is pushed
+   to main and starts the first deploy. Why in this order: GitHub's documentation, read on 25 December, does
+   not say what a deploy workflow does while the Source is still "Deploy from a branch". It also does not say
+   what Pages serves between my click and the first deploy. So a gap of a few minutes stays possible, as the
+   first entry of 24 December says.
+5. The check, as at the launch: the deploy workflow green, CI green, both stations in Chrome at the live
+   address, the links, no console messages, the API at the same commit, the next hourly run green.
+6. If something is wrong, the way back is my click: the same place, "Deploy from a branch", `main`, `/docs`,
+   Save. The old page is still in the repository. GitHub's documentation does not say whether the old page
+   then comes back at once. It does say that a push to the source branch publishes the folder.
+7. Only when the new page is proven: the old page's files are removed, in a commit of their own. One decision
+   comes with it. The new project's tests use today's page as the judge of its words
+   (`web/src/text/same-words.test.ts`, `tests/test_web_text.py`). Without the old page they have no judge, so
+   I decide then what holds the words afterwards.
+
+The decision on `/stats` and the tag v2.0 are not part of the switch. They wait for January, as before.

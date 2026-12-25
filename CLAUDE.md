@@ -40,6 +40,8 @@ Read the README and the newest entries of the decisions log before changing how 
   tests are skipped unless `TEST_DATABASE_URL` points at a local Postgres (`docs/testing.md`). CI runs them all,
   and in CI a run with any skipped test fails (`PYTEST_NO_SKIPS`, `conftest.py`).
 - The frontend: `cd web`, `npm ci`, then `npm run check` (lint, type check, tests, build, size limit). Node 26.
+  `npm run dev` shows the page on this Mac from the saved answers; a word in the address opens a state
+  (`web/README.md`). After a build, `npm run look` and `npm run walk` check it in the Mac's own Chrome: not in CI.
 - Lint: `python -m pyflakes *.py tests/*.py`
 - The live page: edit `page/template.html`, then `python build_page.py`. `--check` only compares.
 - Health of the live pipeline: `python healthcheck.py` (it reads the cloud database).

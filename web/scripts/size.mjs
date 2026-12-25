@@ -4,17 +4,20 @@
 //
 // JavaScript and styles are counted as a browser receives them, gzipped. Font files are counted as
 // they are: woff2 is compressed already. Source maps are not counted: a browser fetches them only
-// when its developer tools are open. The limits are the ceilings of docs/decisions.md (2026-12-24).
+// when its developer tools are open.
 //
 // A first visit loads what dist/index.html names. The saved copy is three more small scripts, loaded only
 // when a visitor asks for it: they are counted apart, and the saved answers must be nowhere else.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
-const LIMITS = { JavaScript: 100_000, styles: 12_000, fonts: 90_000 };
+// The limits were set on 25 December 2026, when the whole page was built: what the build weighed then
+// (JavaScript 84,219, styles 4,067, fonts 78,932) plus a tenth, rounded up to the next hundred, and
+// never above the ceilings of the plan (100,000, 12,000 and 90,000). A build that grows past them fails CI.
+const LIMITS = { JavaScript: 92_700, styles: 4_500, fonts: 86_900 };
 
 function files(folder) {
   return readdirSync(folder).flatMap((name) => {
@@ -73,4 +76,12 @@ console.log(`the page    ${String(page).padStart(7)} bytes`);
 console.log(
   `in all      ${String(page + sizes.JavaScript + sizes.styles + sizes.fonts).padStart(7)} bytes for a first visit`,
 );
+// For comparison, while it is in the repository: today's page is one file that holds its script, its
+// typefaces and its saved copy. It is counted the same way and decides nothing.
+const TODAY = fileURLToPath(new URL("../../docs/index.html", import.meta.url));
+if (existsSync(TODAY)) {
+  console.log(
+    `today's page ${String(gzip([TODAY])).padStart(6)} bytes for a first visit, as one file (docs/index.html)`,
+  );
+}
 process.exit(over ? 1 : 0);

@@ -146,3 +146,16 @@ test("on this computer the page can be fed the saved answers: each address gets 
   await expect(savedAnswer("/forecast?sensor_id=1")).rejects.toThrow("no saved answer");
   await expect(savedAnswer("/health")).rejects.toThrow("no saved answer");
 });
+
+test("on this computer a word in the address opens a state the saved answers do not have", async () => {
+  await expect(savedAnswer("/forecast", "no-answer")).rejects.toThrow("made to give no answer");
+  await expect(savedAnswer("/forecast", "refused")).rejects.toThrow("no saved answer");
+  expect(await savedAnswer("/stations", "no-answer")).toEqual(stations); // the list of stations always comes
+  const holes = (await savedAnswer("/forecast", "holes")) as typeof pashan.forecast;
+  expect([holes.forecasts.length, isForecast(holes)]).toEqual([13, true]);
+  const theirs = (await savedAnswer(`/forecast?sensor_id=${NIGDI}`, "holes")) as typeof pashan.forecast;
+  expect([theirs.forecasts.length, theirs.sensor_id, theirs.station]).toEqual([13, NIGDI, nigdi.forecast.station]);
+  const few = (await savedAnswer(`/stats?sensor_id=${NIGDI}`, "checked-5")) as typeof nigdi.stats;
+  expect([few.live.scored_hours, isStats(few)]).toEqual([5, true]);
+  expect(await savedAnswer("/status", "checked-5")).toEqual(pashan.status); // the other answers stay the saved ones
+});

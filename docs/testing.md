@@ -1,6 +1,6 @@
 # Tests
 
-563 automated tests in Python (24 Dec 2026). 514 need nothing but Python. 49 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 196 so far.
+563 automated tests in Python (24 Dec 2026). 514 need nothing but Python. 49 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 197 so far.
 
 ## Running them
 
@@ -93,7 +93,7 @@ CI skips a push that only changes `docs/**` or `*.md` files. So a push that chan
 
 ## The frontend's tests
 
-In `web/src/`, beside the code they test. After stage 4, the whole page (196 tests):
+In `web/src/`, beside the code they test. After stage 5 (197 tests):
 
 - `styles/tokens.test.ts`: every colour that carries text has at least 4.5 to 1 against cream and against paper, and every colour of a mark or border at least 3 to 1; sage and line are never the colour of text; the contrast numbers in the decisions log are the ones the colours give.
 - `styles/motion.test.ts`: no style file moves anything outside `@media (prefers-reduced-motion: no-preference)`.
@@ -102,7 +102,7 @@ In `web/src/`, beside the code they test. After stage 4, the whole page (196 tes
 - `logic/hours.test.ts`: the hours ahead on the real forecast: every hour from the first after the moment of asking to the last with a forecast, with its forecast or without; hours without one grouped into runs; the pieces a chart draws, with nothing across a missing hour.
 - `logic/chart.test.ts`: the chart's arithmetic on the real forecast: a line at the end of each of India's levels in sight, the night shaded, the hours along the bottom, the line and the range in pieces with nothing across a missing hour, everything inside the drawing also on a phone, and the forecast nearest to the pointer.
 - `logic/record.test.ts`: the record as the page reads it: the main model live and in the test, each size of the model with its hours, the numbers shown only from 24 checked hours on, "short" below seven days of hours.
-- `api/shape.test.ts`: the check of an answer's shape: every real saved answer passes; a refusal, an answer of another kind, or one with a part missing or of the wrong kind does not; a forecast in a wrong shape is no answer, a record or a status in a wrong shape is left out and the forecast still shown; how long the answers took.
+- `api/shape.test.ts`: the check of an answer's shape: every real saved answer passes; a refusal, an answer of another kind, or one with a part missing or of the wrong kind does not; a forecast in a wrong shape is no answer, a record or a status in a wrong shape is left out and the forecast still shown; how long the answers took; and on a developer's computer the saved answers stand in for the service, with a word in the address for each state they do not have.
 - `text/sentences.test.ts`: every sentence that is built from numbers, written out in today's page's words, on the real answers of 24 December 2026: the hour, its level, its range, when it was written, the status line, the hours without a forecast, the record, the rule's numbers, "This station's forecast", the facts under "How it runs". And the places that are meant to differ: the record under 24 checked hours, "1 hour", "1 time".
 - `text/same-words.test.ts`: today's page as the judge. Today's page (`docs/index.html`, the file that is live) is run on a set of answers, and every sentence it writes is compared with the new project's sentence for the same answers: Pashan and Nigdi as they were, every hour of the forecast, hours without a forecast for both kinds of station, one hour ahead, hours of the smaller models, every state of the job, answers that did not arrive, the saved copy, no answer at all. The one difference that is meant, the rule of 24 hours, is named in the test.
 - `old-page.test.ts`: the judge itself: today's page, run here, writes what it wrote that night.
@@ -119,7 +119,9 @@ Two things hold for every test, set up in `test-setup.ts`. A test never asks the
 
 **The look in a real browser** is not one of these tests and is not in CI: `npm run build && node browser/look.mjs`, in `web/`. It opens the built page in the Chrome that is installed on the Mac, with an empty temporary profile and no window, answers the page from the saved answers, and refuses any other address. It writes pictures of the whole page into `web/browser/pictures/` (not in git) for a person to look at: both stations on a desktop and on a phone, the page at 320 pixels with every fold open, and the states "hours without a forecast", "no answer" and "saved copy". For every picture it also checks: no fault that axe can find, nothing sticks out to the side, the picture of the air draws as many specks as its words say, none of them cut off, and no level's name is shown without the three sentences about 24-hour averages. It ends with an error if any check fails.
 
-**The size limit** (`npm run size`, in CI) counts what a first visit loads. It also checks that no saved answer is in a script of a first visit: the saved copy is three small scripts of its own, loaded only when a visitor asks for it.
+**The walk in a real browser** is the second script that is not in CI: `npm run build && node browser/walk.mjs`. It opens the built page in the same Chrome and does what a visitor does, 27 checks in all: the keyboard alone (the Tab key reaches all 23 controls in the page's order, each shows where the focus is and none shows that mark without the focus, the arrow keys change the station and pick an hour on the chart, Enter opens a fold and asks again); nothing on the page moves, for a visitor who asked for less motion and for anyone else; no answer and "Try again"; the saved copy and the way back to the live service; `?saved`; a slow service, with "Waking the service." after three seconds; a station the service refuses; asking again with no answer; on a phone, a tap on the chart and on a station; no request to any address but the page's and the service's; no message in the browser's console. It ends with an error if a check fails.
+
+**The size limit** (`npm run size`, in CI) counts what a first visit loads. Its limits are what the whole page weighed on 25 December 2026 plus a tenth: JavaScript 92,700 bytes, styles 4,500, typefaces 86,900. It also checks that no saved answer is in a script of a first visit: the saved copy is three small scripts of its own, loaded only when a visitor asks for it. For comparison it prints today's page, counted the same way; that line decides nothing.
 
 ## Not tested, and why
 

@@ -34,7 +34,12 @@ interface Arrived<T> {
 async function said(path: string, signal: AbortSignal): Promise<{ body: unknown; serverMs: number | null }> {
   if (import.meta.env.MODE === "development") {
     const { savedAnswer } = await import("./saved-dev");
-    return { body: await savedAnswer(path), serverMs: null };
+    try {
+      return { body: await savedAnswer(path), serverMs: null };
+    } catch (problem) {
+      // no saved answer for the address: that is what the service's refusal looks like
+      throw problem instanceof TypeError ? problem : new Refused(path);
+    }
   }
   const reply = await fetch(API + path, { signal, cache: "no-store" });
   if (reply.status === 404) throw new Refused(path);
