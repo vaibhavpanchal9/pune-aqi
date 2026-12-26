@@ -7,6 +7,8 @@ Read the README and the newest entries of the decisions log before changing how 
 
 ## Where the work stands
 
+- **This repository rests now** (since 26 Dec 2026; `docs/decisions.md`, "2026-12-26 (5)"). Work here again only
+  when Vaibhav asks. The hourly job, the API and the page run on by themselves.
 - **v1.0** is tagged (30 Nov 2026): one station (Pashan, sensor 12238693), model `models/v2.json`.
 - **Live since the launch of 23 Dec 2026** (commit 2f5f93f): two stations. Pashan with `models/v2.json`
   (three tiers) and Transport Nagar-Nigdi (sensor 12236457) with `models/v3_12236457.json` (the full
@@ -35,6 +37,14 @@ Read the README and the newest entries of the decisions log before changing how 
   - For the order in the repository, apart from them too: the 13 files at the top that the API or the hourly job
     loads move into `aqi/` as well, together, with the API's deploy in January and never before the report of
     point 1 ("2026-12-25 (8)"; what has to change with them: the end of "2026-12-26").
+  - Three small things, apart from them too ("2026-12-26 (5)"):
+    - The ten places that were never filled in: `docs/data_sources.md` lines 22, 28 and 43,
+      `docs/data_inventory.md` lines 9, 12, 15 and 18, and `docs/decisions.md` lines 15, 26 and 33. Each is
+      filled from a file of the repository, or it says "not recorded". For the three in the log, ask Vaibhav
+      first how: old entries are not rewritten.
+    - A test for `aqi/modelling/baselines.py`. It has none (`docs/testing.md`, "Not tested, and why").
+    - An option for `aqi/modelling/tiers.py` to write to another file. As it is, it writes over two result
+      files that the README links (`docs/runbook.md`, "Model versions and tiers").
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
      one run ("2026-12-18 (16)").

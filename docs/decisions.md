@@ -3775,3 +3775,36 @@ page says so.
 **The saved copy and the old page wait for a normal day at the source, not for 28 December** (Vaibhav, 26
 December). On 25 December I named about 28 December for both (2026-12-25 (3) and (8)). With the second gap no
 date can be named. `CLAUDE.md` says so under what waits.
+
+## 2026-12-26 (4) — a correction to (3): one sentence said more than was checked
+
+Entry (3) says of the recipe for a new model version: "No step of the recipe has been run since v2." The runbook
+said the same. That was not checked, and it may be wrong: `python dataset.py`, the recipe's second step, can have
+been run since then for other work.
+
+What was checked: `models/` holds no version of Pashan's model after v2, which is of 13 November. So the true
+sentence is this: the recipe was brought up to date by reading the code, and it has not been tried. The runbook
+says that now. Nothing else changes.
+
+## 2026-12-26 (5) — the repository rests; three small things wait; the branch `tidy` goes
+
+**This repository rests now** (Vaibhav, 26 December). Nothing is worked on here until I ask. The hourly job, the
+API and the page run on by themselves. `CLAUDE.md` says so at the top of where the work stands. What waits is
+listed there too, and none of it starts without my word.
+
+**Three small things wait**, with the others in `CLAUDE.md`:
+
+- The ten places that were never filled in (entry (3) lists them). Each is filled from a file of the
+  repository, or it says "not recorded". Entry (3) says of them that they are mine to write and that nobody
+  fills them in for me. I had not decided that. This is my decision. Three of the ten are in old entries of
+  this log, and old entries are not rewritten: how those three are done is asked of me first.
+- A test for `baselines.py`. It has none. Eleven other scripts import its `load_features`, and no test runs a
+  line inside one of its functions. `docs/testing.md` said of the training and evaluation scripts "Their
+  functions are tested". It names this exception now.
+- An option for `tiers` to write to another file. As it is, it writes over two result files that the README
+  links.
+
+**The branch `tidy` goes**, on GitHub and on my Mac: main holds all of it.
+
+**Still open:** what "a normal day at the source" means in numbers. The saved copy and the old page wait for
+such a day ((3)). A proposal comes to me with the report of this step. No file changes for it.

@@ -109,8 +109,9 @@ models/v2.json. v2 has three tiers (full > day > short); the log line
 "origin hours: N in the last 24 h -> full a, day b, short c, no tier d" says which tier served how many
 hours. "no tier" hours are the first 3 after a gap, or hours with no reading.
 
-A new version of Pashan's model (brought up to date on 26 Dec 2026; no step of it has been run since v2). Two of
-its commands write over files, so read all five steps before typing one:
+A new version of Pashan's model (brought up to date on 26 Dec 2026 by reading the code, and not tried: no
+version of Pashan's model was made after v2). Two of its commands write over files, so read all five steps
+before typing one:
 
 1. The rule first: what the new version must beat, with its numbers, goes into docs/decisions.md and is
    committed before anything runs.
