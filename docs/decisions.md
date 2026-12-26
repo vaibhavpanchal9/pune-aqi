@@ -3591,8 +3591,9 @@ is the bridge.
 | `station_weather.py` | `aqi/rule_s/station_weather.py` | `python -m aqi.rule_s.station_weather` |
 | `frozen.py` | `aqi/frozen.py` | `python -m aqi.frozen` |
 
-Read a script's description before starting it: several write over kept files. `early_hours` does so even with
-three frozen files, unless it is started with `--saved`.
+Not every command in this table may simply be typed. `apply_schema`, `backfill` and `make_readonly_role` write to the
+cloud database. Several others write over kept files: `early_hours`, for example, writes over its two files in
+`results/` every time, and over three frozen files as well unless it is started with `--saved`.
 
 New are `aqi/paths.py`, the one file of the package that looks at its own place and tells others where the top
 folder is, and an `__init__.py` in each of the six folders, with a line on what the folder is for.
@@ -3610,7 +3611,7 @@ else differs.
 
 - A text that a script writes into a kept result file, such as "Written once by rule_w.py." With a new name in it
   the script would no longer write the same file.
-- Comments in files that must not change before January: `forecast.py` (two places), `dataset.py` (three),
+- Comments in files that must not change before the API's deploy in January: `forecast.py` (two places), `dataset.py` (three),
   `transform.py`, `live_weather.py` and `weather.py`, and `render.yaml`, where a changed comment would deploy the
   API.
 - A file name without its folder in a document or a comment. Every name is there only once, and the README's "What
@@ -3647,17 +3648,17 @@ numbers still come out of the frozen file with a difference of zero, and all 37 
 
 **What this does not show.**
 
-- The other scripts were not started: they write over kept files, ask OpenAQ or reach a database. Six of them have
-  no test either: `apply_schema`, `backfill`, `runsql`, `quality_report`, `explore_api` and `audit_sensors`. For those
-  six there is only the comparison of the code and of the imports.
+- The other scripts were not started: they write over kept files, ask OpenAQ, Open-Meteo or our API, or reach a
+  database. Seven of them have no test either: `apply_schema`, `backfill`, `runsql`, `quality_report`, `explore_api`,
+  `audit_sensors` and `baselines`. For those seven there is only the comparison of the code and of the imports.
 - Six scripts take no options, so even `--help` runs them for real: `apply_schema.py` would write to the cloud
   database, `error_direction.py` and `readme_figures.py` would write over kept files, and `audit_sensors.py` would ask
   OpenAQ. `station_hours.py` and `station_weather.py` ask only for what is not saved yet.
 - CI has not seen the package yet. By itself it starts only for a push to main. A pull request, or a start by hand
-  on the branch, would run its tests and deploy nothing; neither was done. So Python 3.12 and Linux meet the package for the first
-  time when main moves. CI tests before it deploys, and the hourly job loads none of the 33 files.
+  on the branch, would run its tests and deploy nothing; neither was done. So Python 3.12 and Linux meet the package
+  for the first time when main moves. CI tests before it deploys, and the hourly job loads none of the 33 files.
 
-**Left for January,** with the API's deploy, all in one commit:
+**Left for the API's deploy in January,** after the report of 8 January, all in one commit:
 
 - the 13 files at the top move together, and the comments named above get the new names;
 - the paths in `render.yaml`, the `Dockerfile` and `ingest.yml`;
