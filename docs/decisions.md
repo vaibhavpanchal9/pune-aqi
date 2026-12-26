@@ -3808,3 +3808,49 @@ listed there too, and none of it starts without my word.
 
 **Still open:** what "a normal day at the source" means in numbers. The saved copy and the old page wait for
 such a day ((3)). A proposal comes to me with the report of this step. No file changes for it.
+
+## 2026-12-26 (6) — what "a normal day at the source" means, in numbers
+
+**The definition** (Vaibhav, 26 December). A day at the source is normal when both of these hold at the moment
+the answers are saved:
+
+1. Pashan's status is `ok`.
+2. Pashan has at least 20 hours ahead on file.
+
+No condition on the size: the hours ahead may come from any of Pashan's three tiers. No condition for Nigdi
+yet. That is decided after the report of 8 January.
+
+This closes what (5) left open. The saved answers are saved again, and I decide when the old page's files go,
+on such a day ((3)). `CLAUDE.md` has the definition under what waits.
+
+**Where the two are read.** Both are in the API's answer `/status` for Pashan: `status`, and
+`forecasts.hours_ahead_on_file`. The status is `ok` when the hourly job ran in the last 12 hours and the newest
+reading is under 6 hours old (`STALE_HOURS`, `UPSTREAM_HOURS`). The hours ahead on file are the forecasts of
+the served model for hours still to come.
+
+**The numbers it rests on:** 1 to 22 December, the 22 days before 23 December. Pashan was looked at 45 minutes
+past each hour of those days, after that hour's run of the job: 528 moments. The live tables were read with
+plain SELECTs on 26 December: counts and times only, no reading.
+
+- Both held in 370 of the 528 hours (70.1%).
+- On 21 of the 22 days both held in at least one hour. The day without one is 1 December: 18 hours ahead at
+  the most.
+- 370 is also the count of hours with at least 20 hours ahead. So in every such hour the status was `ok`: 20
+  hours ahead never came together with late readings.
+- The status alone was `ok` in 468 of the 528 hours. The job's part of it held in all 528: at these moments
+  the last good run was at most 2.2 hours old.
+- 22 hours ahead is the most that was ever on file, and the most common count: 236 of the 528 hours.
+- Every hour ahead came from the full tier in only 94 of the 528 hours. Mixed sizes are the usual state for
+  Pashan. That is why the size is no condition.
+- Nigdi had no forecast before 23 December: its first six are for 23 December, 08:00 to 13:00. So these days
+  say nothing about its hours ahead. That is why it has no condition yet.
+
+**A stricter choice** was put to me and I did not take it: both hold in all 24 hours of a day. That was true
+on 7 of the 22 days.
+
+**26 December is not such a day.** A little after 14:00 no forecast was on file for an hour still to come,
+and the API's status was `upstream_lag` (the second gap, (3)).
+
+**Where the numbers come from.** The questions and their printouts are kept outside the repository, in
+`../pune-aqi-backups/normal_day_2026-12-26/`. No script of the repository wrote these numbers into `results/`,
+so by the rule for the README none of them goes there.

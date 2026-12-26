@@ -34,6 +34,10 @@ Read the README and the newest entries of the decisions log before changing how 
     them the saved copy), as a small deploy of its own, and then Vaibhav decides when the old page's files go
     (`docs/decisions.md`, "2026-12-25 (8)"). Both wait for a normal day at the source, not for 28 December: the
     source went silent again on 25 December (`docs/data_quality.md`, the second gap; "2026-12-26 (3)").
+    A normal day means ("2026-12-26 (6)"): at the moment of saving, Pashan's `/status` says `ok` and Pashan has
+    at least 20 hours ahead on file (`forecasts.hours_ahead_on_file`). No condition on the size, and none for
+    Nigdi yet: that is decided after the report of point 1. It rests on 1 to 22 December: both held in 370 of
+    528 hours, and on 21 of the 22 days in at least one hour.
   - For the order in the repository, apart from them too: the 13 files at the top that the API or the hourly job
     loads move into `aqi/` as well, together, with the API's deploy in January and never before the report of
     point 1 ("2026-12-25 (8)"; what has to change with them: the end of "2026-12-26").
