@@ -3710,3 +3710,68 @@ The Python tests are 573 now. The 572 names from before the move are unchanged; 
 **CI runs on `tidy` before main moves** (Vaibhav, 26 December). I start it by hand: Actions, `ci`, "Run workflow",
 branch `tidy`. So Linux and Python 3.12 see the package before main does. It must be green in its four jobs, with
 the deploy job skipped: that job runs for main alone. If a job fails, main does not move.
+
+## 2026-12-26 (3) — main moves to the tidied repository; older slips in the documents are repaired; a second gap at the source; the saved copy waits for a normal day
+
+**Main moved.** CI ran on `tidy` first, started by me by hand: run 51922271320 on `a1df28d`. It was green in its
+four jobs, on Python 3.12 and 3.14, and the deploy job was skipped. Then main moved forward to `tidy`, the same
+commit, and was pushed on 26 December at 14:07 Indian time. Of its 127 changed paths none is one of Render's
+eleven, none is one of the 16 files of the hourly job, and none lies in `web/`.
+
+What was seen afterwards:
+
+- CI on main, run 51922835386: five jobs green. Its last job deployed the page again, from the same `web/`. The
+  16 served files are byte for byte a fresh build of the commit. In Chrome both stations show, the console is
+  empty, and the page asks its own address and our API alone.
+- The API runs `2f5f93f`, as before: Render built nothing.
+- The top folder as GitHub lists it: 13 folders and 27 files. 15 of the files are Python: the 13 that the API
+  or the hourly job loads, `build_page.py` and `conftest.py`.
+
+So steps 0 and 1 of the tidying are on main. Steps 2 and 3 wait for January (2026-12-25 (8)).
+
+**Older slips, repaired in the documents alone.** They were found while the documents were read for step 1. No
+code changes with them.
+
+- `docs/testing.md`: without Docker, "49 skipped" is normal. It said 48.
+- README, in two places: "CI on every code push" was not true. CI starts by itself for a push of code to main
+  alone. It also runs for a pull request, and on any branch when it is started by hand. A push to another
+  branch does not start it, and neither does a push that changes only documents, results or figures.
+- README, "Run it": the line `cp .env.example .env` named a file that never existed. It now says which two
+  names the file `.env` needs: `OPENAQ_KEY` and `DATABASE_URL`. No file is added.
+- README, "Run it": `python -m aqi.modelling.train` writes over `results/model_comparison.csv`, which the README
+  cites. The line now warns, and names `--out` for a trial.
+- Runbook: "Reproduce locally with the same command" would have led to a write into the live database from the
+  laptop. It now gives the safe way: `python forecast.py --dry-run` for the forecast step, and the local
+  database for the ingest step. The second recipe comes from `docs/docker.md` and from reading the code. It was
+  not run.
+- Runbook: `UPSTREAM_HOURS` is 6. It said 9. A long gap is noted under "After this report" in
+  `docs/data_quality.md`, not in its section F.
+- Runbook, a new model version: the text still named `models/v1.json`, and `DEFAULT_MODEL` as what decides.
+  Since 18 December `models/live.json` decides. The recipe is five steps now, with the rule first. It warns that
+  `tiers` writes over two result files that the README links, and that it has no option for another file. That
+  option is code, so it waits. No step of the recipe has been run since v2.
+
+**Never filled in: listed, and left as they are.** Ten places from the first weeks still hold a note to myself
+where my own words or an old printout should stand:
+
+- `docs/data_sources.md`, lines 22, 28 and 43: the rate limit, the stations near Pune, and CPCB;
+- `docs/data_inventory.md`, lines 9, 12, 15 and 18: three tables to paste, and what they say;
+- `docs/decisions.md`, lines 15, 26 and 33: two reasons of 17 August, and the minute of the first scheduled run.
+
+What goes there is mine to write. Nobody fills them in for me.
+
+**Seen and left**, so that nothing is hidden: `docs/testing.md` says of the training and evaluation scripts
+"Their functions are tested", and `baselines.py` has no test of its own. And for the API's deploy in January:
+`web/` is not in `.dockerignore`, the `Dockerfile` speaks of four Python files where there are five, and a
+comment in `service.py` still says "until the launch".
+
+**A second gap at the source.** The readings came back from the first gap for 14 hours and stopped again. The
+last hour is Friday 25 December, 10:00 Indian time. OpenAQ was asked once on 26 December at 14:03, read only and
+for times alone. It answered without an error for both served stations, with that same newest hour. Our job
+runs: 28 runs since, each without an error and with no new row. The gap is noted in `docs/data_quality.md` with
+its start, as still going on. Since 11:00 on 26 December no hour ahead is on file for either station, and the
+page says so.
+
+**The saved copy and the old page wait for a normal day at the source, not for 28 December** (Vaibhav, 26
+December). On 25 December I named about 28 December for both (2026-12-25 (3) and (8)). With the second gap no
+date can be named. `CLAUDE.md` says so under what waits.

@@ -28,9 +28,10 @@ Read the README and the newest entries of the decisions log before changing how 
   The 13 files that the API or the hourly job loads lie at the top until the API's deploy in January. They
   import nothing from `aqi/`: the API's image does not hold it.
 - **What waits, in this order:**
-  - For the page, apart from the numbered points: on about 28 December the saved answers are saved again
-    (`web/fixtures/`, and with them the saved copy), as a small deploy of its own. Then Vaibhav decides when the
-    old page's files go (`docs/decisions.md`, "2026-12-25 (8)").
+  - For the page, apart from the numbered points: the saved answers are saved again (`web/fixtures/`, and with
+    them the saved copy), as a small deploy of its own, and then Vaibhav decides when the old page's files go
+    (`docs/decisions.md`, "2026-12-25 (8)"). Both wait for a normal day at the source, not for 28 December: the
+    source went silent again on 25 December (`docs/data_quality.md`, the second gap; "2026-12-26 (3)").
   - For the order in the repository, apart from them too: the 13 files at the top that the API or the hourly job
     loads move into `aqi/` as well, together, with the API's deploy in January and never before the report of
     point 1 ("2026-12-25 (8)"; what has to change with them: the end of "2026-12-26").

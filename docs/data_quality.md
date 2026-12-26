@@ -230,3 +230,31 @@ Seen so far, read from the table of forecasts on 25 December at 15:38:
 
 The window of the report stays as it is (`docs/decisions.md`, 2026-12-25 (3)). On 8 January the report
 compares this table with what happened.
+
+### From 25 December 2026: no reading from any station again, and still going on
+
+Noted on Saturday 26 December 2026. The gap has not ended, so this note has a start and no end yet.
+
+- **Start.** The last hour before the gap is Friday 25 December, 10:00 Indian time (04:30 UTC). Our job saved
+  it at 13:31 on the same day, for 10 stations, Pashan and Transport Nagar-Nigdi among them.
+- **The gap.** No station has a reading for any hour from 11:00 on 25 December on.
+- **Still going on** on 26 December at 14:11, when the tables were read. The readings had come back from the
+  first gap for 14 hours only: 21:00 on 24 December to 10:00 on 25 December.
+
+It is at the source, not in our job. Asked on 26 December at 14:03 Indian time, OpenAQ answered without an
+error for both served stations, and its newest hour was the same as ours: 25 December, 10:00. That hour had
+begun 28.1 hours before. From 14:31 on 25 December to 13:31 on 26 December our job ran 28 times, each time
+without an error and with no new row.
+
+What it did to the forecasts, read from the tables on 26 December at 14:11:
+
+- Pashan's last forecast is for 26 December, 10:00. It was written on 25 December at 13:31, from the last
+  reading. From 11:00 on 26 December on, Pashan has no forecast: no hour ahead is on file.
+- 11 forecasts for Pashan are for hours inside this gap (26 December 00:00 to 10:00, all of the short size).
+  They cannot be checked unless the source still delivers those hours.
+- Transport Nagar-Nigdi still has no forecast for any hour of the 14 days of the report of rule L.
+
+The table of the first gap, above, was worked out for that gap alone. For Pashan it held as far as it could
+be seen: full for 24 December 00:00 to 16:00, short from 26 December 00:00. From 26 December 11:00 on it is
+only an upper limit. Both stations will have fewer forecasts than it says, and how many fewer cannot be
+worked out before this gap ends.

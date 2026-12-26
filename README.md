@@ -18,7 +18,7 @@ spell can take up to a minute)
 | **Model** | Ridge regression on a station's own past: lags, rolling means, time of day and season. 24 hours ahead, with an 80% band. Each of the two stations has a model of its own. |
 | **Accuracy** | Pashan: 7.3% better than "same as now" over 48 test weeks (MAE 8.91 against 9.61 µg/m³), and the 80% band held 81% of the actuals. Transport Nagar-Nigdi: 13.2% better as the mean of its six test windows (15.092 against 17.382), and its band held 76.4% of the actuals. |
 | **Live record** | Each forecast is written once and scored when the actual arrives. The running record is public at `/stats` and on the live page. |
-| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every code push, more than 500 automated tests, 49 of them against a real Postgres. |
+| **Engineering** | PostgreSQL, FastAPI, Docker, CI on every push of code to main, more than 500 automated tests, 49 of them against a real Postgres. |
 
 Where the models lose is in this README too: [Pashan's](#where-it-loses),
 [Nigdi's](#where-nigdis-model-loses-and-what-is-not-known-yet), and
@@ -502,9 +502,11 @@ the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2
   receives them: 84,219 of JavaScript and 78,932 of typefaces among them. The old page was one hand-written
   file of 71,305 bytes ([results/page_size_2026-12-25.txt](results/page_size_2026-12-25.txt)). CI fails when
   the build grows past its limits, which are these sizes plus a tenth.
-- **CI on every code push.** Lint, the whole test suite on Python 3.12 and 3.14 with a Postgres started
-  for the job, a coverage floor, the image build, and the frontend's lint, type check, tests, build and size
-  limit ([docs/testing.md](docs/testing.md)).
+- **CI on every push of code to main.** Lint, the whole test suite on Python 3.12 and 3.14 with a Postgres
+  started for the job, a coverage floor, the image build, and the frontend's lint, type check, tests, build and
+  size limit ([docs/testing.md](docs/testing.md)). It also runs for a pull request, and on any branch when it is
+  started by hand. A push to another branch does not start it, and neither does a push that changes only
+  documents, results or figures.
 - **The page is deployed by CI, and only when every job has passed.** The deploy is the last job of the CI
   workflow and needs every other job. So a commit whose Python tests, image build or frontend checks fail is
   not deployed, and what is deployed is the very build that the frontend job checked
@@ -517,7 +519,8 @@ the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                 # fill in OPENAQ_KEY and DATABASE_URL
+# Make a file named .env in this folder, with two lines: OPENAQ_KEY=<your key from OpenAQ> and
+# DATABASE_URL=<the address of your Postgres>. It holds secrets, and git ignores it.
 python -m aqi.tools.apply_schema && python ingest.py --discover && python -m aqi.tools.backfill
 python healthcheck.py
 ```
@@ -526,7 +529,9 @@ Then:
 
 ```bash
 python dataset.py                    # the feature file for the primary station
-python -m aqi.modelling.train        # every model and baseline on the six test windows
+python -m aqi.modelling.train        # every model and baseline on the six test windows. Careful: it writes
+                                     # over results/model_comparison.csv, which this README cites. For a
+                                     # trial give it another file: --out data/model_comparison_trial.csv
 python forecast.py --dry-run         # what the hourly job would write, without writing it
 uvicorn app:app --reload             # the API at http://127.0.0.1:8000/docs
 python -m pytest -q                  # the tests that need no database

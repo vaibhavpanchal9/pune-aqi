@@ -97,7 +97,7 @@ What is done before each run of the database tests on the Mac since then:
 
 `.github/workflows/ci.yml` starts an empty `postgres:16-alpine` next to the tests (a service container), at the same address as the local one. The tests run on Python 3.12 and 3.14.
 
-**No test may be skipped in CI.** The job sets `PYTEST_NO_SKIPS=1`, and with it a run in which any test was skipped fails (`conftest.py`). The database tests are the only tests that can be skipped, so this is what shows that they ran. `tests/test_no_skips.py` holds both. On a laptop the variable is not set, and without Docker "48 skipped" is normal.
+**No test may be skipped in CI.** The job sets `PYTEST_NO_SKIPS=1`, and with it a run in which any test was skipped fails (`conftest.py`). The database tests are the only tests that can be skipped, so this is what shows that they ran. `tests/test_no_skips.py` holds both. On a laptop the variable is not set, and without Docker "49 skipped" is normal.
 
 Coverage has a floor of 55% in CI. It stops coverage from sliding backwards. It was also meant to catch skipped database tests: on 19 Nov 2026, with Python 3.14, coverage was 60.19% with them and 46.88% without. That stopped working as the other tests grew. On 23 Dec 2026 coverage without the database tests was 66.29% (Python 3.14, on the Mac), above the floor. So the floor no longer shows whether they ran; the rule above does.
 

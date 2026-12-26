@@ -4,7 +4,7 @@
 A GitHub Actions job (`.github/workflows/ingest.yml`, cron `23 * * * *` UTC) runs `ingest.py --hours-back 72`
 against OpenAQ v3 and writes to a Neon Postgres (project `pune-aqi`, Singapore). `healthcheck.py` runs
 as the job's last step and exits 1 only if OUR last successful run is older than STALE_HOURS (12);
-upstream lag (newest reading older than UPSTREAM_HOURS, 9) is a yellow warning, exit 0. Local work
+upstream lag (newest reading older than UPSTREAM_HOURS, 6) is a yellow warning, exit 0. Local work
 uses the same database through `DATABASE_URL` in `.env`. Nothing depends on the laptop being awake.
 
 ## Every day
@@ -13,7 +13,7 @@ uses the same database through `DATABASE_URL` in `.env`. Nothing depends on the 
 ## Reading the healthcheck
 - `STATUS: OK` — nothing to do.
 - `OK … UPSTREAM LAG` — our job runs; CPCB/OpenAQ is behind. Nothing to fix. If it lasts > 24 h,
-  add the dates to docs/data_quality.md section F.
+  add the dates to docs/data_quality.md, under "After this report: gaps at the source".
 - `STATUS: BROKEN` — no successful run for 12 h. Go to github.com/vaibhavpanchal9/pune-aqi/actions:
   1. No runs at all in the last 12 h → the schedule stalled. Click `ingest` → Run workflow. If it goes
      green, GitHub skipped slots; if the schedule stays dead for a day, push any commit touching
@@ -24,7 +24,15 @@ uses the same database through `DATABASE_URL` in `.env`. Nothing depends on the 
      - `401` / `403` from OpenAQ → OPENAQ_KEY secret invalid or rate-limited. Check the key at
        explore.openaq.org → account; 429s clear by themselves within the hour.
      - `500` from OpenAQ three times → their outage; the next run retries. Nothing to do.
-     - A Python traceback → a bug. Reproduce locally with the same command, fix, commit, push, Run workflow.
+     - A Python traceback → a bug. Do not run the same command on the laptop: with the `.env` there, `ingest.py`
+       and `forecast.py` write to the live database. Reproduce it without writing there:
+       - the forecast step: `python forecast.py --dry-run`. It reads the live database and writes nothing.
+       - the ingest step: on the local database. `docker compose up -d db`, then `python -m aqi.tools.seed_local`
+         (it copies the stations and the last 30 days; the cloud database is only read). Then the command with
+         the local address in front of it, as in docs/docker.md, "Pointing the pipeline at the local database":
+         `DATABASE_URL=postgresql://aqi:localdev@127.0.0.1:5433/aqi python ingest.py --hours-back 72`.
+         A variable given like this wins over the one in `.env`.
+       Then fix, commit, push, Run workflow.
 
 ## Where the logs are
 - Cloud: Actions tab → run → `ingest last 72 h` step. GitHub keeps logs 90 days.
@@ -79,9 +87,10 @@ dispatched from outside GitHub:
 
 ## The forecast step (added 9 Nov 2026)
 
-After `ingest.py`, the workflow runs `python forecast.py`: it loads `models/v1.json` and the last 14 days
-of readings for sensor 12238693, builds the same features as training (dataset.py), and inserts a forecast
-for every origin hour of the last 24 h that is complete and not yet on file. The step prints how many rows
+After `ingest.py`, the workflow runs `python forecast.py`: for every model listed in `models/live.json` (see
+"Which models run every hour" below) it loads the last 14 days of that station's readings, builds the same
+features as training (dataset.py), and inserts a forecast for every origin hour of the last 24 h that is
+complete and not yet on file. The step prints how many rows
 it wrote and the newest forecast; "0 new rows" is normal when no new reading has arrived.
 `python forecast.py --dry-run` shows what it would write without writing. The forecast and healthcheck
 steps run even if ingest failed.
@@ -89,21 +98,33 @@ steps run even if ingest failed.
 Evidence: `python -m aqi.explore.runsql sql/11_forecasts.sql` -- Q41 what is on file, Q42 lead time, Q43 live MAE,
 coverage and persistence on the same hours, Q44 availability.
 
-Refit (a new version): `python dataset.py && python -m aqi.modelling.fit_model --version v2`, commit
-`models/v2.json`, change `DEFAULT_MODEL` in forecast.py (or pass `--model`). Old rows keep their
+A new model version: the steps are under "Model versions and tiers" below. Old rows keep their
 `model_version`.
 
 ## Model versions and tiers (added 13 Nov 2026)
 
-The hourly job reads the model named in modelfile.py (DEFAULT_MODEL, now models/v2.json). This replaces
-the older note about DEFAULT_MODEL in forecast.py. v2 has three tiers (full > day > short); the log line
+The hourly job runs the models listed in `models/live.json` (since 18 Dec 2026: "Which models run every hour"
+below). `DEFAULT_MODEL` in modelfile.py only says which station is answered when none is named: Pashan, with
+models/v2.json. v2 has three tiers (full > day > short); the log line
 "origin hours: N in the last 24 h -> full a, day b, short c, no tier d" says which tier served how many
 hours. "no tier" hours are the first 3 after a gap, or hours with no reading.
 
-A new version: `python dataset.py && python -m aqi.modelling.tiers`, then
-`python -m aqi.modelling.fit_model --version v3`, then change DEFAULT_MODEL in modelfile.py and commit both.
-fit_model.py refuses to overwrite an existing model file:
-a version name means one model forever, because rows in `forecasts` refer to it.
+A new version of Pashan's model (brought up to date on 26 Dec 2026; no step of it has been run since v2). Two of
+its commands write over files, so read all five steps before typing one:
+
+1. The rule first: what the new version must beat, with its numbers, goes into docs/decisions.md and is
+   committed before anything runs.
+2. `python dataset.py` writes `data/features_12238693.csv` again from the database. The frozen file is not
+   touched.
+3. `python -m aqi.modelling.tiers` tests the tiers. As it is, it writes over `results/tier_comparison.csv` and
+   `results/tier_availability.csv`, which the README links as v1.0's evidence, and it has no option for another
+   file. It must get one before it is run again: new work writes new files.
+4. `python -m aqi.modelling.fit_model --version <a new name>` fits the model and writes `models/<name>.json`. It
+   reads the test's numbers from `results/tier_comparison.csv`. It refuses to overwrite an existing model
+   file: a version name means one model forever, because rows in `forecasts` refer to it.
+5. The file goes live only when `models/live.json` names it for its station. That changes what the hourly job
+   writes and what the API serves, and it deploys the API (`models/**` is one of Render's paths). Before that
+   push, compare the dry runs as described under "Which models run every hour".
 
 A new station's model (added 21 Dec 2026): `python -m aqi.modelling.fit_model --station <sensor>` writes
 `models/v3_<sensor>.json` from the station's frozen feature file. It takes no other option. It stops unless
