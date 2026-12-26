@@ -3668,3 +3668,45 @@ numbers still come out of the frozen file with a difference of zero, and all 37 
   `weather_live_check.py`. `weather.DATA` is one of them, and scripts in `aqi/rule_w/`, `aqi/rule_s/` and
   `aqi/modelling/` build their paths on it;
 - the comparison of two dry runs in the runbook, which looks only at files at the top.
+
+## 2026-12-26 (2) — one more guard before main moves: a test imports every module of the package; CI runs on `tidy` first
+
+**Why.** Seven of the moved scripts have no test of their own and were not started: `apply_schema`, `backfill`,
+`runsql`, `quality_report`, `explore_api`, `audit_sensors` and `baselines`. Until now only scripts beside the
+repository had looked at their imports. A wrong import in one of them would show on the day somebody starts it.
+
+**Is importing safe?** Importing a module is not starting it: an import runs the top of the file and nothing else.
+So the question was what stands at the top. It was answered by reading, before anything was imported:
+
+- No module of `aqi/` does more at its top than import, define and set values. The values are made by `Path`,
+  `date`, `namedtuple`, `pd.Timedelta`, `pd.Timestamp` and `re.compile`. The work of a script is in `main()`, under
+  the main guard. Two files have no main guard and need none: `metrics.py` and `paths.py` are only imported.
+- The files at the top that the package imports do three things at import. `db.py` and `openaq_client.py` load
+  `.env`. `ingest.py` makes the folder `logs/` and opens `logs/ingest.log`. None of them opens a connection or asks
+  an address. The database tests imported all three before.
+
+So importing is safe for all seven.
+
+**The test** is `tests/test_package.py`, one test in three parts:
+
+1. By reading: a module that does more at its top than import, define and set values fails the test and is not
+   imported. So a script that is added later without a main guard cannot run inside the tests by accident.
+2. Every one of the 40 modules of `aqi/` is imported.
+3. Every import in the package is looked up, also the 14 that stand inside a function or under the main guard,
+   which an import does not run. Its module must be there, and for our own code the name in it.
+
+It was tried on six wrong cases in a copy, and each failed at the part that is meant for it: a wrong name at the
+top of `quality_report.py`; an old name, `from splits import ...`, inside `main()` of `early_hours.py` and under the
+main guard of `splits.py`; a wrong name inside a function of `fit_model.py`; a new module that would write a file
+at import; and a new script without a main guard. The module that would write was never imported: its file was not
+written. The first form of the test missed the old name inside `main()`. It took `splits` for a package from
+outside, because no file of that name lies at the top any more. The trial showed it, and the test was corrected.
+
+The Python tests are 573 now. The 572 names from before the move are unchanged; this is the one new name. Entry
+2026-12-26 says that no test was added: that holds for the commits of step 1.
+
+**What it still does not show:** what the seven scripts do when they are started.
+
+**CI runs on `tidy` before main moves** (Vaibhav, 26 December). I start it by hand: Actions, `ci`, "Run workflow",
+branch `tidy`. So Linux and Python 3.12 see the package before main does. It must be green in its four jobs, with
+the deploy job skipped: that job runs for main alone. If a job fails, main does not move.

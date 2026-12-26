@@ -1,6 +1,6 @@
 # Tests
 
-572 automated tests in Python (25 Dec 2026). 523 need nothing but Python. 49 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 197 so far.
+573 automated tests in Python (26 Dec 2026). 524 need nothing but Python. 49 need a Postgres, and get a real one. The frontend in `web/` has tests of its own, run by Vitest: 197 so far.
 
 ## Running them
 
@@ -64,6 +64,7 @@ npm run check       # lint, type check, tests, build and the size limit, as CI r
 | `tests/test_web.py` | What ties the new page in `web/` to the rest of the repository: the stations it knows are the ones today's page lists; every sentence in `web/src/text/fixed.json` is on today's page word for word, and the three sentences about 24-hour averages are today's paragraph whole; a new sentence is in `approved.json` only if the decisions log quotes it; what is reworded or removed from today's page is on a list, `changes.json`, with the day of the yes; the saved answers in `web/fixtures/` hold no measured value: only fields that were looked at, the newest reading as a time and never as a number, every record over no checked hour or over at least 24 | Nothing |
 | `tests/test_web_text.py` | The new page's words and fixed numbers. The same words: every piece of text written in today's page, and every piece of words its script puts together, is in the new project in the same words or on the list in `changes.json`; `python tests/test_web_text.py` prints that list of pieces. The fixed numbers, as `tests/test_page.py` holds them for today's page: the weather test's are rule W's, the stations paragraph counts what rule S and the audit found, Nigdi's two windows are rule S's, what a forecast needs is what `dataset.py` and Nigdi's model file use, the weeks the range was cut from are the model file's, the cost of the early-saved hours is the measured one | Nothing |
 | `tests/test_deploy_page.py` | The deploy of the page, read from `.github/workflows/ci.yml`: the deploy job needs every other job; nothing in CI lets a job go on after a failure; the build is kept only after the frontend's five checks; the page is deployed from main alone and is the build that CI checked; on main a newer run waits and never cancels a run that is going; only the deploy job may write, and only `pages` and `id-token`; every action is GitHub's own with its version; no other workflow can deploy | Nothing |
+| `tests/test_package.py` | The package `aqi/` as a whole, in one test. First by reading: no module of it does more at its top than import, define and set values; one that did would not be imported. Then every module is imported. Then every import in the package is looked up, also one inside a function or under the main guard, which a plain import does not run: its module must be there, and for the repository's own code the name in it | Nothing |
 | the other test files | Features and target, splits, metrics, training, evaluation, error analysis, the band, tiers, the forecast table | Nothing |
 
 ## The database tests
@@ -140,6 +141,6 @@ Two things hold for every test, set up in `test-setup.ts`. A test never asks the
 
 ## Not tested, and why
 
-- One-off scripts that were run by hand and print for a person: `explore_api.py`, `audit_sensors.py`, `backfill.py`, `quality_report.py`, `apply_schema.py`, `runsql.py`.
+- What six scripts do when they are started. They are run by hand and have no test of their own: `explore_api.py`, `audit_sensors.py`, `quality_report.py` and `runsql.py`, which read and print, and `backfill.py` and `apply_schema.py`, which write to the database. Since 26 December 2026 `tests/test_package.py` imports them and looks up every import in them, so a wrong import shows without a start.
 - The `main()` of the training and evaluation scripts. Their functions are tested; the printing is not.
 - How the page looks and behaves in a browser. `page/check.js` shows every state of the page in a real browser, for Pashan and for the second station (every hour ahead, hours without a forecast, nothing ahead, nothing checked yet, late readings, no answer, a service that refuses the station, the wait after a change of station), and a person reads what it prints and looks at the pictures. It needs Node and Playwright, which the project does not otherwise use, so it is not in CI.
