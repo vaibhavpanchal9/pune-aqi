@@ -9,7 +9,11 @@
 //   - a visitor who asked their device for less motion: nothing on the page moves
 //   - the states: no answer and "Try again", the saved copy and the way back, a slow service, a station the
 //     service refuses, asking again with no answer
-//   - a phone: a tap on the chart picks an hour
+//   - the wait: from the third second on the saved copy is offered, and it opens with the connection gone
+//   - a pointer on the chart: a mouse that only passes leaves the hour as it was, and a click keeps one
+//   - a phone: a tap on the chart picks an hour, and a scroll that starts on the chart picks none
+//   - the lines of text: no line of small text is longer than 80 characters, and no paragraph ends with
+//     one word alone on its last line
 //   - the states of development: a word like ?state=holes in the address, which shows made-up numbers on a
 //     developer's computer, changes nothing on the built page
 // It prints one line for each check and ends with an error if one failed. Nothing is downloaded.
@@ -57,12 +61,14 @@ async function open(browser, { width = 1280, height = 900, path = "/", options =
     const body = ANSWERS[asked];
     const refused = how.status && (!how.only || how.only.test(asked));
     if (how.delay) await new Promise((done) => setTimeout(done, how.delay));
-    return route.fulfill({
-      status: refused ? how.status : body ? 200 : 404,
-      contentType: "application/json",
-      headers: { "access-control-allow-origin": "*" },
-      body: refused || !body ? '{"detail":"refused"}' : body,
-    });
+    return route
+      .fulfill({
+        status: refused ? how.status : body ? 200 : 404,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: refused || !body ? '{"detail":"refused"}' : body,
+      })
+      .catch(() => {}); // the page has given this question up, or is closed: there is nobody to answer
   });
   await context.addInitScript(MARK);
   const page = await context.newPage();
@@ -223,6 +229,17 @@ try {
         (await chart.getAttribute("aria-valuetext")) === "Thursday 16:00: around 48, between 36 and 68",
         await chart.getAttribute("aria-valuetext"),
       );
+      // the picture of the air: a sun at 4 in the afternoon, none at 1 at night
+      const suns = () => page.locator("section[aria-label='The forecast'] figure svg > circle").count();
+      const byDay = await suns();
+      await page.keyboard.press("Home");
+      const atNight = await suns();
+      await page.keyboard.press("End");
+      check(
+        "the picture of the air has a sun for an hour of the day, and none for an hour of the night",
+        byDay === 1 && atNight === 0,
+        `${byDay} by day, ${atNight} at night`,
+      );
 
       // a part that folds away opens by Enter
       await page.getByText("Show these hours as a table").focus();
@@ -282,6 +299,16 @@ try {
         (await shows(page, "The service did not answer.")) &&
           (await page.getByRole("button", { name: "Show a saved copy" }).isVisible()),
       );
+      // by the keyboard: the pressed button leaves the page, and the focus goes to the answer's sheet
+      await page.getByRole("button", { name: "Try again" }).focus();
+      await page.keyboard.press("Enter");
+      const after = await focused(page);
+      check(
+        "after “Try again” the keyboard's focus is on the answer's sheet, and the page shows it",
+        after?.name === "The forecast" && after.marked,
+        JSON.stringify(after),
+      );
+      await shows(page, "The service did not answer.");
       how.status = null;
       await page.getByRole("button", { name: "Try again" }).click();
       check("“Try again” asks again, and the forecast comes", await shows(page, HOUR));
@@ -290,17 +317,31 @@ try {
     {
       const { page, how, close } = await open(browser, { service: { status: 503 } });
       await shows(page, "The service did not answer.");
-      await page.getByRole("button", { name: "Show a saved copy" }).click();
+      await page.getByRole("button", { name: "Show a saved copy" }).focus();
+      await page.keyboard.press("Enter");
       check(
         "the saved copy says at the top that it is not live",
         await shows(page, "This is a saved copy from Thursday 24 December, 00:54. It is not live."),
+      );
+      const onSheet = await focused(page);
+      check(
+        "after “Show a saved copy” the focus is on the answer's sheet",
+        onSheet?.name === "The forecast" && onSheet.marked,
+        JSON.stringify(onSheet),
       );
       check(
         "it says when its answers are from",
         await shows(page, "These answers are from Thursday 24 December at 00:54."),
       );
       how.status = null;
-      await page.getByRole("button", { name: "Try the live service" }).first().click();
+      await page.getByRole("button", { name: "Try the live service" }).first().focus();
+      await page.keyboard.press("Enter");
+      const backOnSheet = await focused(page);
+      check(
+        "and after “Try the live service” too",
+        backOnSheet?.name === "The forecast" && backOnSheet.marked,
+        JSON.stringify(backOnSheet),
+      );
       // the saved copy shows the same hour as the live answers: the sign of being live again is the button "Ask again"
       const live = await page
         .getByRole("button", { name: "Ask again" })
@@ -316,10 +357,18 @@ try {
       await close();
     }
     {
-      const { page, close } = await open(browser, { path: "/?saved", service: { status: 503 } });
+      const { page, how, close } = await open(browser, { path: "/?saved", service: { status: 503 } });
       check(
         "?saved in the address opens the saved copy straight away",
         await shows(page, "This is a saved copy from Thursday 24 December, 00:54. It is not live."),
+      );
+      how.status = null;
+      await page.getByRole("button", { name: "Try the live service" }).first().click();
+      await page.getByRole("button", { name: "Ask again" }).waitFor({ timeout: 8000 });
+      check(
+        "after “Try the live service” the word ?saved has left the address",
+        !new URL(page.url()).searchParams.has("saved"),
+        page.url(),
       );
       await close();
     }
@@ -352,6 +401,39 @@ try {
       await close();
     }
     {
+      // asking again: the answers stay on the page at full strength until the new ones come
+      const { page, how, close } = await open(browser);
+      await shows(page, HOUR);
+      how.delay = 1500;
+      await page.getByRole("button", { name: "Ask again" }).click();
+      const marked = await page
+        .waitForFunction(() => document.querySelector("main").getAttribute("aria-busy") === "true", null, {
+          timeout: 1200,
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+      const during = await page.evaluate(() => {
+        const main = document.querySelector("main");
+        const paler = [main, ...main.querySelectorAll("*")].filter(
+          (part) =>
+            Number(getComputedStyle(part).opacity) < 1 &&
+            part.textContent.trim() !== "" &&
+            !part.closest("svg") &&
+            part.tagName !== "INPUT",
+        );
+        return { busy: main.getAttribute("aria-busy"), paler: paler.length };
+      });
+      check(
+        "while the page asks again, a screen reader is told that it is busy, and no text is shown paler",
+        marked && during.busy === "true" && during.paler === 0,
+        JSON.stringify({ marked, ...during }),
+      );
+      await page.waitForFunction(() => document.querySelector("main").getAttribute("aria-busy") === "false");
+      await close();
+    }
+    {
       const { page, how, close } = await open(browser);
       await shows(page, HOUR);
       how.status = 503;
@@ -361,6 +443,75 @@ try {
         (await shows(page, "The service did not answer this time. The page still shows the last answers.")) &&
           (await shows(page, HOUR)),
       );
+      await close();
+    }
+  });
+
+  // ---------------------------------------------------------------- the wait
+  await part("the wait", async () => {
+    {
+      const { page, close } = await open(browser, { service: { delay: 9000 } });
+      const saved = page.getByRole("button", { name: "Show a saved copy" });
+      const early = (await shows(page, "Asking the service.", 2000)) && (await saved.count()) === 0;
+      const waking = await shows(page, "Waking the service.", 5000);
+      check(
+        "while the service wakes, the saved copy is offered from the third second on, and not before",
+        early &&
+          waking &&
+          (await saved.isVisible()) &&
+          (await page.getByRole("button", { name: "Try again" }).count()) === 0,
+      );
+      const silent = await page.evaluate(() => {
+        const counts = [...document.querySelectorAll("[role=status] [aria-live=off]")];
+        return counts.length === 1 && /^\d+ s so far\.$/.test(counts[0].textContent);
+      });
+      check("the count of seconds is in the sentence, and marked as not to be read out", silent);
+      // the connection goes. The saved copy's files were fetched when its button appeared.
+      await page.context().setOffline(true);
+      await saved.focus();
+      await page.keyboard.press("Enter");
+      check(
+        "with the connection gone the saved copy still opens: its files were fetched with its button",
+        await shows(page, "This is a saved copy from Thursday 24 December, 00:54. It is not live."),
+      );
+      const at = await focused(page);
+      check(
+        "and the keyboard's focus is on the answer's sheet",
+        at?.name === "The forecast" && at.marked,
+        JSON.stringify(at),
+      );
+      await page.context().setOffline(false);
+      await page.waitForTimeout(7000); // the answers that were on their way come to nobody: no noise may follow
+      await close();
+    }
+  });
+
+  // ---------------------------------------------------------------- a pointer on the chart
+  await part("a pointer on the chart", async () => {
+    {
+      const { page, close } = await open(browser);
+      await shows(page, HOUR);
+      const chart = page.getByRole("slider");
+      await chart.scrollIntoViewIfNeeded();
+      const edge = await chart.boundingBox();
+      const on = { x: edge.x + edge.width * 0.3, y: edge.y + edge.height * 0.5 };
+      const off = { x: on.x, y: edge.y - 60 };
+      await page.mouse.move(off.x, off.y);
+      await page.mouse.move(on.x, on.y, { steps: 4 });
+      const over = await when(page);
+      await page.mouse.move(off.x, off.y, { steps: 4 });
+      const left = await when(page);
+      check(
+        "a mouse that only passes over the chart reads another hour, and leaves the hour as it was",
+        over !== HOUR && left === HOUR,
+        `over the chart: ${over} | after it left: ${left}`,
+      );
+      await page.mouse.move(on.x, on.y, { steps: 4 });
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.mouse.move(off.x, off.y, { steps: 4 });
+      const kept = await when(page);
+      check("a click on the chart keeps the hour under it, also after the mouse has left", kept === over, kept);
       await close();
     }
   });
@@ -377,6 +528,35 @@ try {
       // on a phone the chart is far down the page: the tap goes to a place on the chart itself, scrolled into view
       const chart = page.getByRole("slider");
       await chart.scrollIntoViewIfNeeded();
+      {
+        // a thumb that lands on the chart to scroll the page: the browser takes the touch for the scroll
+        await chart.evaluate((slider) => {
+          window.walkTouches = [];
+          for (const kind of ["pointerdown", "pointercancel", "pointerup"])
+            slider.addEventListener(kind, (event) => window.walkTouches.push(`${kind}:${event.pointerType}`));
+        });
+        const box = await chart.boundingBox();
+        const from = await page.evaluate(() => window.scrollY);
+        const hand = await page.context().newCDPSession(page);
+        await hand.send("Input.synthesizeScrollGesture", {
+          x: Math.round(box.x + box.width * 0.3),
+          y: Math.round(box.y + box.height * 0.5),
+          yDistance: 220,
+          gestureSourceType: "touch",
+          speed: 600,
+        });
+        const to = await page.evaluate(() => window.scrollY);
+        const touches = await page.evaluate(() => window.walkTouches.join(" "));
+        check(
+          "on a phone a scroll that starts on the chart moves the page, and picks no hour",
+          to !== from &&
+            touches.includes("pointerdown:touch") &&
+            touches.includes("pointercancel:touch") &&
+            (await when(page)) === HOUR,
+          `the page moved from ${from} to ${to}; the chart was told: ${touches}; the hour: ${await when(page)}`,
+        );
+        await chart.scrollIntoViewIfNeeded();
+      }
       const edge = await chart.boundingBox();
       await chart.tap({ position: { x: edge.width * 0.3, y: edge.height * 0.5 } });
       const tapped = await when(page);
@@ -394,6 +574,79 @@ try {
       check("nothing sticks out to the side", wider <= 0, `${wider} px`);
       await close();
     }
+  });
+
+  // ---------------------------------------------------------------- the lines of text
+  await part("the lines of text", async () => {
+    // Every paragraph, list item and caption that is plain running text, with every fold open: its lines as a
+    // browser breaks them, counted word by word from where each word is drawn.
+    const lines = () =>
+      page_lines.evaluate(() => {
+        for (const fold of document.querySelectorAll("details")) fold.open = true;
+        const found = [];
+        for (const part of document.querySelectorAll("p, li, figcaption")) {
+          const style = getComputedStyle(part);
+          if (!["block", "list-item"].includes(style.display)) continue;
+          if ([...part.children].some((child) => getComputedStyle(child).display !== "inline")) continue;
+          const rows = [];
+          const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+          for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+            for (const word of text.data.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              const box = range.getClientRects()[0];
+              if (!box) continue;
+              // words of one line overlap in height, however large or small their letters are
+              const row = rows.find(
+                (one) =>
+                  Math.min(one.bottom, box.bottom) - Math.max(one.top, box.top) >
+                  Math.min(one.bottom - one.top, box.height) / 2,
+              );
+              if (row) {
+                row.words.push(word[0]);
+                row.top = Math.min(row.top, box.top);
+                row.bottom = Math.max(row.bottom, box.bottom);
+              } else rows.push({ top: box.top, bottom: box.bottom, words: [word[0]] });
+            }
+          }
+          if (rows.length === 0) continue;
+          const said = rows.map((row) => row.words.join(" "));
+          found.push({
+            small: Number.parseFloat(style.fontSize) < 16,
+            longest: Math.max(...said.map((line) => line.length)),
+            alone: rows.length > 1 && rows[rows.length - 1].words.length === 1,
+            starts: said[0].slice(0, 40),
+            last: said[said.length - 1],
+          });
+        }
+        return found;
+      });
+    let page_lines;
+    const lonely = [];
+    for (const width of [1280, 390, 320]) {
+      const { page, close } = await open(browser, { width, height: 900 });
+      await shows(page, HOUR);
+      page_lines = page;
+      const found = await lines();
+      if (width === 1280) {
+        const small = found.filter((one) => one.small);
+        const long = small.filter((one) => one.longest > 80);
+        check(
+          `on a desktop no line of small text is longer than 80 characters: ${small.length} pieces of small text`,
+          small.length > 10 && long.length === 0,
+          long.map((one) => `${one.longest} in “${one.starts}…”`).join(" | "),
+        );
+      }
+      lonely.push(...found.filter((one) => one.alone).map((one) => `at ${width}: “${one.last}” ends “${one.starts}…”`));
+      check(`at ${width} pixels the page has running text to look at`, found.length > 30, `${found.length} pieces`);
+      await close();
+    }
+    check(
+      "no paragraph ends with one word alone on its last line: at 1280, 390 and 320 pixels",
+      lonely.length === 0,
+      lonely.join(" | "),
+    );
   });
 
   // ---------------------------------------------------------------- the states of development
