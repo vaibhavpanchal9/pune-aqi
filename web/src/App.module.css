@@ -20,7 +20,8 @@
 }
 
 /* Asking again: the last answers stay on the page until new ones come, at full strength. A paler page would
-   take its text below the contrast that tokens.css promises. A screen reader is told through aria-busy. */
+   take its text below the contrast that tokens.css promises. The line beside “Ask again” says that the page
+   is asking, for the eye and for a screen reader, and the parts that will be replaced are marked aria-busy. */
 
 @media (max-width: 640px) {
   .page {

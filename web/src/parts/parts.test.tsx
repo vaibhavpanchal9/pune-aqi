@@ -1,6 +1,6 @@
 // The parts of the page under the answer, each fed with the real answers of 24 December 2026 or with a
 // made-up state that says so.
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { ForecastRow } from "../api/types";
 import { Timeline } from "../explain/Timeline";
@@ -307,6 +307,44 @@ test("how it runs, for a saved copy and after an asking that got no answer", () 
   expect(
     screen.getByText("The service did not answer this time. The page still shows the last answers."),
   ).toBeVisible();
+});
+
+test("how it runs while the page asks again: the line says “Asking the service.”, and the button is still “Ask again”", () => {
+  const runs = (asking: boolean, stale: boolean) => (
+    <Runs answers={pashan} sensorId={PASHAN} isDefault={true} asking={asking} stale={stale} onAgain={nothing} />
+  );
+  const { rerender } = render(runs(true, false));
+  expect(screen.getByRole("status").textContent).toBe("Asking the service.");
+  expect(screen.getByRole("button", { name: "Ask again" })).toBeVisible();
+  expect(screen.queryByText(/^Asked on /)).toBeNull();
+  // asked again after an asking that got no answer: the line says that the page is asking, not that none came
+  rerender(runs(true, true));
+  expect(screen.getByRole("status").textContent).toBe("Asking the service.");
+  rerender(runs(false, true));
+  expect(screen.getByRole("status").textContent).toBe(
+    "The service did not answer this time. The page still shows the last answers.",
+  );
+  rerender(runs(false, false));
+  expect(screen.getByRole("status").textContent).toBe("Asked on Thursday 24 December at 00:54.");
+});
+
+test("the press on “Ask again” is passed on, once for each press", async () => {
+  let presses = 0;
+  render(
+    <Runs
+      answers={pashan}
+      sensorId={PASHAN}
+      isDefault={true}
+      stale={false}
+      onAgain={() => {
+        presses += 1;
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(presses).toBe(2);
+  expect(screen.getByRole("status").textContent).toBe("Asked on Thursday 24 December at 00:54."); // nobody said it asks
 });
 
 // ---------------------------------------------------------------- the credits

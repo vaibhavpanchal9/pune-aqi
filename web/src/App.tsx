@@ -198,42 +198,50 @@ export function App() {
         </p>
       )}
       <Header stations={stations} station={station} status={answers?.status ?? null} onChoose={choose} />
-      <main aria-busy={asking}>
-        <Answer
-          answers={answers}
-          waiting={waiting}
-          sensorId={station.sensor_id}
-          oneTier={oneTier}
-          picked={picked}
-          isDefault={isDefault}
-          sheet={sheet}
-          onRetry={liveAgain}
-          onShowSaved={showSaved}
-        />
+      <main>
+        {/* While the page asks again, the parts that the new answers will replace are marked as busy for a
+            screen reader. The line that says “Asking the service.” is in the last part, which is not marked:
+            a screen reader may hold back what a busy part says until that part is no longer busy. */}
+        <div aria-busy={asking}>
+          <Answer
+            answers={answers}
+            waiting={waiting}
+            sensorId={station.sensor_id}
+            oneTier={oneTier}
+            picked={picked}
+            isDefault={isDefault}
+            sheet={sheet}
+            onRetry={liveAgain}
+            onShowSaved={showSaved}
+          />
+          {answers && (
+            <>
+              <Hours
+                forecast={answers.forecast}
+                oneTier={oneTier}
+                picked={picked}
+                chosen={kept >= 0}
+                onPick={(place) => setPickedTime(place === null ? null : (hours[place]?.target_time ?? null))}
+              />
+              <Record
+                stats={answers.stats}
+                sensorId={station.sensor_id}
+                row={row}
+                horizonHours={answers.forecast.horizon_hours}
+              />
+              <Loses sensorId={station.sensor_id} stationName={station.name} stats={answers.stats} row={row} />
+            </>
+          )}
+        </div>
         {answers && (
-          <>
-            <Hours
-              forecast={answers.forecast}
-              oneTier={oneTier}
-              picked={picked}
-              chosen={kept >= 0}
-              onPick={(place) => setPickedTime(place === null ? null : (hours[place]?.target_time ?? null))}
-            />
-            <Record
-              stats={answers.stats}
-              sensorId={station.sensor_id}
-              row={row}
-              horizonHours={answers.forecast.horizon_hours}
-            />
-            <Loses sensorId={station.sensor_id} stationName={station.name} stats={answers.stats} row={row} />
-            <Runs
-              answers={answers}
-              sensorId={station.sensor_id}
-              isDefault={isDefault}
-              stale={stale}
-              onAgain={answers.saved ? liveAgain : askAgain}
-            />
-          </>
+          <Runs
+            answers={answers}
+            sensorId={station.sensor_id}
+            isDefault={isDefault}
+            asking={asking}
+            stale={stale}
+            onAgain={answers.saved ? liveAgain : askAgain}
+          />
         )}
       </main>
       <Credits />

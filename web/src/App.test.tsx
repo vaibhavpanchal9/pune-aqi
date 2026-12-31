@@ -277,17 +277,42 @@ test("while the page asks again, a screen reader is told that it is busy, and no
   render(<App />);
   await ready();
   const main = screen.getByRole("main");
-  expect(main).toHaveAttribute("aria-busy", "false");
+  // what the new answers will replace: the answer's sheet, the hours, the record and where it loses
+  const renewed = answer().parentElement as HTMLElement;
+  expect(renewed.parentElement).toBe(main);
+  expect([...renewed.children].map((part) => part.getAttribute("aria-label") ?? part.querySelector("h2")?.id)).toEqual([
+    "The forecast",
+    "hours-title",
+    "record-title",
+    "loses-title",
+  ]);
+  expect(renewed).toHaveAttribute("aria-busy", "false");
   const later: ((reply: Response) => void)[] = [];
   vi.stubGlobal("fetch", () => new Promise<Response>((answer) => later.push(answer)));
   fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
-  expect(main).toHaveAttribute("aria-busy", "true");
+  expect(renewed).toHaveAttribute("aria-busy", "true");
   // the text keeps its full strength: no class marks the page as asking, so no style can make it paler
   expect(main).not.toHaveAttribute("class");
+  expect(renewed).not.toHaveAttribute("class");
   expect(within(answer()).getByText("48")).toBeVisible();
   for (const answerNow of later) answerNow(new Response("no", { status: 503 }));
   await screen.findByText("The service did not answer this time. The page still shows the last answers.");
-  expect(main).toHaveAttribute("aria-busy", "false");
+  expect(renewed).toHaveAttribute("aria-busy", "false");
+});
+
+test("the line that says “Asking the service.” and its button are in no part that is marked as busy", async () => {
+  // A screen reader may hold back what a busy part says until the part is no longer busy (WAI-ARIA 1.2,
+  // aria-busy). So the line is outside the busy part, and so is the button that a visitor has just pressed.
+  render(<App />);
+  await ready();
+  heldService();
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  const line = askedLine();
+  expect(line.textContent).toBe("Asking the service.");
+  expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(1);
+  expect(line.closest('[aria-busy="true"]')).toBeNull();
+  expect(screen.getByRole("button", { name: "Ask again" }).closest('[aria-busy="true"]')).toBeNull();
+  expect(screen.getByRole("main")).not.toHaveAttribute("aria-busy");
 });
 
 test("when no answer comes on asking again, the page keeps the last answers and says so", async () => {
@@ -299,6 +324,166 @@ test("when no answer comes on asking again, the page keeps the last answers and 
     await screen.findByText("The service did not answer this time. The page still shows the last answers."),
   ).toBeVisible();
   expect(within(answer()).getByText("48")).toBeVisible();
+});
+
+// ---------------------------------------------------------------- the sign while the page asks again
+// New on 31 December 2026 (docs/decisions.md, 2026-12-31 (4)): the line beside “Ask again” says so.
+const NONE_CAME = "The service did not answer this time. The page still shows the last answers.";
+
+/** The line beside “Ask again”: what the page says about its asking. */
+const askedLine = () => screen.getByRole("button", { name: "Ask again" }).previousElementSibling as HTMLElement;
+
+/** The service with its answers held back, until the test lets them come or lets them fail. */
+function heldService() {
+  const held: { come: () => void; fail: () => void }[] = [];
+  const real = savedService(asked);
+  vi.stubGlobal(
+    "fetch",
+    (address: string) =>
+      new Promise<Response>((answer, refuse) =>
+        held.push({ come: () => void real(address).then(answer), fail: () => refuse(new TypeError("no answer")) }),
+      ),
+  );
+  return {
+    answers: () => {
+      for (const one of held.splice(0)) one.come();
+    },
+    fails: () => {
+      for (const one of held.splice(0)) one.fail();
+    },
+  };
+}
+
+test("while the page asks again, the line beside “Ask again” says “Asking the service.”, until the answers come", async () => {
+  render(<App />);
+  await ready();
+  expect(askedLine()).toHaveTextContent(/^Asked on Thursday 24 December at 00:54\./);
+  expect(askedLine()).toHaveAttribute("role", "status");
+  const service = heldService();
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(askedLine().textContent).toBe("Asking the service.");
+  // the words stand in this one place: the answer's sheet keeps its answer, and the button keeps its name
+  expect(screen.getAllByText("Asking the service.")).toHaveLength(1);
+  expect(within(answer()).getByText("48")).toBeVisible();
+  expect(screen.queryByText(/^Asked on /)).toBeNull();
+  service.answers();
+  expect(await screen.findByText(/^Asked on Thursday 24 December at 00:54\./)).toBe(askedLine());
+  expect(screen.queryByText("Asking the service.")).toBeNull();
+});
+
+test("these are the words of the first asking, in a new place: the sheet says them first, the line when asked again", async () => {
+  const first = heldService();
+  render(<App />);
+  expect(within(answer()).getByText("Asking the service.")).toBeVisible(); // the first asking: in the answer's sheet
+  expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
+  first.answers();
+  await ready();
+  expect(screen.queryByText("Asking the service.")).toBeNull();
+  heldService();
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(askedLine().textContent).toBe("Asking the service."); // asked again: beside the button
+  expect(within(answer()).queryByText("Asking the service.")).toBeNull();
+});
+
+test("when no answer comes, the line says that in place of “Asking the service.”, and a new press asks again", async () => {
+  render(<App />);
+  await ready();
+  const silent = heldService();
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(askedLine().textContent).toBe("Asking the service.");
+  silent.fails();
+  expect(await screen.findByText(NONE_CAME)).toBe(askedLine());
+  // asked once more: the line says again that the page is asking, and then when the answers are from
+  const service = heldService();
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(askedLine().textContent).toBe("Asking the service.");
+  expect(screen.queryByText(NONE_CAME)).toBeNull();
+  service.answers();
+  expect(await screen.findByText(/^Asked on Thursday 24 December at 00:54\./)).toBe(askedLine());
+  expect(screen.queryByText(NONE_CAME)).toBeNull();
+});
+
+test("a screen reader is told once that the page asks again, and once more what follows: the line changes twice in all", async () => {
+  render(<App />);
+  await ready();
+  const line = askedLine();
+  expect(line.closest('[aria-live="off"]')).toBeNull(); // it is announced: a status, and nothing silences it
+  const said: string[] = [];
+  const listener = new MutationObserver(() => said.push(line.textContent ?? ""));
+  listener.observe(line, { childList: true, characterData: true, subtree: true });
+  vi.useFakeTimers();
+  const service = heldService();
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20000); // twenty seconds of asking: no count, nothing said a second time
+  });
+  expect(said).toEqual(["Asking the service."]);
+  service.answers();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  listener.disconnect();
+  vi.useRealTimers();
+  expect(said).toHaveLength(2);
+  expect(said[1]).toMatch(/^Asked on Thursday 24 December at 00:54\./);
+});
+
+test("asking again goes on for 75 seconds at most: until then the line says that the page is asking, and the answer stays", async () => {
+  render(<App />);
+  await ready();
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    "fetch",
+    (_address: string, options: { signal: AbortSignal }) =>
+      new Promise<Response>((_answer, fail) => {
+        options.signal.addEventListener("abort", () => fail(new DOMException("given up", "AbortError")));
+      }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(74000);
+  });
+  expect(askedLine().textContent).toBe("Asking the service.");
+  expect(within(answer()).getByText("48")).toBeVisible(); // the sheet never says that the service is waking
+  expect(screen.queryByText("Waking the service.")).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1500);
+  });
+  expect(askedLine().textContent).toBe(NONE_CAME);
+  vi.useRealTimers();
+});
+
+test("while it says “Asking the service.” the line keeps the room the longer line had, so that the button does not move", async () => {
+  render(<App />);
+  await ready();
+  const line = askedLine();
+  expect([line.style.minWidth, line.style.minHeight]).toEqual(["", ""]);
+  vi.spyOn(line, "getBoundingClientRect").mockReturnValue({ width: 412.5, height: 43 } as DOMRect);
+  const service = heldService();
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(line.textContent).toBe("Asking the service.");
+  expect([line.style.minWidth, line.style.minHeight]).toEqual(["min(412.5px, 100%)", "43px"]);
+  service.answers();
+  await screen.findByText(/^Asked on /);
+  expect(askedLine()).toBe(line);
+  expect([line.style.minWidth, line.style.minHeight]).toEqual(["", ""]); // the new line takes the room it needs
+});
+
+test("in the saved copy the button is “Try the live service”: it asks from the start, and the answer's sheet says so", async () => {
+  window.history.replaceState(null, "", "/?saved");
+  render(<App />);
+  await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live.");
+  expect(screen.getByText("These answers are from Thursday 24 December at 00:54.")).toHaveAttribute("role", "status");
+  expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
+  const service = heldService();
+  fireEvent.click(screen.getAllByRole("button", { name: "Try the live service" })[1] as HTMLElement);
+  // the copy leaves the page: the words are on the page once, in the answer's sheet, as at a first asking
+  expect(screen.getAllByText("Asking the service.")).toHaveLength(1);
+  expect(within(answer()).getByText("Asking the service.")).toBeVisible();
+  expect(screen.queryByText(/^These answers are from/)).toBeNull();
+  service.answers();
+  await ready();
+  expect(askedLine()).toHaveTextContent(/^Asked on Thursday 24 December at 00:54\./);
 });
 
 test("no answer at the first asking: the page says so, and offers to try again or to show a saved copy", async () => {
