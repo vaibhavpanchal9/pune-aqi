@@ -115,8 +115,9 @@ refused and reported. They are not in CI.
   chart leaves the hour as it was, and a click keeps one; on a phone a real scroll gesture that starts on
   the chart picks no hour; no line of small text is longer than 80 characters, and no paragraph ends with one
   word alone on its last line, at 1280, 390 and 320 pixels; and the picture of the air has no sun at night.
-  Since the second round of the same day it reads the two new sentences and the title "The next hour" off the
-  page in each of their states, with made-up answers where the saved ones do not have the state. And while
+  Since the second round of the same day it reads the two new sentences, the title "The next hour" and the
+  chart's own words for a screen reader off the page in each of their states, with made-up answers where the
+  saved ones do not have the state. And while
   the page asks again it holds that the line beside "Ask again" says "Asking the service.", that the button
   stays where it was pressed, at desktop width and on a phone, and that the browser hands that line to a
   screen reader as a status with no busy part around it.

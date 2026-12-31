@@ -27,8 +27,9 @@ Read the README and the newest entries of the decisions log before changing how 
   rules; it changes two sentences of "2026-12-24 (9)"), "2026-12-31 (2)" (what was built, and what waits for
   a decision) and "2026-12-31 (3)" (how it went live).
   A second round followed it, built on the branch `page-fixes-2`: "2026-12-31 (4)" (two new sentences, a
-  sign while the page asks again and one wrong plural, with every wording for every state) and
-  "2026-12-31 (5)" (what was built and checked, and what waits for a decision).
+  sign while the page asks again and one wrong plural, with every wording for every state),
+  "2026-12-31 (5)" (what was built and checked, and what waits for a decision) and "2026-12-31 (6)" (one
+  more wording, the chart's own words for one forecast, and the route to live).
   Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
 - **33 Python files are in the package `aqi/`** (`docs/decisions.md`, "2026-12-26", with the table from old name
   to new name): in `tools`, `explore`, `modelling`, `rule_w` and `rule_s`, and `aqi/frozen.py`. They are started
