@@ -23,6 +23,9 @@ Read the README and the newest entries of the decisions log before changing how 
   `docs/index.html`) is not live any more: it stays in the repository as the way back until Vaibhav decides
   ("2026-12-25 (8)"). The rules the page is built by: `docs/decisions.md`, entries "2026-12-24" and
   "2026-12-24 (2)", and for its words and its rules "2026-12-24 (4)", "2026-12-24 (6)" and "2026-12-24 (8)".
+  One round of fixes is live since 31 Dec 2026 (commit 5e71aba): "2026-12-31" (what changed and by which
+  rules; it changes two sentences of "2026-12-24 (9)"), "2026-12-31 (2)" (what was built, and what waits for
+  a decision) and "2026-12-31 (3)" (how it went live).
   Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
 - **33 Python files are in the package `aqi/`** (`docs/decisions.md`, "2026-12-26", with the table from old name
   to new name): in `tools`, `explore`, `modelling`, `rule_w` and `rule_s`, and `aqi/frozen.py`. They are started
