@@ -45,6 +45,15 @@ function writeAddress(sensorId: number, isDefault: boolean) {
   window.history.replaceState(null, "", address);
 }
 
+/** The address says ?saved only while the saved copy is what the page shows. When the page asks the live
+    service again, the word leaves the address: a reload, or a link that is passed on, opens the live page. */
+function forgetSaved() {
+  const address = new URL(window.location.href);
+  if (!address.searchParams.has("saved")) return;
+  address.searchParams.delete("saved");
+  window.history.replaceState(null, "", address);
+}
+
 export function App() {
   const [stations, setStations] = useState<Station[]>(KNOWN);
   const [wanted, setWanted] = useState<number | null>(stationInAddress);
@@ -156,6 +165,7 @@ export function App() {
   }
 
   function askAgain() {
+    forgetSaved();
     setSaved(false);
     setRound((n) => n + 1);
   }

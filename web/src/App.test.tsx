@@ -379,6 +379,30 @@ test("?saved in the address opens the saved copy straight away, and the service 
   expect(asked.filter((path) => path !== "/stations")).toEqual([]);
 });
 
+test("“Try the live service” takes ?saved out of the address, so that a reload opens the live page", async () => {
+  window.history.replaceState(null, "", "/?saved");
+  render(<App />);
+  await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live.");
+  expect(window.location.search).toBe("?saved");
+  await userEvent.click(screen.getAllByRole("button", { name: "Try the live service" })[0] as HTMLElement);
+  expect(await screen.findByRole("button", { name: "Ask again" })).toBeVisible();
+  expect(window.location.search).toBe("");
+});
+
+test("a station that stood in the address beside ?saved stays there, and the live page is that station's", async () => {
+  window.history.replaceState(null, "", `/?saved&sensor_id=${NIGDI}`);
+  render(<App />);
+  await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live.");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pashan, Pune: the air a day ahead");
+  // the second button, under "How it runs", does the same as the one at the top
+  await userEvent.click(screen.getAllByRole("button", { name: "Try the live service" })[1] as HTMLElement);
+  expect(await screen.findByText("No forecast is on file for the hours ahead.")).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Transport Nagar-Nigdi, Pune: the air a day ahead",
+  );
+  expect(window.location.search).toBe(`?sensor_id=${NIGDI}`);
+});
+
 test("a slow answer: after three seconds the page says that the service is waking, and counts", async () => {
   vi.useFakeTimers();
   const later: ((reply: Response) => void)[] = [];
