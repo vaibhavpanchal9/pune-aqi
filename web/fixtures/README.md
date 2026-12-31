@@ -14,9 +14,10 @@ answers are saved here, and the page's types in `../src/api/types.ts` follow.
 
 `npm run dev` feeds the page with these answers in place of the service.
 
-Pashan's three are also the page's saved copy: what a visitor can ask for when the service does not answer.
-The page then says at its top that they are not live, and when they were taken. A first visit does not carry
-them: they are loaded only when the copy is asked for, and `npm run size` checks that.
+Pashan's three are also the page's saved copy: what a visitor can ask for while the service wakes, and when
+it does not answer. The page then says at its top that they are not live, and when they were taken. No script
+that a first visit starts with carries them, and `npm run size` checks that: they are fetched when the button
+for the copy is shown.
 
 ## 2026-12-24
 

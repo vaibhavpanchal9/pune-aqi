@@ -35,7 +35,7 @@ Node 26. Every version in `package.json` is exact.
 | `src/text/`         | Every word of the page: fixed, approved, built from numbers (see below)                                |
 | `src/parts/`        | The parts of the page, top to bottom: Header, Answer, Hours, Record, Loses, Runs, Credits              |
 | `src/explain/`      | The elements that explain: the scale, ten dots, the picture of the air, two bars, the timeline, plain words |
-| `src/saved/`        | The saved copy: three real answers, loaded only when a visitor asks for them                           |
+| `src/saved/`        | The saved copy: three real answers, fetched when its button is shown, and shown when a visitor asks    |
 | `src/styles/`       | The colours, typefaces and sizes, each checked by a test                                               |
 | `src/fonts/`        | The typeface files. Their licences are in `public/licences/`                                           |
 | `fixtures/`         | Real answers of the service, saved byte for byte, for the tests and for `npm run dev`                  |
@@ -101,14 +101,23 @@ refused and reported. They are not in CI.
   alone (the Tab key reaches every control in the page's order, each shows where the focus is, the keys work);
   nothing moves, for a visitor who asked for less motion and for anyone else; no answer and "Try again"; the
   saved copy and the way back; a slow service; a station the service refuses; a tap on a phone; and `?state=`
-  in the address changes nothing on the built page.
+  in the address changes nothing on the built page. Since the round of fixes of 31 December 2026
+  (`../docs/decisions.md`) it also holds what a test without a browser cannot: after "Try again", "Show a
+  saved copy" and "Try the live service" the focus is on the answer's sheet, and the page shows it; `?saved`
+  leaves the address; no text is paler while the page asks again; while the service wakes, the saved copy is
+  offered from the third second on, and it opens with the connection gone; a mouse that only passes over the
+  chart leaves the hour as it was, and a click keeps one; on a phone a real scroll gesture that starts on
+  the chart picks no hour; no line of small text is longer than 80 characters, and no paragraph ends with one
+  word alone on its last line, at 1280, 390 and 320 pixels; and the picture of the air has no sun at night.
 
 ## The size
 
 `npm run size` counts what a first visit loads, as a browser receives it. The limits are what the whole page
 weighed on 25 December 2026 plus a tenth: JavaScript 92,700 bytes, styles 4,500, typefaces 86,900. A build
-that grows past them fails CI. The saved copy is three small scripts of its own and is not part of a first
-visit: the script checks that no saved answer is in a script of a first visit.
+that grows past them fails CI. The saved copy is three small scripts of its own, and no script that a first
+visit starts with holds a saved answer: the script checks that. The page fetches the three when the button
+"Show a saved copy" appears, which is in the third second of a wait, or when no answer came. So a visit that
+gets its answers in time never loads them, and the button works when the connection has gone in between.
 While the old page is in the repository, the script also prints its size, counted the same way, for comparison.
 `npm run size -- --write ../results/page_size_<the day>.txt` writes the same lines into a file: the README's
 sizes come from such a file.

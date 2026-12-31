@@ -7,8 +7,9 @@
 // they are: woff2 is compressed already. Source maps are not counted: a browser fetches them only
 // when its developer tools are open.
 //
-// A first visit loads what dist/index.html names. The saved copy is three more small scripts, loaded only
-// when a visitor asks for it: they are counted apart, and the saved answers must be nowhere else.
+// A first visit loads what dist/index.html names. The saved copy is three more small scripts, fetched only
+// when the button for it is shown (a wait of three seconds, or no answer): they are counted apart, and the
+// saved answers must be nowhere else.
 // The build must hold nothing of the states of development: they show made-up numbers.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -75,7 +76,7 @@ if (later.length !== 3 || other.length) {
     `expected three later scripts, the saved copy's answers, and found: ${later.map((file) => file.slice(DIST.length)).join(", ")}`,
   );
 } else {
-  say(`the saved copy ${String(gzip(later)).padStart(7)} bytes   three scripts, loaded only when it is asked for`);
+  say(`the saved copy ${String(gzip(later)).padStart(7)} bytes   three scripts, fetched only when its button is shown`);
 }
 // The states of development (src/api/saved-dev.ts, with the made-up numbers of src/made-up.ts) must not be in
 // the build: on the live page no word in the address may show a made-up number. So no script of the build may
