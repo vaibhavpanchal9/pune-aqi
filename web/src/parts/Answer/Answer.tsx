@@ -4,6 +4,7 @@ import { Plain, PlainRow } from "../../explain/Plain";
 import { ScaleMeter } from "../../explain/ScaleMeter";
 import { TenDots } from "../../explain/TenDots";
 import { whole } from "../../logic/numbers";
+import { isNight } from "../../logic/time";
 import approved from "../../text/approved.json";
 import fixed from "../../text/fixed.json";
 import {
@@ -119,7 +120,7 @@ function Hour({ row }: { row: ForecastRow }) {
         </p>
       </div>
       <div className={styles.picture}>
-        <AirPicture point={row.point} />
+        <AirPicture point={row.point} night={isNight(new Date(row.target_time))} />
       </div>
       <div className={styles.level}>
         <p className={styles.sentence}>{levelSentence(row)}</p>

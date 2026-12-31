@@ -58,6 +58,20 @@ test("the picture of the air has one speck for each microgram that the forecast 
   ).toBeVisible();
 });
 
+// the sun is the one circle that stands in the picture by itself: the trees and the specks are in groups
+const sunsIn = (container: HTMLElement) => [...container.querySelectorAll("svg > circle")];
+
+test("the picture has a sun for an hour of the day, and none for an hour of the night", () => {
+  const day = render(<AirPicture point={47.8} />);
+  expect(sunsIn(day.container)).toHaveLength(1);
+  const night = render(<AirPicture point={47.8} night />);
+  expect(sunsIn(night.container)).toHaveLength(0);
+  // nothing else differs: the same hills, houses and trees, and the same specks in the same places
+  const without = (html: string) => html.replace(/<circle cx="468" cy="58"[^>]*>(<\/circle>)?/, "");
+  expect(without(day.container.innerHTML)).toBe(night.container.innerHTML);
+  expect(specksIn(night.container)).toHaveLength(48);
+});
+
 test("the picture is clear up to 20, hazier as the forecast rises, and as hazy as it gets from 150 on", () => {
   expect([hazeOf(0), hazeOf(20), hazeOf(85), hazeOf(150), hazeOf(400)]).toEqual([0, 0, 0.5, 1, 1]);
 });

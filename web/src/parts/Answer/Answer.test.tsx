@@ -38,6 +38,16 @@ test("another hour of the same forecast gives another answer", () => {
   expect(screen.getByText("That is “Moderate” on India's scale.")).toBeVisible();
 });
 
+test("the picture of the air has no sun at 1 at night, and has one at 4 in the afternoon", () => {
+  const night = render(<Answer answers={pashan} sensorId={PASHAN} oneTier={false} picked={0} />);
+  expect(screen.getByText("Thursday 24 December, 1 at night")).toBeVisible();
+  expect(night.container.querySelectorAll("figure svg > circle")).toHaveLength(0);
+  night.unmount();
+  const day = render(<Answer answers={pashan} sensorId={PASHAN} oneTier={false} picked={last} />);
+  expect(screen.getByText("Thursday 24 December, 4 in the afternoon")).toBeVisible();
+  expect(day.container.querySelectorAll("figure svg > circle")).toHaveLength(1);
+});
+
 test("the record stands under the answer: live, against “same as now”, and inside the range", () => {
   render(<Answer answers={pashan} sensorId={PASHAN} oneTier={false} picked={last} />);
   expect(screen.getByText("How it has done so far")).toBeVisible();

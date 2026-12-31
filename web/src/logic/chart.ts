@@ -2,7 +2,7 @@
 import type { ForecastRow } from "../api/types";
 import { HOUR, piecesOf, type Slot } from "./hours";
 import { category, SCALE } from "./scale";
-import { clock, hourOf, shortDay } from "./time";
+import { clock, hourOf, isNight, shortDay } from "./time";
 
 export interface ChartPlan {
   width: number;
@@ -58,8 +58,7 @@ export function chartPlan(slots: Slot[], hours: ForecastRow[], width: number): C
   const nights: ChartPlan["nights"] = [];
   let began: number | null = null;
   all.forEach((time, k) => {
-    const hour = hourOf(new Date(time));
-    const dark = hour >= 18 || hour < 6;
+    const dark = isNight(new Date(time));
     if (dark && began === null) began = k;
     if ((!dark || k === all.length - 1) && began !== null) {
       const end = dark ? k : k - 1;

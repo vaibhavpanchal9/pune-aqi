@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clock, dayMonth, hourOf, shortDay, spokenHour, utcDay, weekday } from "./time";
+import { clock, dayMonth, hourOf, isNight, shortDay, spokenHour, utcDay, weekday } from "./time";
 
 // The service speaks UTC, and the station's hours are on the half hour there: 10:30 UTC is 16:00 in India.
 const at = (utc: string) => new Date(utc);
@@ -35,6 +35,18 @@ test.each([
   ["2026-12-24T17:30:00Z", "11 at night"],
 ])("the hour %s is spoken as %s", (utc, spoken) => {
   expect(spokenHour(at(utc))).toBe(spoken);
+});
+
+test.each([
+  ["2026-12-23T18:30:00Z", "midnight", true],
+  ["2026-12-23T23:30:00Z", "05:00", true],
+  ["2026-12-24T00:30:00Z", "06:00", false],
+  ["2026-12-24T06:30:00Z", "noon", false],
+  ["2026-12-24T11:30:00Z", "17:00", false],
+  ["2026-12-24T12:30:00Z", "18:00", true],
+  ["2026-12-24T17:30:00Z", "23:00", true],
+])("night is 18:00 to 06:00 in India: %s, which is %s there, is night: %s", (utc, _there, night) => {
+  expect(isNight(at(utc))).toBe(night);
 });
 
 test("the model's dates are written by their UTC day, as the README writes them", () => {

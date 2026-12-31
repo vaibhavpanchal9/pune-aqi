@@ -58,8 +58,9 @@ export function captionOf(specks: number): string {
 }
 
 /** The air as a picture. The hills behind fade as the forecast rises, and there is one speck of dust for
-    each microgram. The number and the name of the level are in the text beside it. */
-export function AirPicture({ point }: { point: number }) {
+    each microgram. The number and the name of the level are in the text beside it. For an hour of the
+    night the picture has no sun: the chart shades the same hours as night. */
+export function AirPicture({ point, night = false }: { point: number; night?: boolean }) {
   const haze = hazeOf(point);
   const specks = specksOf(point);
   const sky = mix("#fcfaf2", "#eadfc4", haze);
@@ -72,7 +73,7 @@ export function AirPicture({ point }: { point: number }) {
         aria-hidden="true"
       >
         <rect width={WIDTH} height={HEIGHT} fill={sky} />
-        <circle cx="468" cy="58" r="24" fill={mix("#e3bd5b", sky, 0.2 + 0.65 * haze)} />
+        {!night && <circle cx="468" cy="58" r="24" fill={mix("#e3bd5b", sky, 0.2 + 0.65 * haze)} />}
         <path
           d="M0 128 C60 98 112 94 162 116 S252 82 322 108 S432 90 502 110 S572 102 600 108 V200 H0 Z"
           fill={mix("#c6d1b2", sky, 0.1 + 0.75 * haze)}

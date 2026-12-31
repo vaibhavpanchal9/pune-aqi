@@ -30,6 +30,10 @@ export const clock = (d: Date): string => part(d, { hour: "2-digit", minute: "2-
 /** The hour of the day in India, 0 to 23. */
 export const hourOf = (d: Date): number => Number(part(d, { hour: "2-digit", hourCycle: "h23" }));
 
+/** Night, on this page, is 18:00 to 06:00 in India. The chart shades those hours, and the picture of the air
+    has no sun in them. */
+export const isNight = (d: Date): boolean => hourOf(d) >= 18 || hourOf(d) < 6;
+
 /** "11 November 2026", by the UTC date, as the README writes the model's dates. */
 export const utcDay = (time: string): string =>
   (["day", "month", "year"] as const)
