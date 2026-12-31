@@ -47,12 +47,23 @@ test("MADE UP, one forecast on file for the hour that comes next: the title over
   const one = madeUpPoints(pashan.forecast, [47.8]);
   const { unmount } = render(<Hours forecast={one} oneTier={false} picked={0} onPick={nothing} />);
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("The next hour");
+  // the chart says the same to a screen reader, in its own words
+  expect(
+    screen.getByRole("img", {
+      name: "Forecast and range for the next hour. The table under the chart has every value.",
+    }),
+  ).toBeInTheDocument();
   expect(screen.queryByText(/^No forecast for/)).toBeNull();
   expect(screen.getAllByRole("row", { hidden: true }).slice(1)).toHaveLength(1); // the table has that one hour
   unmount();
   // two forecasts keep their number
   render(<Hours forecast={madeUpPoints(pashan.forecast, [47.8, 55.7])} oneTier={false} picked={1} onPick={nothing} />);
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("The next 2 hours");
+  expect(
+    screen.getByRole("img", {
+      name: "Forecast and range for the next 2 hours. The table under the chart has every value.",
+    }),
+  ).toBeInTheDocument();
 });
 
 test("one forecast on file among hours that have none: the title was right, and is as it was", () => {
@@ -60,6 +71,11 @@ test("one forecast on file among hours that have none: the title was right, and 
   const last = { ...pashan.forecast, forecasts: rows.slice(-1) };
   render(<Hours forecast={last} oneTier={false} picked={0} onPick={nothing} />);
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("1 of the next 16 hours has a forecast");
+  expect(
+    screen.getByRole("img", {
+      name: "Forecast and range for 1 of the next 16 hours. The table under the chart has every value.",
+    }),
+  ).toBeInTheDocument();
   expect(screen.getByText(/^No forecast for 15 of these hours: /)).toBeVisible();
 });
 

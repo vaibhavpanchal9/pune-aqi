@@ -39,5 +39,6 @@
   "fewerThanAim": "readings in 100 fell inside the range, fewer than the aim of 80.",
   "moreThanAim": "readings in 100 fell inside the range, more than the aim of 80.",
   "atTheAim": "readings in 100 fell inside the range, which is the aim.",
-  "nextHour": "The next hour"
+  "nextHour": "The next hour",
+  "chartNextHour": "Forecast and range for the next hour."
 }

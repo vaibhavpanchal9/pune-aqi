@@ -432,6 +432,29 @@ test("what the chart says to a screen reader, of itself and of the picked hour; 
   ]);
 });
 
+test("with one forecast on file the chart says “Forecast and range for the next hour.” to a screen reader", () => {
+  expect(chartSentence(1, 1)).toBe("Forecast and range for the next hour. The table under the chart has every value.");
+  expect(approved.chartNextHour).toBe("Forecast and range for the next hour.");
+  // two forecasts keep their number, and one forecast among hours that have none reads as it did
+  expect([chartSentence(2, 2), chartSentence(1, 2), chartSentence(1, 16)]).toEqual([
+    "Forecast and range for the next 2 hours. The table under the chart has every value.",
+    "Forecast and range for 1 of the next 2 hours. The table under the chart has every value.",
+    "Forecast and range for 1 of the next 16 hours. The table under the chart has every value.",
+  ]);
+  // the title over the chart and the chart's own words change together: the same count decides both
+  for (const [withForecast, inAll] of [
+    [1, 1],
+    [2, 2],
+    [1, 3],
+    [16, 16],
+  ] as const) {
+    const one = withForecast === 1 && inAll === 1;
+    expect(hoursTitle(withForecast, inAll) === "The next hour").toBe(one);
+    expect(chartSentence(withForecast, inAll).startsWith("Forecast and range for the next hour.")).toBe(one);
+    expect(`${hoursTitle(withForecast, inAll)} ${chartSentence(withForecast, inAll)}`).not.toContain(" 1 hours");
+  }
+});
+
 test("the numbers that rule S judged, named by their kind, for the station that came in by it", () => {
   const nigdis = recordOf(nigdi.stats).test;
   expect(ruleMissSentence(nigdis)).toBe(

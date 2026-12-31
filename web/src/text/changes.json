@@ -25,6 +25,12 @@
       "yes": "2026-12-31"
     },
     {
+      "today": "Forecast and range for the next 1 hours.",
+      "new": "Forecast and range for the next hour.",
+      "where": "what the chart says of itself to a screen reader, when one forecast is on file and no hour ahead is without one",
+      "yes": "2026-12-31"
+    },
+    {
       "today": "A small service reads the database and answers three questions.",
       "new": "A small service reads the database and answers four questions.",
       "where": "How it runs, the fourth step: the new page also asks which stations are served",

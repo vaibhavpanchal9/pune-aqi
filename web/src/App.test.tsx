@@ -169,6 +169,14 @@ test("MADE UP, one forecast on file: the title over the chart reads “The next 
   ]);
   expect(within(answer()).getByText("48")).toBeVisible();
   expect(screen.queryByText(/forecasts on file/)).toBeNull(); // one forecast: nothing to compare it with
+  // the chart tells a screen reader the same as its title, and the wrong plural is nowhere on the page
+  expect(
+    screen.getByRole("img", {
+      name: "Forecast and range for the next hour. The table under the chart has every value.",
+    }),
+  ).toBeInTheDocument();
+  const said = [...document.querySelectorAll("[aria-label]")].map((part) => part.getAttribute("aria-label"));
+  expect(`${document.body.textContent} ${said.join(" ")}`).not.toMatch(/\b1 hours\b/);
 });
 
 test("moving along the chart picks another hour, and the answer above changes with it", async () => {
@@ -284,7 +292,8 @@ test("asking again keeps the picked hour and what is on the page, and then shows
   await userEvent.click(screen.getByRole("button", { name: "Ask again" }));
   expect(within(answer()).getByText("Thursday 24 December, 4 at night")).toBeVisible(); // never "Asking the service."
   expect([...asked].sort()).toEqual(["/forecast", "/stats", "/status"]);
-  expect(screen.getByText(/^Asked on Thursday 24 December at 00:54\./)).toBeVisible();
+  // while the page asks, the line beside the button says so: with the new answers it says when they are from
+  expect(await screen.findByText(/^Asked on Thursday 24 December at 00:54\./)).toBeVisible();
 });
 
 test("while the page asks again, a screen reader is told that it is busy, and nothing on the page is made paler", async () => {

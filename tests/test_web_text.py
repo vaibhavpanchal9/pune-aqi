@@ -136,14 +136,18 @@ def test_every_piece_of_words_in_todays_script_is_in_the_new_project_or_on_the_l
 def test_a_sentence_on_the_list_is_really_on_todays_page_or_is_one_of_its_wrong_plurals():
     today = flat(TODAY.read_text(encoding="utf-8"))
     for entry in on_the_list():
-        # "1 hours", "1 forecasts", "1 times" and "The next 1 hours" are not written in today's page: its script
-        # makes them when a count is one
-        made_by_the_script = re.fullmatch(r"1 (hours|forecasts|times)|The next 1 hours", entry)
+        # "1 hours", "1 forecasts", "1 times", "The next 1 hours" and "Forecast and range for the next 1 hours." are
+        # not written in today's page: its script makes them when a count is one
+        made_by_the_script = re.fullmatch(
+            r"1 (hours|forecasts|times)|The next 1 hours|Forecast and range for the next 1 hours\.", entry)
         assert made_by_the_script or entry in today, entry
     plurals = {entry for entry in on_the_list() if re.search(r"\b1 ", entry)}
-    assert plurals == {"1 hours", "1 forecasts", "1 times", "The next 1 hours"}
+    assert plurals == {"1 hours", "1 forecasts", "1 times", "The next 1 hours", "Forecast and range for the next 1 hours."}
     assert ' + " hours"' in today and '" forecasts"' in today and '" times in the last 24 hours."' in today
     assert '"The next " + hours.length + " hours"' in today         # the title over the chart, whatever the count
+    # and what the chart says of itself to a screen reader, whatever the count
+    assert '? "the next " + hours.length :' in today
+    assert 'aria-label="Forecast and range for ${which} hours. The table under the chart has every value."' in today
 
 
 def test_what_waits_for_a_yes_is_not_yet_among_the_fixed_or_the_approved_sentences():

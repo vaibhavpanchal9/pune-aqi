@@ -347,10 +347,15 @@ try {
 
       await page.getByRole("button", { name: "Ask again" }).focus();
       await page.keyboard.press("Enter");
-      check(
-        "Enter on “Ask again” asks again, and the page stays",
-        (await shows(page, HOUR)) && (await page.getByText(/^Asked on /).isVisible()),
-      );
+      // while the page asks, the line beside the button says so: when the answers are back, it says "Asked on" again
+      const back = await page
+        .getByText(/^Asked on /)
+        .waitFor({ timeout: 8000 })
+        .then(
+          () => true,
+          () => false,
+        );
+      check("Enter on “Ask again” asks again, and the page stays", (await shows(page, HOUR)) && back);
       await close();
     }
   });
@@ -640,15 +645,19 @@ try {
       "In the test, over all 2,863 scored hours, the forecasts missed by 11.3 on average, less than “same as now” with 13.1, and 76 readings in 100 fell inside the range, fewer than the aim of 80.";
     const NOTHING = "No forecast is on file for the hours ahead.";
     const NUMBER = "around 48µg/m³";
-    /** One state of the page: what it says under the number, over the chart, and in the record's glance. */
+    const TABLE = "The table under the chart has every value.";
+    /** One state of the page: what it says under the number, over the chart, in the chart's own words for a
+        screen reader, and in the record's glance. */
     const state = async ({ path = "/", answers = ANSWERS, waitFor = HOUR, service = {} } = {}) => {
       const { page, close } = await open(browser, { path, answers, service });
       const there = await shows(page, waitFor);
       const title = page.locator("#hours-title");
+      const drawing = page.locator("svg[role=img][aria-label^='Forecast and range']");
       const seen = {
         there,
         number: await underTheNumber(page),
         title: (await title.count()) ? await title.innerText() : null,
+        chart: (await drawing.count()) === 1 ? await drawing.getAttribute("aria-label") : null,
         glance: await glance(page),
         all: (await page.locator("body").innerText()).replace(/\s+/g, " "),
       };
@@ -687,8 +696,9 @@ try {
         `three hours without a forecast are not counted: “${said}”`,
         seen.there &&
           same(seen.number.lines, [HOUR, NUMBER, said]) &&
-          seen.title === "13 of the next 16 hours have a forecast",
-        JSON.stringify([seen.number.lines, seen.title]),
+          seen.title === "13 of the next 16 hours have a forecast" &&
+          seen.chart === `Forecast and range for 13 of the next 16 hours. ${TABLE}`,
+        JSON.stringify([seen.number.lines, seen.title, seen.chart]),
       );
       await close();
     }
@@ -718,6 +728,11 @@ try {
           !seen.all.includes("The next 1 hours"),
         JSON.stringify([seen.title, seen.number.lines]),
       );
+      check(
+        "MADE UP, one forecast on file: the chart tells a screen reader “Forecast and range for the next hour.”",
+        seen.chart === `Forecast and range for the next hour. ${TABLE}`,
+        seen.chart,
+      );
       await close();
     }
     {
@@ -725,9 +740,12 @@ try {
       const hour = "Thursday 24 December, 2 at night";
       const { close, seen } = await state({ answers: madeUpPoints([47.8, 55.7]), waitFor: hour });
       check(
-        `MADE UP, two forecasts on file: the title keeps its number, “The next 2 hours”, and under the number: “${said}”`,
-        seen.there && seen.title === "The next 2 hours" && same(seen.number.lines, [hour, "around 56µg/m³", said]),
-        JSON.stringify([seen.title, seen.number.lines]),
+        `MADE UP, two forecasts on file: the title keeps its number, “The next 2 hours”, and so do the chart's words; under the number: “${said}”`,
+        seen.there &&
+          seen.title === "The next 2 hours" &&
+          seen.chart === `Forecast and range for the next 2 hours. ${TABLE}` &&
+          same(seen.number.lines, [hour, "around 56µg/m³", said]),
+        JSON.stringify([seen.title, seen.chart, seen.number.lines]),
       );
       await close();
     }
