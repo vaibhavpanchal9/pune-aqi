@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import { savedCopy } from "./saved/copy";
-import { madeUpNigdiHours, NIGDI, SILENT, savedService } from "./test-answers";
+import { madeUpNigdiHours, madeUpPoints, NIGDI, pashan, SILENT, savedService } from "./test-answers";
 
 // The saved copy is the real one. It is wrapped only so that a test can see when its files are fetched,
 // and can let a fetch fail.
@@ -155,6 +155,20 @@ test("under the answer the page has its four parts, each with one heading, and t
   ]);
   expect(screen.getByText(/^The readings came through OpenAQ\./)).toBeVisible();
   expect(screen.getByRole("contentinfo")).toHaveTextContent("Built by Vaibhav Panchal. A React project in TypeScript.");
+});
+
+test("MADE UP, one forecast on file: the title over the chart reads “The next hour”, and nothing is compared under the number", async () => {
+  vi.stubGlobal("fetch", savedService(asked, { "/forecast": madeUpPoints(pashan.forecast, [47.8]) }));
+  render(<App />);
+  await screen.findByText("Thursday 24 December, 1 at night");
+  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+    "The next hour",
+    "How it has done so far",
+    "Where it loses",
+    "How it runs",
+  ]);
+  expect(within(answer()).getByText("48")).toBeVisible();
+  expect(screen.queryByText(/forecasts on file/)).toBeNull(); // one forecast: nothing to compare it with
 });
 
 test("moving along the chart picks another hour, and the answer above changes with it", async () => {

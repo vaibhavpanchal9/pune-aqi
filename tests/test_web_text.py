@@ -136,12 +136,14 @@ def test_every_piece_of_words_in_todays_script_is_in_the_new_project_or_on_the_l
 def test_a_sentence_on_the_list_is_really_on_todays_page_or_is_one_of_its_wrong_plurals():
     today = flat(TODAY.read_text(encoding="utf-8"))
     for entry in on_the_list():
-        # "1 hours", "1 forecasts" and "1 times" are not written in today's page: its script makes them when a count is one
-        made_by_the_script = re.fullmatch(r"1 (hours|forecasts|times)", entry)
+        # "1 hours", "1 forecasts", "1 times" and "The next 1 hours" are not written in today's page: its script
+        # makes them when a count is one
+        made_by_the_script = re.fullmatch(r"1 (hours|forecasts|times)|The next 1 hours", entry)
         assert made_by_the_script or entry in today, entry
-    plurals = {entry for entry in on_the_list() if entry.startswith("1 ")}
-    assert plurals == {"1 hours", "1 forecasts", "1 times"}
+    plurals = {entry for entry in on_the_list() if re.search(r"\b1 ", entry)}
+    assert plurals == {"1 hours", "1 forecasts", "1 times", "The next 1 hours"}
     assert ' + " hours"' in today and '" forecasts"' in today and '" times in the last 24 hours."' in today
+    assert '"The next " + hours.length + " hours"' in today         # the title over the chart, whatever the count
 
 
 def test_what_waits_for_a_yes_is_not_yet_among_the_fixed_or_the_approved_sentences():

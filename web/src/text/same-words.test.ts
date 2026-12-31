@@ -9,6 +9,8 @@ import { one, thousands, whole } from "../logic/numbers";
 import { recordOf, tierRows } from "../logic/record";
 import { type OldPage, oldPage, type Says } from "../old-page";
 import { NIGDI, nigdi, pashan } from "../test-answers";
+import approved from "./approved.json";
+import changes from "./changes.json";
 import fixed from "./fixed.json";
 import {
   askedSentence,
@@ -242,6 +244,16 @@ function exceptTheRuleOf24(their: Theirs, our: ReturnType<typeof ours>): Theirs 
   return { ...their, record: { ...their.record, tiers: kept as string[] } };
 }
 
+/** The second place where the new page is meant to differ from today's (docs/decisions.md, 2026-12-31 (4)):
+    with one forecast on file and no hour ahead without one, today's page writes “The next 1 hours” over the
+    chart, and the new page “The next hour”. Where the new page says that, today's title must be exactly its
+    wrong plural, and is set aside before the two are compared. Everything else must still be the same. */
+function exceptTheNextHour(their: Theirs, our: ReturnType<typeof ours>): Theirs {
+  if (!their.hours || our.hours?.title !== approved.nextHour) return their;
+  expect(their.hours.title).toBe("The next 1 hours");
+  return { ...their, hours: { ...their.hours, title: approved.nextHour } };
+}
+
 /** The same forecast with the hours at these places taken out. */
 const withoutHours = (forecast: Forecast, places: number[]): Forecast => ({
   ...forecast,
@@ -301,8 +313,27 @@ test("one hour ahead alone, and one hour left of many: 'has a forecast', and the
       ),
     };
     const page = await todays(one);
-    expect(ours(one)).toEqual(theirs(page));
+    const [their, our] = [theirs(page), ours(one)];
+    expect(our).toEqual(exceptTheNextHour(their, our));
+    // The first hour alone is the hour that comes next: no hour ahead is without a forecast. There today's
+    // page writes its wrong plural, and the new page “The next hour”. One hour left of many reads the same
+    // on both pages. The chart's own words for a screen reader are today's on both, in all three cases.
+    const among = `1 of the next ${keep + 1} hours has a forecast`;
+    expect([their.hours?.title, our.hours?.title]).toEqual(
+      keep === 0 ? ["The next 1 hours", "The next hour"] : [among, among],
+    );
+    expect(our.hours?.chart).toBe(their.hours?.chart);
   }
+});
+
+test("the one title that differs from today's page is on the list of what is reworded, with its yes", () => {
+  const listed = changes.reworded.find((entry) => entry.new === approved.nextHour);
+  expect(listed).toEqual({
+    today: "The next 1 hours",
+    new: "The next hour",
+    where: "the title over the chart, when one forecast is on file and no hour ahead is without one",
+    yes: "2026-12-31",
+  });
 });
 
 test("an hour made by a smaller model says so, under the number and in the table", async () => {

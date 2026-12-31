@@ -386,6 +386,18 @@ test("the title over the hours says how many of them have a forecast", () => {
   ]);
 });
 
+test("one forecast on file and no hour ahead without one: the title is “The next hour”, not “The next 1 hours”", () => {
+  expect(hoursTitle(1, 1)).toBe("The next hour");
+  expect(approved.nextHour).toBe("The next hour");
+  // two hours and more keep their number, and so does one forecast among hours that have none
+  expect([hoursTitle(2, 2), hoursTitle(1, 2), hoursTitle(1, 3), hoursTitle(2, 3)]).toEqual([
+    "The next 2 hours",
+    "1 of the next 2 hours has a forecast",
+    "1 of the next 3 hours has a forecast",
+    "2 of the next 3 hours have a forecast",
+  ]);
+});
+
 test("one hour without a forecast is named, and why it has none", () => {
   expect(gapsSentence(missingAt([5]), false)).toBe(
     "No forecast for 1 of these hours: Thursday 06:00. The chart leaves it empty. For that hour the readings the forecast starts from were missing.",

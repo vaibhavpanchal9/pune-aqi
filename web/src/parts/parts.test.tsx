@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { ForecastRow } from "../api/types";
 import { Timeline } from "../explain/Timeline";
-import { madeUpChecked, madeUpNigdiHours, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
+import { madeUpChecked, madeUpNigdiHours, madeUpPoints, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
 import { Credits } from "./Credits/Credits";
 import { Hours } from "./Hours/Hours";
 import { Loses } from "./Loses/Loses";
@@ -41,6 +41,26 @@ test("the same hours as a table that folds away: one row for each hour, with whe
   expect(body).toHaveLength(16);
   expect(body[0]).toHaveTextContent("Thu 24 Dec, 01:008463119Wed 23 Dec, 04:31the main model");
   expect(body[15]).toHaveTextContent("Thu 24 Dec, 16:00483668Wed 23 Dec, 19:31the main model");
+});
+
+test("MADE UP, one forecast on file for the hour that comes next: the title over the chart is “The next hour”", () => {
+  const one = madeUpPoints(pashan.forecast, [47.8]);
+  const { unmount } = render(<Hours forecast={one} oneTier={false} picked={0} onPick={nothing} />);
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("The next hour");
+  expect(screen.queryByText(/^No forecast for/)).toBeNull();
+  expect(screen.getAllByRole("row", { hidden: true }).slice(1)).toHaveLength(1); // the table has that one hour
+  unmount();
+  // two forecasts keep their number
+  render(<Hours forecast={madeUpPoints(pashan.forecast, [47.8, 55.7])} oneTier={false} picked={1} onPick={nothing} />);
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("The next 2 hours");
+});
+
+test("one forecast on file among hours that have none: the title was right, and is as it was", () => {
+  // the last hour alone: fifteen hours before it have no forecast
+  const last = { ...pashan.forecast, forecasts: rows.slice(-1) };
+  render(<Hours forecast={last} oneTier={false} picked={0} onPick={nothing} />);
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("1 of the next 16 hours has a forecast");
+  expect(screen.getByText(/^No forecast for 15 of these hours: /)).toBeVisible();
 });
 
 test("hours without a forecast are named over the chart, and stand in the table as 'no forecast'", () => {

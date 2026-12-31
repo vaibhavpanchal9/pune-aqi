@@ -1,8 +1,10 @@
 // The sentences that are built from the service's numbers. Each is today's page's sentence, word for word:
 // only the numbers, the times and the names change. The fixed sentences are in fixed.json.
-// Three places differ from today's page. Vaibhav said yes to each on 24 December 2026, and each is on the
-// list in changes.json or among the approved sentences: the record under 24 checked hours, "1 hour" for
-// "1 hours", and "1 time" for "1 times".
+// Where this page differs from today's, Vaibhav said yes to it, and it is on the list in changes.json or
+// among the approved sentences. On 24 December 2026: the record under 24 checked hours, "1 hour" for
+// "1 hours", and "1 time" for "1 times". On 31 December 2026: "The next hour" for "The next 1 hours", and
+// two sentences that today's page does not have: the lowest and the highest forecast on file, and what the
+// record's numbers say.
 import type { Answers, ForecastRow, Stats, Status, WalkForward } from "../api/types";
 import { runsOf } from "../logic/hours";
 import { one, thousands, whole } from "../logic/numbers";
@@ -119,9 +121,11 @@ export function lastForecastSentence(status: Status | null, sensorId: number): s
 
 // ---------------------------------------------------------------- the hours ahead
 
-/** "The next 16 hours", or "14 of the next 16 hours have a forecast" when some have none. */
+/** "The next 16 hours", or "14 of the next 16 hours have a forecast" when some have none.
+    Reworded, approved on 31 December 2026: "The next hour" when one forecast is on file and no hour ahead is
+    without one. Today's page writes "The next 1 hours" there. */
 export function hoursTitle(withForecast: number, inAll: number): string {
-  if (withForecast === inAll) return `The next ${withForecast} hours`;
+  if (withForecast === inAll) return inAll === 1 ? approved.nextHour : `The next ${withForecast} hours`;
   return `${withForecast} of the next ${inAll} hours ${withForecast === 1 ? "has" : "have"} a forecast`;
 }
 
