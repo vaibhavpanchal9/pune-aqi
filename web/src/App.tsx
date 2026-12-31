@@ -57,6 +57,7 @@ export function App() {
   const [pickedTime, setPickedTime] = useState<string | null>(null); // the picked hour, kept when asking again
   const onThePage = useRef<Answers | null>(null);
   onThePage.current = answers;
+  const sheet = useRef<HTMLElement>(null); // the answer's sheet
 
   const first = stations[0] as Station;
   const station = saved ? first : (stations.find((s) => s.sensor_id === wanted) ?? first); // the saved copy is Pashan's
@@ -159,6 +160,19 @@ export function App() {
     setRound((n) => n + 1);
   }
 
+  // "Try again", "Show a saved copy" and "Try the live service" leave the page when they are pressed, and
+  // the keyboard's place would go with them. It goes to the answer's sheet instead, where the change is.
+  // "Ask again" stays on the page, and so does the focus on it.
+  const toSheet = () => sheet.current?.focus();
+  function liveAgain() {
+    askAgain();
+    toSheet();
+  }
+  function showSaved() {
+    setSaved(true);
+    toSheet();
+  }
+
   const hours = answers?.forecast.forecasts ?? [];
   const kept = hours.findIndex((row) => row.target_time === pickedTime);
   const picked = kept >= 0 ? kept : hours.length - 1; // the hour that was picked, or the one furthest ahead
@@ -168,7 +182,7 @@ export function App() {
       {answers?.saved && (
         <p className={styles.saved} role="status">
           <span>{savedSentence(answers.saved)}</span>
-          <button type="button" className={`${shared.button} ${shared.quiet}`} onClick={askAgain}>
+          <button type="button" className={`${shared.button} ${shared.quiet}`} onClick={liveAgain}>
             {fixed.tryLive}
           </button>
         </p>
@@ -182,8 +196,9 @@ export function App() {
           oneTier={oneTier}
           picked={picked}
           isDefault={isDefault}
-          onRetry={askAgain}
-          onShowSaved={() => setSaved(true)}
+          sheet={sheet}
+          onRetry={liveAgain}
+          onShowSaved={showSaved}
         />
         {answers && (
           <>
@@ -206,7 +221,7 @@ export function App() {
               sensorId={station.sensor_id}
               isDefault={isDefault}
               stale={stale}
-              onAgain={askAgain}
+              onAgain={answers.saved ? liveAgain : askAgain}
             />
           </>
         )}

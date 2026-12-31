@@ -327,6 +327,49 @@ test("the saved copy says at the top that it is not live, and the way back to th
   expect(screen.queryByText(/This is a saved copy/)).toBeNull();
 });
 
+test("a pressed button that leaves the page takes the keyboard to the answer's sheet: the three that do", async () => {
+  vi.stubGlobal("fetch", savedService(asked, SILENT));
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Show a saved copy" }));
+  await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live.");
+  expect(answer()).toHaveFocus(); // the button is gone, and the focus is on the sheet that changed
+
+  // "Try the live service" stands twice in a saved copy: at the top, and under "How it runs"
+  for (const which of [0, 1]) {
+    await userEvent.click(screen.getAllByRole("button", { name: "Try the live service" })[which] as HTMLElement);
+    expect(answer()).toHaveFocus();
+    await userEvent.click(await screen.findByRole("button", { name: "Show a saved copy" }));
+    await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live.");
+  }
+
+  await userEvent.click(screen.getAllByRole("button", { name: "Try the live service" })[0] as HTMLElement);
+  await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(answer()).toHaveFocus();
+  expect(await screen.findByText("The service did not answer.")).toBeVisible(); // it still does not answer
+  expect(answer()).toHaveFocus();
+});
+
+test("the same while the service wakes: after “Show a saved copy” the focus is on the answer's sheet", async () => {
+  await threeSecondsIn();
+  await userEvent.click(screen.getByRole("button", { name: "Show a saved copy" }));
+  expect(answer()).toHaveFocus();
+});
+
+test("“Ask again” stays on the page, and so the focus stays on it", async () => {
+  render(<App />);
+  await ready();
+  const again = screen.getByRole("button", { name: "Ask again" });
+  await userEvent.click(again);
+  expect(again).toHaveFocus();
+  expect(answer()).not.toHaveFocus();
+});
+
+test("the answer's sheet can take the focus, and the Tab key never stops on it", async () => {
+  render(<App />);
+  await ready();
+  expect(answer()).toHaveAttribute("tabindex", "-1");
+});
+
 test("?saved in the address opens the saved copy straight away, and the service is not asked for answers", async () => {
   window.history.replaceState(null, "", "/?saved");
   render(<App />);

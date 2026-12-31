@@ -36,6 +36,8 @@ interface Props {
   picked: number;
   /** the saved copy is Pashan's, so it is offered for the default station only */
   isDefault?: boolean;
+  /** the sheet itself: the page moves the keyboard's focus here when a pressed button leaves the page */
+  sheet?: React.Ref<HTMLElement>;
   onRetry?: () => void;
   onShowSaved?: () => void;
 }
@@ -49,12 +51,13 @@ export function Answer({
   oneTier,
   picked,
   isDefault = true,
+  sheet,
   onRetry,
   onShowSaved,
 }: Props) {
   if (!answers) {
     return (
-      <section className={styles.answer} aria-label={fixed.forecastLabel}>
+      <section className={styles.answer} aria-label={fixed.forecastLabel} ref={sheet} tabIndex={-1}>
         <div className={styles.plain} role="status">
           {waiting.kind === "asking" && <p className={styles.headline}>{fixed.asking}</p>}
           {waiting.kind === "waking" && (
@@ -98,7 +101,7 @@ export function Answer({
   const hours = answers.forecast.forecasts;
   const row = hours[Math.min(Math.max(picked, 0), hours.length - 1)];
   return (
-    <section className={styles.answer} aria-label={fixed.forecastLabel}>
+    <section className={styles.answer} aria-label={fixed.forecastLabel} ref={sheet} tabIndex={-1}>
       {row ? <Hour row={row} /> : <NothingAhead answers={answers} sensorId={sensorId} oneTier={oneTier} />}
       {answers.stats && <RecordGlance stats={answers.stats} />}
     </section>
