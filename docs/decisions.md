@@ -3970,3 +3970,44 @@ deploy the API, and none of the hourly job's 16 files.
 **Seen and left as it is, because it was not part of the round.** Text of the usual size keeps its line of
 40rem, which is up to about 90 characters. Choosing a station while the saved copy is shown does not take
 `?saved` out of the address, and "Show a saved copy" does not write it. The saved copy itself is unchanged.
+
+## 2026-12-31 (3) — the round of fixes is live: the two runs, the times, and what was checked
+
+**Live since 31 December 2026, 17:29 Indian time.** GitHub Pages serves the build of commit `5e71aba`, the
+last commit of the branch `page-fixes` ((2)). All times here are Indian time.
+
+**How it went live.**
+
+- 17:10: the branch `page-fixes` was pushed to GitHub. That deployed nothing, and no run started by itself.
+- 17:13 to 17:16: CI on the branch, started by me by hand. Run 52958518629 (number 48), on `5e71aba`: the
+  four jobs green (the tests on Python 3.12 and on 3.14, the image, the frontend), the deploy skipped.
+- 17:27: main was moved forward to `5e71aba`, by a fast-forward, and pushed. 29 paths: none of the eleven
+  that deploy the API, and none of the hourly job's 16 files.
+- 17:27 to 17:30: CI on main. Run 52960311867 (number 49), on `5e71aba`: all five jobs green. The deploy job
+  ran from 17:29:50 to 17:29:59.
+
+**Checked afterwards.**
+
+- GitHub Pages serves all 16 files of this build byte for byte, the source maps too. The script and the
+  styles of the build before it answer 404.
+- The API was not rebuilt. It still reports the commit of the launch, `2f5f93f`: asked at 17:32 and at 18:15.
+- In Chrome both stations show and the console is empty. The page asked 14 addresses: 7 of its own and 7 of
+  the API. The saved copy's files were not fetched, because the service answered in time.
+- The first hourly job on the new main ran at 17:31 and was green.
+
+**The documents, brought up to date with this entry.**
+
+- The README's sizes of the page are those of the live build, from a new file that the size script wrote on
+  the build of `5e71aba`: `results/page_size_2026-12-31.txt`. A first visit loads 168,434 bytes, 84,577 of
+  them JavaScript. The limits that CI holds did not change: they are the sizes of 25 December plus a tenth,
+  and the README says that now in place of "these sizes plus a tenth". `tests/test_readme.py` holds the sizes
+  to the new file and the limits to the old one.
+- One sentence in `docs/testing.md` said that this test holds the README's sizes to the file of 25 December.
+  It names both files now. That file was not among the ones I had named for this step; I allowed it when
+  asked.
+- `CLAUDE.md` names the three entries of today among those to read before touching `web/`.
+- The README lists the four things that wait for me ((2)).
+- No document outside `web/`, `tests/` and `docs/` gave the old counts, 197 frontend tests and 33 checks of
+  the walk. They stood in `docs/testing.md` alone, and the round had brought that up to date.
+
+**The branch `page-fixes` stays for now.** A second round is not started.
