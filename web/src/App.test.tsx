@@ -174,6 +174,23 @@ test("asking again keeps the picked hour and what is on the page, and then shows
   expect(screen.getByText(/^Asked on Thursday 24 December at 00:54\./)).toBeVisible();
 });
 
+test("while the page asks again, a screen reader is told that it is busy, and nothing on the page is made paler", async () => {
+  render(<App />);
+  await ready();
+  const main = screen.getByRole("main");
+  expect(main).toHaveAttribute("aria-busy", "false");
+  const later: ((reply: Response) => void)[] = [];
+  vi.stubGlobal("fetch", () => new Promise<Response>((answer) => later.push(answer)));
+  fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+  expect(main).toHaveAttribute("aria-busy", "true");
+  // the text keeps its full strength: no class marks the page as asking, so no style can make it paler
+  expect(main).not.toHaveAttribute("class");
+  expect(within(answer()).getByText("48")).toBeVisible();
+  for (const answerNow of later) answerNow(new Response("no", { status: 503 }));
+  await screen.findByText("The service did not answer this time. The page still shows the last answers.");
+  expect(main).toHaveAttribute("aria-busy", "false");
+});
+
 test("when no answer comes on asking again, the page keeps the last answers and says so", async () => {
   render(<App />);
   await ready();

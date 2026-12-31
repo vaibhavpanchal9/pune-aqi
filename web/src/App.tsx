@@ -161,7 +161,7 @@ export function App() {
         </p>
       )}
       <Header stations={stations} station={station} status={answers?.status ?? null} onChoose={choose} />
-      <main className={asking ? styles.asking : undefined} aria-busy={asking}>
+      <main aria-busy={asking}>
         <Answer
           answers={answers}
           waiting={waiting}

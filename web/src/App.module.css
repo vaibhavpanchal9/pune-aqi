@@ -19,10 +19,8 @@
   font-weight: 600;
 }
 
-/* asking again: the last answers stay on the page, a little paler, until new ones come */
-.asking {
-  opacity: 0.6;
-}
+/* Asking again: the last answers stay on the page until new ones come, at full strength. A paler page would
+   take its text below the contrast that tokens.css promises. A screen reader is told through aria-busy. */
 
 @media (max-width: 640px) {
   .page {

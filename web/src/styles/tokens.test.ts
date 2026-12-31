@@ -68,6 +68,23 @@ test("so sage and line are never the colour of text in any style file", () => {
   }
 });
 
+test("nothing that holds text is ever made paler: only two hidden controls and two shapes of the chart are", () => {
+  // Text shown at less than full strength loses the contrast worked out above: at 0.6 the page's main ink
+  // falls from 11.72 to 3.66 to 1 on cream. So a style file may set `opacity` only where no text is.
+  const sheets = import.meta.glob<string>("../**/*.css", { query: "?raw", import: "default", eager: true });
+  const paler = Object.entries(sheets).flatMap(([file, css]) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /(^|[;\s])opacity\s*:/.test(body ?? ""))
+      .map(([, selector]) => `${file.replace("../", "")}: ${(selector ?? "").trim()}`),
+  );
+  expect(paler.sort()).toEqual([
+    "parts/Header/Header.module.css: .choice input", // the radio button under a station's name, not shown
+    "parts/Hours/Chart.module.css: .band", // the shade of the range
+    "parts/Hours/Chart.module.css: .night", // the shade of the night
+    "parts/Hours/Chart.module.css: .slider", // the slider over the chart, not shown
+  ]);
+});
+
 test("the contrast numbers in the decisions log are the ones these colours give", () => {
   const logged: Record<string, [string, string]> = {
     ink: ["11.72", "12.78"],
