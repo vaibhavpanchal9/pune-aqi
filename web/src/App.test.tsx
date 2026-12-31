@@ -264,6 +264,42 @@ test("a slow answer: after three seconds the page says that the service is wakin
   vi.useRealTimers();
 });
 
+/** A service that takes its time: the page is three seconds into its wait, and the clock is real again. */
+async function threeSecondsIn() {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+  render(<App />);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  const early = screen.queryByRole("button", { name: "Show a saved copy" });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  vi.useRealTimers();
+  return { early };
+}
+
+test("while the service wakes, from the third second on, the page offers its saved copy, and a press opens it", async () => {
+  const { early } = await threeSecondsIn();
+  expect(early).toBeNull(); // not in the first two seconds: an answer that comes in time is not interrupted
+  expect(screen.getByText("Waking the service.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull(); // the page is still trying
+  await userEvent.click(screen.getByRole("button", { name: "Show a saved copy" }));
+  expect(
+    await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live."),
+  ).toBeVisible();
+  expect(within(screen.getByRole("region", { name: "The forecast" })).getByText("48")).toBeVisible();
+  expect(screen.queryByText("Waking the service.")).toBeNull();
+});
+
+test("for another station than Pashan the wait offers no saved copy: the copy is Pashan's", async () => {
+  window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
+  await threeSecondsIn();
+  expect(screen.getByText("Waking the service.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Show a saved copy" })).toBeNull();
+});
+
 test("a service that never answers is given up on after 75 seconds", async () => {
   vi.useFakeTimers();
   vi.stubGlobal(

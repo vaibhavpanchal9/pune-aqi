@@ -71,11 +71,15 @@ export function Answer({
             </>
           )}
         </div>
-        {waiting.kind === "failed" && (
+        {/* The saved copy is offered when no answer came, and also while the service wakes, from the third
+            second on: a visitor need not wait out a sleeping server to see what the page shows. */}
+        {(waiting.kind === "failed" || (waiting.kind === "waking" && isDefault)) && (
           <p className={styles.actions}>
-            <button type="button" className={shared.button} onClick={onRetry}>
-              {fixed.tryAgain}
-            </button>
+            {waiting.kind === "failed" && (
+              <button type="button" className={shared.button} onClick={onRetry}>
+                {fixed.tryAgain}
+              </button>
+            )}
             {isDefault && (
               <button type="button" className={`${shared.button} ${shared.quiet}`} onClick={onShowSaved}>
                 {fixed.showSaved}
