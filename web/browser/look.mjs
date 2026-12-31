@@ -61,6 +61,24 @@ function madeUpChecked(hours) {
   return { ...ANSWERS, [`/stats?sensor_id=${NIGDI}`]: JSON.stringify(stats) };
 }
 
+/** MADE UP: the real forecast cut down to its first hours, one for each of these invented forecasts. */
+function madeUpPoints(points) {
+  const forecast = JSON.parse(ANSWERS["/forecast"]);
+  forecast.forecasts = forecast.forecasts
+    .slice(0, points.length)
+    .map((row, at) => ({ ...row, point: points[at], lower: points[at] * 0.75, upper: points[at] * 1.4 }));
+  return { ...ANSWERS, "/forecast": JSON.stringify(forecast) };
+}
+
+/** MADE UP: Pashan's live record of 606 checked hours with these invented numbers in place of the real ones. */
+function madeUpRecord(numbers) {
+  const stats = JSON.parse(ANSWERS["/stats"]);
+  for (const record of [stats.live, ...stats.live_by_tier.filter((tier) => tier.tier === "full")]) {
+    Object.assign(record, numbers);
+  }
+  return { ...ANSWERS, "/stats": JSON.stringify(stats) };
+}
+
 /** MADE UP: Pashan's hours ahead handed out as Nigdi's, with the hours at `places` taken out. */
 function madeUpNigdiHours(places) {
   const forecast = JSON.parse(ANSWERS["/forecast"]);
@@ -71,6 +89,8 @@ function madeUpNigdiHours(places) {
 }
 
 const HOUR = "Thursday 24 December, 4 in the afternoon";
+const FIRST = "Thursday 24 December, 1 at night";
+const THIRD = "Thursday 24 December, 3 at night";
 const NOTHING = "No forecast is on file for the hours ahead.";
 const DESKTOP = { width: 1280, height: 900 };
 const PHONE = { width: 360, height: 780 };
@@ -135,6 +155,32 @@ const SHOTS = [
   // the two forecasts for which the words under the picture differ: one speck, and none
   { name: "made-up-one-phone", path: "/", ...PHONE, waitFor: HOUR, answers: madeUp(1.2, 0.9, 1.7) },
   { name: "made-up-zero-phone", path: "/", ...PHONE, waitFor: HOUR, answers: madeUp(0, 0, 0.4) },
+  // The sentences of the second round (31 December 2026), in the states that the saved answers do not have.
+  // Three forecasts that show the same number: the sentence under the number says that they are the same
+  { name: "made-up-same-desktop", path: "/", ...DESKTOP, waitFor: THIRD, answers: madeUpPoints([47.6, 48.2, 48.4]) },
+  { name: "made-up-same-phone", path: "/", ...PHONE, waitFor: THIRD, answers: madeUpPoints([47.6, 48.2, 48.4]) },
+  // one forecast on file, for the hour that comes next: "The next hour" over the chart, nothing under the number
+  { name: "made-up-one-hour-desktop", path: "/", ...DESKTOP, waitFor: FIRST, answers: madeUpPoints([47.8]) },
+  { name: "made-up-one-hour-phone", path: "/", ...PHONE, waitFor: FIRST, answers: madeUpPoints([47.8]) },
+  // a record that is behind "same as now", with a range above its aim
+  {
+    name: "made-up-behind-desktop",
+    path: "/",
+    ...DESKTOP,
+    waitFor: HOUR,
+    answers: madeUpRecord({ mae: 16.2, coverage_80: 0.812 }),
+  },
+  // a record that is equal to "same as now", with a range at its aim
+  {
+    name: "made-up-equal-phone",
+    path: "/",
+    ...PHONE,
+    waitFor: HOUR,
+    answers: madeUpRecord({ mae: 15.72, coverage_80: 0.8 }),
+  },
+  // while the page asks again: the line beside "Ask again" says so, and the button stays where it was
+  { name: "asking-again-desktop", path: "/", ...DESKTOP, waitFor: HOUR, again: true },
+  { name: "asking-again-phone", path: "/", ...PHONE, waitFor: HOUR, again: true },
 ];
 
 async function served() {
@@ -167,10 +213,12 @@ try {
       deviceScaleFactor: 2,
       timezoneId: "Europe/Berlin",
     });
+    let asksAgain = false; // after the press of "Ask again" no answer comes: the picture is of the page while it asks
     await context.route("**/*", (route) => {
       const address = new URL(route.request().url());
       if (address.origin === PAGE) return route.continue();
       if (address.origin === SERVICE) {
+        if (asksAgain) return undefined; // the question stays open until the picture is taken and the page is closed
         const body = (shot.answers ?? ANSWERS)[address.pathname + address.search];
         return route.fulfill({
           status: body ? 200 : (shot.refuses ?? 404),
@@ -196,6 +244,11 @@ try {
       await page.evaluate(() => {
         for (const fold of document.querySelectorAll("details")) fold.open = true;
       });
+    }
+    if (shot.again) {
+      asksAgain = true;
+      await page.getByRole("button", { name: "Ask again" }).click();
+      await page.getByText("Asking the service.", { exact: true }).waitFor();
     }
     await page.evaluate(() => document.fonts.ready);
     const fonts = await page.evaluate(() =>

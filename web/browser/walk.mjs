@@ -9,6 +9,11 @@
 //   - a visitor who asked their device for less motion: nothing on the page moves
 //   - the states: no answer and "Try again", the saved copy and the way back, a slow service, a station the
 //     service refuses, asking again with no answer
+//   - asking again: the line beside "Ask again" says so, the button stays where it was pressed, and a screen
+//     reader is handed that line as a status that no busy part holds back
+//   - the sentences of the second round, each read off the page in each of its states: the lowest and the
+//     highest forecast on file, what the record's numbers say, and the title "The next hour". The states
+//     that the saved answers do not have are MADE UP here, and each check says so
 //   - the wait: from the third second on the saved copy is offered, and it opens with the connection gone
 //   - a pointer on the chart: a mouse that only passes leaves the hour as it was, and a click keeps one
 //   - a phone: a tap on the chart picks an hour, and a scroll that starts on the chart picks none
@@ -39,13 +44,59 @@ const ANSWERS = {
   [`/forecast?sensor_id=${NIGDI}`]: saved("nigdi-forecast"),
 };
 
+/** MADE UP: the saved forecast cut down to its first hours, one for each of these invented forecasts. */
+function madeUpPoints(points) {
+  const forecast = JSON.parse(ANSWERS["/forecast"]);
+  forecast.forecasts = forecast.forecasts
+    .slice(0, points.length)
+    .map((row, at) => ({ ...row, point: points[at], lower: points[at] * 0.75, upper: points[at] * 1.4 }));
+  return { ...ANSWERS, "/forecast": JSON.stringify(forecast) };
+}
+
+/** The saved forecast without the hours at these places: real numbers, and hours that have no forecast. */
+function withoutHours(places) {
+  const forecast = JSON.parse(ANSWERS["/forecast"]);
+  forecast.forecasts = forecast.forecasts.filter((_, at) => !places.includes(at));
+  return { ...ANSWERS, "/forecast": JSON.stringify(forecast) };
+}
+
+/** MADE UP: Pashan's live record of 606 checked hours with these invented numbers in place of the real ones. */
+function madeUpRecord(numbers) {
+  const stats = JSON.parse(ANSWERS["/stats"]);
+  for (const record of [stats.live, ...stats.live_by_tier.filter((tier) => tier.tier === "full")]) {
+    Object.assign(record, numbers);
+  }
+  return { ...ANSWERS, "/stats": JSON.stringify(stats) };
+}
+
+/** MADE UP: Nigdi with a live record of the main model over this many checked hours, in invented numbers. */
+function madeUpChecked(hours, numbers) {
+  const stats = JSON.parse(ANSWERS[`/stats?sensor_id=${NIGDI}`]);
+  const score = {
+    scored_hours: hours,
+    bias: -3.21,
+    mean_width: 40.1,
+    first_scored: "2026-12-24T21:30:00Z",
+    last_scored: "2026-12-26T03:30:00Z",
+    ...numbers,
+  };
+  Object.assign(stats.live, score);
+  stats.live_by_tier = [{ tier: "full", ...score }];
+  stats.lead_time.forecasts_issued = hours + 20;
+  return { ...ANSWERS, [`/stats?sensor_id=${NIGDI}`]: JSON.stringify(stats) };
+}
+
 const checks = [];
 const check = (what, ok, note = "") => checks.push({ what, ok: Boolean(ok), note });
 const outside = [];
 const noises = [];
 
-/** A page in a fresh browser context. `service` says how the service behaves, and can be changed on the way. */
-async function open(browser, { width = 1280, height = 900, path = "/", options = {}, service = {} } = {}) {
+/** A page in a fresh browser context. `service` says how the service behaves, and can be changed on the way.
+    `answers` are what the service says: the saved answers, or made-up ones for a state they do not have. */
+async function open(
+  browser,
+  { width = 1280, height = 900, path = "/", options = {}, service = {}, answers = ANSWERS } = {},
+) {
   const context = await browser.newContext({ viewport: { width, height }, timezoneId: "Europe/Berlin", ...options });
   const how = { status: null, delay: 0, only: null, ...service };
   const questions = []; // what this page asked the service, in order
@@ -58,7 +109,7 @@ async function open(browser, { width = 1280, height = 900, path = "/", options =
     }
     const asked = address.pathname + address.search;
     questions.push(asked);
-    const body = ANSWERS[asked];
+    const body = answers[asked];
     const refused = how.status && (!how.only || how.only.test(asked));
     if (how.delay) await new Promise((done) => setTimeout(done, how.delay));
     return route
@@ -100,6 +151,48 @@ const shows = (page, words, timeout = 8000) =>
       () => false,
     );
 const when = (page) => page.locator("section[aria-label='The forecast'] p").first().innerText();
+
+/** What stands in the block with the number, line by line, and whether the last line stands under the number
+    and above the sentence about India's scale. */
+const underTheNumber = (page) =>
+  page.evaluate(() => {
+    const flat = (part) => part.textContent.replace(/\s+/g, " ").trim();
+    const sheet = document.querySelector("section[aria-label='The forecast']");
+    const number = [...sheet.querySelectorAll("p")].find((p) => flat(p).startsWith("around "));
+    if (!number) return { lines: [], placed: false };
+    const lines = [...number.parentElement.querySelectorAll(":scope > p")];
+    const scale = [...sheet.querySelectorAll("p")].find((p) => flat(p).endsWith("on India's scale."));
+    const last = lines[lines.length - 1].getBoundingClientRect();
+    return {
+      lines: lines.map(flat),
+      placed:
+        lines[lines.length - 1] !== number &&
+        last.top >= number.getBoundingClientRect().bottom - 1 &&
+        Boolean(scale) &&
+        last.bottom <= scale.getBoundingClientRect().top + 1 &&
+        last.height > 0,
+    };
+  });
+
+/** The record's glance in the answer's sheet: the sentences between its title and its bars, and what the bars say. */
+const glance = (page) =>
+  page.evaluate(() => {
+    const flat = (part) => part.textContent.replace(/\s+/g, " ").trim();
+    const sheet = document.querySelector("section[aria-label='The forecast']");
+    const title = [...sheet.querySelectorAll("p")].find((p) => flat(p) === "How it has done so far");
+    if (!title) return { lines: [], bars: "" };
+    const lines = [];
+    let at = title.nextElementSibling;
+    for (; at && at.tagName === "P"; at = at.nextElementSibling) lines.push(flat(at));
+    return { lines, bars: at ? flat(at) : "" };
+  });
+const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
+/** The three numbers that the bars draw: this model's miss, the miss of "same as now", the readings in 100. */
+const drawn = (bars) =>
+  /this model ?([\d.]+) ?same as now ?([\d.]+).*out of 100 ?(\d+) in 100 ?The upright mark/
+    .exec(bars)
+    ?.slice(1)
+    .join(" ") ?? "";
 
 /** What has the focus now: its name as a visitor meets it, and whether the page shows where it is.
     The control is tagged, so that the same controls can be looked at again when they do not have the focus. */
@@ -406,10 +499,13 @@ try {
       await shows(page, HOUR);
       how.delay = 1500;
       await page.getByRole("button", { name: "Ask again" }).click();
+      // the mark is on the part of main that holds what the new answers replace, and not on the line that says so
       const marked = await page
-        .waitForFunction(() => document.querySelector("main").getAttribute("aria-busy") === "true", null, {
-          timeout: 1200,
-        })
+        .waitForFunction(
+          () => document.querySelector("main > [aria-busy]")?.getAttribute("aria-busy") === "true",
+          null,
+          { timeout: 1200 },
+        )
         .then(
           () => true,
           () => false,
@@ -423,14 +519,17 @@ try {
             !part.closest("svg") &&
             part.tagName !== "INPUT",
         );
-        return { busy: main.getAttribute("aria-busy"), paler: paler.length };
+        const part = document.querySelector("main > [aria-busy]");
+        return { busy: part?.getAttribute("aria-busy"), holds: part?.children.length, paler: paler.length };
       });
       check(
         "while the page asks again, a screen reader is told that it is busy, and no text is shown paler",
-        marked && during.busy === "true" && during.paler === 0,
+        marked && during.busy === "true" && during.holds === 4 && during.paler === 0,
         JSON.stringify({ marked, ...during }),
       );
-      await page.waitForFunction(() => document.querySelector("main").getAttribute("aria-busy") === "false");
+      await page.waitForFunction(
+        () => document.querySelector("main > [aria-busy]")?.getAttribute("aria-busy") === "false",
+      );
       await close();
     }
     {
@@ -442,6 +541,286 @@ try {
         "asking again with no answer: the page keeps what it shows and says so",
         (await shows(page, "The service did not answer this time. The page still shows the last answers.")) &&
           (await shows(page, HOUR)),
+      );
+      await close();
+    }
+  });
+
+  // ---------------------------------------------------------------- asking again
+  await part("asking again", async () => {
+    for (const [where, width, height] of [
+      ["at desktop width", 1280, 900],
+      ["on a phone", 360, 780],
+    ]) {
+      const { page, how, close } = await open(browser, { width, height });
+      await shows(page, HOUR);
+      const button = page.getByRole("button", { name: "Ask again" });
+      await button.scrollIntoViewIfNeeded();
+      const line = page.locator("main [role=status]");
+      // where the button stands on the page, and how long the page is
+      const place = async () => {
+        const box = await button.boundingBox();
+        const [scrolled, long] = await page.evaluate(() => [window.scrollY, document.documentElement.scrollHeight]);
+        return [box.x, box.y + scrolled, long].map((at) => Math.round(at * 2) / 2).join(" ");
+      };
+      const before = { says: await line.innerText(), place: await place() };
+      how.delay = 2500;
+      await button.click();
+      const asking = await shows(page, "Asking the service.", 2000);
+      const during = {
+        says: await line.innerText(),
+        place: await place(),
+        times: await page.getByText("Asking the service.", { exact: true }).count(),
+        hour: await when(page),
+      };
+      if (width === 1280) {
+        check(
+          "while the page asks again, the line beside “Ask again” says “Asking the service.”, and the answer stays",
+          asking &&
+            before.says.startsWith("Asked on Thursday 24 December at 00:54.") &&
+            during.says === "Asking the service." &&
+            during.times === 1 &&
+            during.hour === HOUR,
+          JSON.stringify({ before: before.says, ...during }),
+        );
+        // What Chrome hands to a screen reader. A screen reader may hold back what a busy part says until the
+        // part is no longer busy (WAI-ARIA 1.2, aria-busy): so the line must be in no part that is marked.
+        const hand = await page.context().newCDPSession(page);
+        await hand.send("Accessibility.enable");
+        const { nodes } = await hand.send("Accessibility.getFullAXTree");
+        const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+        const busy = (node) => (node.properties ?? []).some((one) => one.name === "busy" && one.value?.value);
+        const says = (node) => (node.childIds ?? []).map((id) => byId.get(id)?.name?.value ?? "").join("");
+        const status = nodes.find((node) => node.role?.value === "status" && says(node) === "Asking the service.");
+        const around = [];
+        for (let at = status && byId.get(status.parentId); at; at = byId.get(at.parentId)) around.push(at);
+        const live = status?.properties?.find((one) => one.name === "live")?.value?.value;
+        check(
+          "a screen reader is handed that line as a polite status, and no part around it is marked as busy",
+          status &&
+            live === "polite" &&
+            !busy(status) &&
+            around.some((node) => node.role?.value === "main") &&
+            !around.some(busy) &&
+            nodes.filter(busy).length === 1,
+          `live: ${live}; busy parts around the line: ${around.filter(busy).length}; busy parts on the page: ${nodes.filter(busy).length}`,
+        );
+      }
+      check(
+        `${where} the button stays where it was pressed, and the page keeps its length`,
+        asking && during.place === before.place,
+        `before the press: ${before.place} | while the page asks: ${during.place}`,
+      );
+      const answered = await page
+        .getByText(/^Asked on Thursday 24 December at 00:54\./)
+        .waitFor({ timeout: 8000 })
+        .then(
+          () => true,
+          () => false,
+        );
+      if (width === 1280) {
+        check(
+          "when the answers come, the line says again when they are from, and the button is still in its place",
+          answered &&
+            (await page.getByText("Asking the service.", { exact: true }).count()) === 0 &&
+            (await place()) === before.place,
+          `${await line.innerText()} | ${await place()}`,
+        );
+      }
+      await close();
+    }
+  });
+
+  // ---------------------------------------------------------------- the sentences of the second round
+  await part("the sentences of the second round", async () => {
+    const ACROSS = "Of the 16 forecasts on file, the lowest is 48 and the highest is 93.";
+    const RECORD =
+      "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7, and 75 readings in 100 fell inside the range, fewer than the aim of 80.";
+    const NIGDIS_TEST =
+      "In the test, over all 2,863 scored hours, the forecasts missed by 11.3 on average, less than “same as now” with 13.1, and 76 readings in 100 fell inside the range, fewer than the aim of 80.";
+    const NOTHING = "No forecast is on file for the hours ahead.";
+    const NUMBER = "around 48µg/m³";
+    /** One state of the page: what it says under the number, over the chart, and in the record's glance. */
+    const state = async ({ path = "/", answers = ANSWERS, waitFor = HOUR, service = {} } = {}) => {
+      const { page, close } = await open(browser, { path, answers, service });
+      const there = await shows(page, waitFor);
+      const title = page.locator("#hours-title");
+      const seen = {
+        there,
+        number: await underTheNumber(page),
+        title: (await title.count()) ? await title.innerText() : null,
+        glance: await glance(page),
+        all: (await page.locator("body").innerText()).replace(/\s+/g, " "),
+      };
+      return { page, close, seen };
+    };
+
+    {
+      const { page, close, seen } = await state();
+      check(
+        `Pashan, under the number and above the sentence about the scale: “${ACROSS}”`,
+        seen.there && same(seen.number.lines, [HOUR, NUMBER, ACROSS]) && seen.number.placed,
+        JSON.stringify(seen.number),
+      );
+      check(
+        `Pashan, in the record's glance, between its title and its bars: “${RECORD}”`,
+        same(seen.glance.lines, [RECORD]) &&
+          /Live, since 13 November ?606 hours/.test(seen.glance.bars) &&
+          drawn(seen.glance.bars) === "14.8 15.7 75",
+        JSON.stringify(seen.glance),
+      );
+      // the sentence under the number speaks of all the forecasts on file: another hour, and it is as it was
+      await page.getByRole("slider").focus();
+      await page.keyboard.press("Home");
+      const other = await underTheNumber(page);
+      check(
+        "the sentence under the number stays as it is when another hour is picked",
+        same(other.lines, ["Thursday 24 December, 1 at night", "around 84µg/m³", ACROSS]) && other.placed,
+        JSON.stringify(other),
+      );
+      await close();
+    }
+    {
+      const said = "Of the 13 forecasts on file, the lowest is 48 and the highest is 93.";
+      const { close, seen } = await state({ answers: withoutHours([5, 9, 10]) });
+      check(
+        `three hours without a forecast are not counted: “${said}”`,
+        seen.there &&
+          same(seen.number.lines, [HOUR, NUMBER, said]) &&
+          seen.title === "13 of the next 16 hours have a forecast",
+        JSON.stringify([seen.number.lines, seen.title]),
+      );
+      await close();
+    }
+    {
+      const said = "The 3 forecasts on file are the same: 48.";
+      const hour = "Thursday 24 December, 3 at night";
+      const { close, seen } = await state({ answers: madeUpPoints([47.6, 48.2, 48.4]), waitFor: hour });
+      check(
+        `MADE UP, three forecasts that show the same number: “${said}”`,
+        seen.there &&
+          same(seen.number.lines, [hour, NUMBER, said]) &&
+          seen.number.placed &&
+          seen.title === "The next 3 hours",
+        JSON.stringify([seen.number, seen.title]),
+      );
+      await close();
+    }
+    {
+      const hour = "Thursday 24 December, 1 at night";
+      const { close, seen } = await state({ answers: madeUpPoints([47.8]), waitFor: hour });
+      check(
+        "MADE UP, one forecast on file: the title over the chart reads “The next hour”, and no sentence stands under the number",
+        seen.there &&
+          seen.title === "The next hour" &&
+          same(seen.number.lines, [hour, NUMBER]) &&
+          !seen.all.includes("forecasts on file") &&
+          !seen.all.includes("The next 1 hours"),
+        JSON.stringify([seen.title, seen.number.lines]),
+      );
+      await close();
+    }
+    {
+      const said = "Of the 2 forecasts on file, the lowest is 48 and the highest is 56.";
+      const hour = "Thursday 24 December, 2 at night";
+      const { close, seen } = await state({ answers: madeUpPoints([47.8, 55.7]), waitFor: hour });
+      check(
+        `MADE UP, two forecasts on file: the title keeps its number, “The next 2 hours”, and under the number: “${said}”`,
+        seen.there && seen.title === "The next 2 hours" && same(seen.number.lines, [hour, "around 56µg/m³", said]),
+        JSON.stringify([seen.title, seen.number.lines]),
+      );
+      await close();
+    }
+    {
+      const { close, seen } = await state({ path: `/?sensor_id=${NIGDI}`, waitFor: NOTHING });
+      check(
+        `Nigdi, no hour ahead and nothing checked: no number, so no sentence under one; in the record, after the sentence that nothing is checked yet: “${NIGDIS_TEST}”`,
+        seen.there &&
+          seen.number.lines.length === 0 &&
+          seen.title === null &&
+          !seen.all.includes("forecasts on file") &&
+          seen.glance.lines.length === 2 &&
+          seen.glance.lines[0].startsWith("No forecast for this station has been checked yet.") &&
+          seen.glance.lines[1] === NIGDIS_TEST &&
+          /In the test ?over all 2,863 scored hours/.test(seen.glance.bars) &&
+          drawn(seen.glance.bars) === "11.3 13.1 76",
+        JSON.stringify(seen.glance),
+      );
+      await close();
+    }
+    const AHEAD = "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7,";
+    const BELOW = "and 75 readings in 100 fell inside the range, fewer than the aim of 80.";
+    for (const [name, numbers, said, bars] of [
+      [
+        "a record that is behind “same as now”",
+        { mae: 16.2 },
+        `Over 606 checked hours the forecasts missed by 16.2 on average, more than “same as now” with 15.7, ${BELOW}`,
+        "16.2 15.7 75",
+      ],
+      [
+        "a record that is equal to “same as now”",
+        { mae: 15.72 },
+        `Over 606 checked hours the forecasts missed by 15.7 on average, as much as “same as now”, ${BELOW}`,
+        "15.7 15.7 75",
+      ],
+      [
+        "a range above its aim",
+        { coverage_80: 0.812 },
+        `${AHEAD} and 81 readings in 100 fell inside the range, more than the aim of 80.`,
+        "14.8 15.7 81",
+      ],
+      [
+        "a range at its aim",
+        { coverage_80: 0.8 },
+        `${AHEAD} and 80 readings in 100 fell inside the range, which is the aim.`,
+        "14.8 15.7 80",
+      ],
+    ]) {
+      const { close, seen } = await state({ answers: madeUpRecord(numbers) });
+      check(
+        `MADE UP, ${name}: “${said}”`,
+        // the bars under the sentence draw the numbers that the sentence says
+        seen.there && same(seen.glance.lines, [said]) && drawn(seen.glance.bars) === bars,
+        JSON.stringify(seen.glance),
+      );
+      await close();
+    }
+    {
+      // a live record over five hours of 21.9 against 33.3, with 93 readings in 100 inside the range
+      const few = madeUpChecked(5, { mae: 21.94, persistence_mae: 33.3, coverage_80: 0.93 });
+      const count = "5 forecasts have been checked so far. The record is shown when 24 are checked.";
+      const { close, seen } = await state({ path: `/?sensor_id=${NIGDI}`, answers: few, waitFor: NOTHING });
+      check(
+        "MADE UP, five hours checked: after the sentence about the count, the test's sentence; no number of the live record is anywhere on the page",
+        seen.there &&
+          same(seen.glance.lines, [count, NIGDIS_TEST]) &&
+          !["21.9", "33.3", "93 in 100", "93 readings"].some((number) => seen.all.includes(number)),
+        JSON.stringify(seen.glance.lines),
+      );
+      await close();
+    }
+    {
+      const enough = madeUpChecked(24, { mae: 21.94, persistence_mae: 33.3, coverage_80: 0.93 });
+      const said =
+        "Over 24 checked hours the forecasts missed by 21.9 on average, less than “same as now” with 33.3, and 93 readings in 100 fell inside the range, more than the aim of 80.";
+      const { close, seen } = await state({ path: `/?sensor_id=${NIGDI}`, answers: enough, waitFor: NOTHING });
+      check(
+        `MADE UP, 24 hours checked: the sentence is the live record's, and the test's is gone: “${said}”`,
+        seen.there &&
+          same(seen.glance.lines, [said]) &&
+          /Live, since 25 December ?24 hours/.test(seen.glance.bars) &&
+          drawn(seen.glance.bars) === "21.9 33.3 93",
+        JSON.stringify(seen.glance),
+      );
+      await close();
+    }
+    {
+      const copy = "This is a saved copy from Thursday 24 December, 00:54. It is not live.";
+      const { close, seen } = await state({ path: "/?saved", service: { status: 503 }, waitFor: copy });
+      check(
+        "the saved copy has both sentences, from its own forecasts and its own record",
+        seen.there && same(seen.number.lines, [HOUR, NUMBER, ACROSS]) && same(seen.glance.lines, [RECORD]),
+        JSON.stringify([seen.number.lines, seen.glance.lines]),
       );
       await close();
     }
