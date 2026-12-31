@@ -170,6 +170,17 @@ test("moving along the chart picks another hour, and the answer above changes wi
   expect(screen.queryByText("Thursday 24 December, 4 in the afternoon")).toBeNull();
 });
 
+test("the lowest and the highest forecast on file stand under the number, and stay when another hour is picked", async () => {
+  render(<App />);
+  await ready();
+  const across = "Of the 16 forecasts on file, the lowest is 48 and the highest is 93.";
+  expect(within(answer()).getByText(across)).toBeVisible();
+  fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
+  expect(within(answer()).getByText("84")).toBeVisible(); // another hour, with another number
+  expect(within(answer()).getByText(across)).toBeVisible();
+  expect(screen.getAllByText(/forecasts on file, the lowest is/)).toHaveLength(1); // once on the page
+});
+
 // The chart is 720 wide as far as a pointer is concerned: at 0 lies the first hour, at 720 the last.
 function chartUnderAPointer() {
   const chart = screen.getByRole("slider", { name: "Hour of the forecast" });
@@ -332,6 +343,10 @@ test("the saved copy says at the top that it is not live, and the way back to th
     await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live."),
   ).toBeVisible();
   expect(within(answer()).getByText("48")).toBeVisible();
+  // the saved copy's own forecasts give the sentence under the number
+  expect(
+    within(answer()).getByText("Of the 16 forecasts on file, the lowest is 48 and the highest is 93."),
+  ).toBeVisible();
   expect(screen.getByText("These answers are from Thursday 24 December at 00:54.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
   vi.stubGlobal("fetch", savedService(asked));

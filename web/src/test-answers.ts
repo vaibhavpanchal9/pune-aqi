@@ -26,7 +26,7 @@ export const nigdi = {
   forecast: nigdiForecast satisfies Forecast,
 } satisfies Answers;
 
-export { madeUpChecked } from "./made-up";
+export { madeUpChecked, madeUpPoints } from "./made-up";
 
 /** MADE UP: Pashan's hours ahead handed out as Nigdi's, with the hours at `places` taken out. Nigdi had no
     hour ahead that night, and a station with one model size is the one with the other reason for a gap. */

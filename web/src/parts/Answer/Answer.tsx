@@ -10,6 +10,7 @@ import fixed from "../../text/fixed.json";
 import {
   lastForecastSentence,
   levelSentence,
+  lowestHighestSentence,
   rangeSentence,
   soFar,
   whenOf,
@@ -103,13 +104,20 @@ export function Answer({
   const row = hours[Math.min(Math.max(picked, 0), hours.length - 1)];
   return (
     <section className={styles.answer} aria-label={fixed.forecastLabel} ref={sheet} tabIndex={-1}>
-      {row ? <Hour row={row} /> : <NothingAhead answers={answers} sensorId={sensorId} oneTier={oneTier} />}
+      {row ? (
+        <Hour row={row} hours={hours} />
+      ) : (
+        <NothingAhead answers={answers} sensorId={sensorId} oneTier={oneTier} />
+      )}
       {answers.stats && <RecordGlance stats={answers.stats} />}
     </section>
   );
 }
 
-function Hour({ row }: { row: ForecastRow }) {
+function Hour({ row, hours }: { row: ForecastRow; hours: ForecastRow[] }) {
+  // The page leads with one hour. This says what all the forecasts on file hold, so that the one number is
+  // not taken for the whole day. It speaks of all of them, and stays as it is when another hour is picked.
+  const across = lowestHighestSentence(hours);
   return (
     <div className={styles.hour}>
       <div className={styles.number}>
@@ -118,6 +126,7 @@ function Hour({ row }: { row: ForecastRow }) {
           <span className={styles.around}>{fixed.around}</span> <span className={styles.point}>{whole(row.point)}</span>
           <span className={styles.unit}>{fixed.unit}</span>
         </p>
+        {across && <p className={styles.across}>{across}</p>}
       </div>
       <div className={styles.picture}>
         <AirPicture point={row.point} night={isNight(new Date(row.target_time))} />

@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { madeUpChecked, NIGDI, nigdi, PASHAN, pashan } from "../../test-answers";
+import { madeUpChecked, madeUpNigdiHours, madeUpPoints, NIGDI, nigdi, PASHAN, pashan } from "../../test-answers";
 import { Answer } from "./Answer";
 
 const last = pashan.forecast.forecasts.length - 1;
@@ -36,6 +36,47 @@ test("another hour of the same forecast gives another answer", () => {
   expect(screen.getByText("Thursday 24 December, 1 at night")).toBeVisible();
   expect(screen.getByText("84")).toBeVisible();
   expect(screen.getByText("That is “Moderate” on India's scale.")).toBeVisible();
+});
+
+test("under the number the page gives the lowest and the highest forecast on file, above the sentence about the scale", () => {
+  render(<Answer answers={pashan} sensorId={PASHAN} oneTier={false} picked={last} />);
+  const across = screen.getByText("Of the 16 forecasts on file, the lowest is 48 and the highest is 93.");
+  expect(across).toBeVisible();
+  expect(across.previousElementSibling).toHaveTextContent("around 48µg/m³"); // directly under the number
+  const level = screen.getByText("That is “Satisfactory” on India's scale.");
+  expect(across.compareDocumentPosition(level) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("that sentence speaks of all the forecasts on file: it is the same whichever hour is picked", () => {
+  for (const picked of [0, 7, last]) {
+    const { unmount } = render(<Answer answers={pashan} sensorId={PASHAN} oneTier={false} picked={picked} />);
+    expect(screen.getByText("Of the 16 forecasts on file, the lowest is 48 and the highest is 93.")).toBeVisible();
+    unmount();
+  }
+});
+
+test("MADE UP, three forecasts that show the same number: the page says that they are the same", () => {
+  const same = { ...pashan, forecast: madeUpPoints(pashan.forecast, [47.6, 48.2, 48.4]) };
+  render(<Answer answers={same} sensorId={PASHAN} oneTier={false} picked={2} />);
+  expect(screen.getByText("The 3 forecasts on file are the same: 48.")).toBeVisible();
+  expect(screen.queryByText(/the lowest is/)).toBeNull();
+});
+
+test("with one forecast on file the page compares nothing, and with none there is no number to stand under", () => {
+  const one = { ...pashan, forecast: madeUpPoints(pashan.forecast, [47.8]) };
+  const { unmount } = render(<Answer answers={one} sensorId={PASHAN} oneTier={false} picked={0} />);
+  expect(screen.getByText("48")).toBeVisible();
+  expect(screen.queryByText(/forecasts on file/)).toBeNull();
+  unmount();
+  render(<Answer answers={nigdi} sensorId={NIGDI} oneTier={true} picked={-1} />);
+  expect(screen.getByText("No forecast is on file for the hours ahead.")).toBeVisible();
+  expect(screen.queryByText(/forecasts on file/)).toBeNull();
+});
+
+test("MADE UP, another station with hours ahead: the same sentence from its own forecasts, the missing hours not counted", () => {
+  const made = madeUpNigdiHours([5, 9]); // Pashan's hours under Nigdi's name, two of them without a forecast
+  render(<Answer answers={made} sensorId={NIGDI} oneTier={true} picked={13} />);
+  expect(screen.getByText("Of the 14 forecasts on file, the lowest is 48 and the highest is 93.")).toBeVisible();
 });
 
 test("the picture of the air has no sun at 1 at night, and has one at 4 in the afternoon", () => {

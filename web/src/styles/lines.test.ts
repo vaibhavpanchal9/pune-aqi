@@ -26,6 +26,7 @@ test("small text has a widest line of its own, and it is shorter than the other 
 test("the small text of the page is set with the shorter line: each of these rules", () => {
   expect(sets(/max-width:\s*var\(--measure-small\)/).sort()).toEqual([
     "explain/Plain.module.css: .plain > p",
+    "parts/Answer/Answer.module.css: .across",
     "parts/Answer/Answer.module.css: .note",
     "parts/Answer/Answer.module.css: .written",
     "parts/Answer/RecordGlance.module.css: .intro",

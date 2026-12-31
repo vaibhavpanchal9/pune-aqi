@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import type { Forecast, ForecastRow, Status } from "../api/types";
 import { hoursAhead, withoutForecast } from "../logic/hours";
-import { madeUpChecked, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
+import { madeUpChecked, madeUpPoints, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
 import approved from "./approved.json";
 import {
   askedSentence,
@@ -18,6 +18,7 @@ import {
   lastForecastSentence,
   levelSentence,
   liveLabel,
+  lowestHighestSentence,
   ownLearnedSentence,
   ownRangeSentence,
   ownTestSentence,
@@ -65,6 +66,59 @@ test("a forecast from a smaller model says so, and one hour is 'hour', not 'hour
     "Written down on Thursday at 15:01, 1 hour before. It is never changed afterwards. Made by the “day” model, a smaller one, because some older readings were missing.",
   );
   expect(writtenSentence({ ...furthest, tier: "short" })).toContain("Made by the “short” model, a smaller one,");
+});
+
+// ---------------------------------------------------------------- the lowest and the highest forecast on file
+// New on 31 December 2026 (docs/decisions.md, 2026-12-31 (4)). The saved answers show, hour by hour:
+// 84 84 81 85 83 79 79 78 80 88 92 93 84 70 56 48.
+const all = pashan.forecast.forecasts;
+/** MADE UP: the first hours of the saved forecast with these forecasts. */
+const rowsWith = (points: number[]): ForecastRow[] => madeUpPoints(pashan.forecast, points).forecasts;
+
+test("under the number, one sentence gives the lowest and the highest of the forecasts on file", () => {
+  expect(lowestHighestSentence(all)).toBe("Of the 16 forecasts on file, the lowest is 48 and the highest is 93.");
+  expect(lowestHighestSentence(all.slice(0, 3))).toBe(
+    "Of the 3 forecasts on file, the lowest is 81 and the highest is 84.",
+  );
+  expect(lowestHighestSentence(all.slice(-2))).toBe(
+    "Of the 2 forecasts on file, the lowest is 48 and the highest is 56.",
+  );
+});
+
+test("an hour without a forecast is not counted: the sentence speaks of the forecasts on file", () => {
+  // the hours at places 5 and 9 hold 79 and 88: without them the lowest and the highest are as before
+  expect(lowestHighestSentence(all.filter((_, at) => ![5, 9].includes(at)))).toBe(
+    "Of the 14 forecasts on file, the lowest is 48 and the highest is 93.",
+  );
+  // the hours at places 11 and 15 hold the highest and the lowest: without them the next ones are named
+  expect(lowestHighestSentence(all.filter((_, at) => ![11, 15].includes(at)))).toBe(
+    "Of the 14 forecasts on file, the lowest is 56 and the highest is 92.",
+  );
+});
+
+test("when all the forecasts on file show the same number, the sentence says that they are the same", () => {
+  expect(lowestHighestSentence(rowsWith([47.8, 47.8, 47.8]))).toBe("The 3 forecasts on file are the same: 48.");
+  // the first two hours of the real answers hold 84.0 and 83.7, and the page shows 84 for both
+  expect(lowestHighestSentence(all.slice(0, 2))).toBe("The 2 forecasts on file are the same: 84.");
+});
+
+test("the same and the different are decided on the whole numbers that the page shows", () => {
+  // 47.6, 48.2 and 48.4 are three different forecasts, and the page shows 48 for each
+  expect(lowestHighestSentence(rowsWith([47.6, 48.2, 48.4]))).toBe("The 3 forecasts on file are the same: 48.");
+  // 48.4 and 48.6 lie closer together, and the page shows 48 and 49
+  expect(lowestHighestSentence(rowsWith([48.6, 48.4]))).toBe(
+    "Of the 2 forecasts on file, the lowest is 48 and the highest is 49.",
+  );
+  // a forecast of less than a half is shown as 0
+  expect(lowestHighestSentence(rowsWith([0.4, 1.2]))).toBe(
+    "Of the 2 forecasts on file, the lowest is 0 and the highest is 1.",
+  );
+});
+
+test("with one forecast on file, or none, there is nothing to compare, and no sentence", () => {
+  expect(lowestHighestSentence(rowsWith([47.8]))).toBeNull();
+  expect(lowestHighestSentence([])).toBeNull();
+  expect(lowestHighestSentence(nigdi.forecast.forecasts)).toBeNull(); // Nigdi as it was: no hour ahead
 });
 
 test("the status line when the readings are late, as they were that night", () => {

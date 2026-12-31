@@ -7,7 +7,16 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import page from "../../index.html?raw";
 import { App } from "../App";
-import { madeUpChecked, madeUpNigdiHours, NIGDI, nigdi, pashan, SILENT, savedService } from "../test-answers";
+import {
+  madeUpChecked,
+  madeUpNigdiHours,
+  madeUpPoints,
+  NIGDI,
+  nigdi,
+  pashan,
+  SILENT,
+  savedService,
+} from "../test-answers";
 import approved from "./approved.json";
 import drafts from "./drafts.json";
 import fixed from "./fixed.json";
@@ -117,7 +126,14 @@ async function everyState(): Promise<string> {
     cleanup();
   }
 
-  // 10. a station that the service refuses, when the list of stations did not arrive either
+  // 10. MADE UP: three forecasts on file, and the page shows the same number for each
+  vi.stubGlobal("fetch", savedService([], { "/forecast": madeUpPoints(pashan.forecast, [47.6, 48.2, 48.4]) }));
+  render(<App />);
+  await screen.findByText("Thursday 24 December, 3 at night");
+  keep();
+  cleanup();
+
+  // 11. a station that the service refuses, when the list of stations did not arrive either
   window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
   vi.stubGlobal(
     "fetch",
@@ -134,7 +150,7 @@ async function everyState(): Promise<string> {
   cleanup();
   window.history.replaceState(null, "", "/");
 
-  // 11. a slow service
+  // 12. a slow service
   vi.useFakeTimers();
   vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
   render(<App />);

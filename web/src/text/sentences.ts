@@ -65,6 +65,22 @@ export function writtenSentence(row: ForecastRow): string {
   return `${written} Made by ${modelName(row.tier)}, a smaller one, because some older readings were missing.`;
 }
 
+/** New, approved on 31 December 2026 (docs/decisions.md, 2026-12-31 (4)). The page leads with one hour, the
+    one furthest ahead. This sentence says what all the forecasts on file hold:
+    "Of the 16 forecasts on file, the lowest is 48 and the highest is 93."
+    When all of them show the same number: "The 3 forecasts on file are the same: 48."
+    With one forecast on file, or none, there is nothing to compare: no sentence.
+    An hour without a forecast is not counted. The numbers are whole numbers, as the page shows a forecast,
+    and the lowest, the highest and "the same" are decided on those. */
+export function lowestHighestSentence(rows: ForecastRow[]): string | null {
+  if (rows.length < 2) return null;
+  const shown = rows.map((row) => Number(whole(row.point)));
+  const lowest = Math.min(...shown);
+  const highest = Math.max(...shown);
+  if (lowest === highest) return `The ${rows.length} ${approved.allTheSame} ${lowest}.`;
+  return `Of the ${rows.length} ${approved.lowestIs} ${lowest} ${approved.highestIs} ${highest}.`;
+}
+
 export type PulseKind = "ok" | "late" | "stopped";
 
 /** The status line: is the hourly job alive, and how new is the newest reading. Null when the answer cannot say. */

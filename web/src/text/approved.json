@@ -27,5 +27,8 @@
   "typefaces": "The typefaces are Hind and Newsreader, used under the SIL Open Font License.",
   "licenceHind": "Hind's licence",
   "licenceNewsreader": "Newsreader's licence",
-  "refused": "The service has no forecast for this station."
+  "refused": "The service has no forecast for this station.",
+  "lowestIs": "forecasts on file, the lowest is",
+  "highestIs": "and the highest is",
+  "allTheSame": "forecasts on file are the same:"
 }

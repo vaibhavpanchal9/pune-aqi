@@ -94,6 +94,15 @@
   color: var(--ink-2);
 }
 
+/* under the number: the lowest and the highest forecast on file, so that one hour is not taken for all */
+.across {
+  max-width: var(--measure-small);
+  margin-top: var(--gap-3);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
 .sentence {
   max-width: var(--measure);
   font-family: var(--serif);

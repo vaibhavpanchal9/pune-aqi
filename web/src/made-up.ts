@@ -30,6 +30,16 @@ export const madeUpHoles = (forecast: Forecast, places: number[]): Forecast => (
   forecasts: forecast.forecasts.filter((_, at) => !places.includes(at)),
 });
 
+/** The first hours of the forecast, one for each of these invented forecasts, each with a range around it.
+    For the states the saved answers do not have: forecasts that all show the same number, or one forecast alone. */
+export const madeUpPoints = (forecast: Forecast, points: number[]): Forecast => ({
+  ...forecast,
+  forecasts: points.flatMap((point, at) => {
+    const row = forecast.forecasts[at];
+    return row ? [{ ...row, point, lower: point * 0.75, upper: point * 1.4 }] : [];
+  }),
+});
+
 /** One station's hours ahead handed out as another's, with the hours at `places` taken out. For a station
     that had no hour ahead when its answers were saved. */
 export function madeUpHoursFor(theirs: Answers, from: Forecast, places: number[] = []): Answers {
