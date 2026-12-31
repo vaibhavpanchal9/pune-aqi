@@ -11,6 +11,10 @@ export const RECORD_FROM = 24;
 /** A record over fewer hours than this is short: seven days of hours. The page says so beside it. */
 export const SHORT_BELOW = 168;
 
+/** The aim of the range: it is built to hold the real reading eight times in ten, so of 100 readings 80
+    should fall inside it. The page draws the aim as an upright mark, and says on which side of it a record is. */
+export const AIM = 80;
+
 /** A station that came in by rule S has the numbers the rule judged: the mean of the six test windows. */
 export const judged = (test: WalkForward | null): boolean =>
   Boolean(test && test.mae_folds !== undefined && test.persistence_folds !== undefined);
@@ -34,6 +38,37 @@ export function recordOf(stats: Stats) {
     severalTiers: stats.tiers.length > 1,
     judged: judged(test),
   };
+}
+
+/** The record that the page shows at a glance, under the answer. */
+export interface Glance {
+  /** "live": over the checked hours of the live service. "test": over the scored hours of the test. */
+  from: "live" | "test";
+  hours: number;
+  miss: number;
+  same: number;
+  /** the share of the readings that fell inside the range, from 0 to 1 */
+  inside: number;
+}
+
+/** Which record the glance shows: the live one from 24 checked hours on, and before that the same model's
+    record in the test. Null when neither has its numbers. The bars and the sentence over them both read
+    this, so they cannot speak of different numbers. */
+export function glanceOf(stats: Stats): Glance | null {
+  const { live, test, checked, shown } = recordOf(stats);
+  if (shown && live.mae !== null && live.persistence_mae !== null && live.coverage_80 !== null) {
+    return { from: "live", hours: checked, miss: live.mae, same: live.persistence_mae, inside: live.coverage_80 };
+  }
+  if (test && test.coverage_served !== undefined) {
+    return {
+      from: "test",
+      hours: test.n_served,
+      miss: test.mae_served,
+      same: test.persistence_served,
+      inside: test.coverage_served,
+    };
+  }
+  return null;
 }
 
 export interface TierRow {

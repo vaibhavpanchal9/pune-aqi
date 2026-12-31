@@ -133,7 +133,17 @@ async function everyState(): Promise<string> {
   keep();
   cleanup();
 
-  // 11. a station that the service refuses, when the list of stations did not arrive either
+  // 11. MADE UP: a live record that is behind “same as now”, and one that is equal to it
+  for (const mae of [16.2, 15.72]) {
+    const record = madeUpChecked(pashan.stats, 606, { mae, persistence_mae: 15.72, coverage_80: 0.751 });
+    vi.stubGlobal("fetch", savedService([], { "/stats": record }));
+    render(<App />);
+    await ready();
+    keep();
+    cleanup();
+  }
+
+  // 12. a station that the service refuses, when the list of stations did not arrive either
   window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
   vi.stubGlobal(
     "fetch",
@@ -150,7 +160,7 @@ async function everyState(): Promise<string> {
   cleanup();
   window.history.replaceState(null, "", "/");
 
-  // 12. a slow service
+  // 13. a slow service
   vi.useFakeTimers();
   vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
   render(<App />);

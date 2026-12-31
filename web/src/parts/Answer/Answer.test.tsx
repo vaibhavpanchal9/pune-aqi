@@ -102,6 +102,125 @@ test("the record stands under the answer: live, against “same as now”, and i
   expect(screen.getByText("The upright mark is the aim: 80.")).toBeVisible();
 });
 
+const PASHANS_RECORD =
+  "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7, and 75 readings in 100 fell inside the range, fewer than the aim of 80.";
+const NIGDIS_TEST =
+  "In the test, over all 2,863 scored hours, the forecasts missed by 11.3 on average, less than “same as now” with 13.1, and 76 readings in 100 fell inside the range, fewer than the aim of 80.";
+
+test("over the bars of the record one sentence says what the numbers say, directly under the title", () => {
+  render(<Answer answers={pashan} sensorId={PASHAN} oneTier={false} picked={last} />);
+  const said = screen.getByText(PASHANS_RECORD);
+  expect(said).toBeVisible();
+  expect(said.previousElementSibling).toHaveTextContent("How it has done so far");
+  const row = said.nextElementSibling as HTMLElement; // the bars: the same numbers again, drawn
+  expect(within(row).getByText("Live, since 13 November")).toBeVisible();
+  expect(within(row).getByText("this model").parentElement).toHaveTextContent("this model14.8");
+  expect(within(row).getByText("same as now").parentElement).toHaveTextContent("same as now15.7");
+  expect(within(row).getByText("75 in 100")).toBeVisible();
+});
+
+test("the sentence about the record does not depend on the hours: it is there for every picked hour, and with none on file", () => {
+  for (const picked of [0, last]) {
+    const { unmount } = render(<Answer answers={pashan} sensorId={PASHAN} oneTier={false} picked={picked} />);
+    expect(screen.getByText(PASHANS_RECORD)).toBeVisible();
+    unmount();
+  }
+  const none = { ...pashan, forecast: { ...pashan.forecast, forecasts: [] } };
+  render(<Answer answers={none} sensorId={PASHAN} oneTier={false} picked={-1} />);
+  expect(screen.getByText("No forecast is on file for the hours ahead.")).toBeVisible();
+  expect(screen.getByText(PASHANS_RECORD)).toBeVisible();
+});
+
+test("MADE UP, a record that is behind, one that is equal, and a range above and at its aim: each in its words", () => {
+  const ahead = "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7,";
+  const below = "and 75 readings in 100 fell inside the range, fewer than the aim of 80.";
+  const states = [
+    [
+      { mae: 16.2 },
+      `Over 606 checked hours the forecasts missed by 16.2 on average, more than “same as now” with 15.7, ${below}`,
+      ["this model16.2", "same as now15.7", "75 in 100"],
+    ],
+    [
+      { mae: 15.72 },
+      `Over 606 checked hours the forecasts missed by 15.7 on average, as much as “same as now”, ${below}`,
+      ["this model15.7", "same as now15.7", "75 in 100"],
+    ],
+    [
+      { coverage_80: 0.812 },
+      `${ahead} and 81 readings in 100 fell inside the range, more than the aim of 80.`,
+      ["this model14.8", "same as now15.7", "81 in 100"],
+    ],
+    [
+      { coverage_80: 0.8 },
+      `${ahead} and 80 readings in 100 fell inside the range, which is the aim.`,
+      ["this model14.8", "same as now15.7", "80 in 100"],
+    ],
+  ] as const;
+  for (const [other, sentence, drawn] of states) {
+    const stats = madeUpChecked(pashan.stats, 606, {
+      mae: 14.75,
+      persistence_mae: 15.72,
+      coverage_80: 0.751,
+      ...other,
+    });
+    const { unmount } = render(
+      <Answer answers={{ ...pashan, stats }} sensorId={PASHAN} oneTier={false} picked={last} />,
+    );
+    const said = screen.getByText(sentence);
+    expect(said).toBeVisible();
+    expect(screen.getAllByText(/the forecasts missed by/)).toHaveLength(1); // one sentence, and no second one
+    // the bars under the sentence draw the numbers that it says
+    const row = said.nextElementSibling as HTMLElement;
+    for (const numbers of drawn) expect(row).toHaveTextContent(numbers);
+    unmount();
+  }
+});
+
+test("with nothing checked yet the sentence gives the test's numbers, after the sentence that says so", () => {
+  render(<Answer answers={nigdi} sensorId={NIGDI} oneTier={true} picked={-1} />);
+  const said = screen.getByText(NIGDIS_TEST);
+  expect(said).toBeVisible();
+  expect(said.previousElementSibling).toHaveTextContent(/^No forecast for this station has been checked yet\./);
+  expect(within(said.nextElementSibling as HTMLElement).getByText("In the test")).toBeVisible();
+});
+
+test("MADE UP, a few hours checked: the test's numbers stand after the count, and no number of the live record is said", () => {
+  for (const hours of [1, 5, 23]) {
+    // a live record of 21.9 against 33.3 with 93 readings in 100 inside the range: none of it may be shown
+    const stats = madeUpChecked(nigdi.stats, hours, { mae: 21.94, persistence_mae: 33.3, coverage_80: 0.93 });
+    const { container, unmount } = render(
+      <Answer answers={{ ...nigdi, stats }} sensorId={NIGDI} oneTier={true} picked={-1} />,
+    );
+    const said = screen.getByText(NIGDIS_TEST);
+    expect(said.previousElementSibling).toHaveTextContent(
+      / ha(s|ve) been checked so far\. The record is shown when 24 are checked\.$/,
+    );
+    expect(screen.queryByText(/^Over \d+ checked hours/)).toBeNull();
+    for (const number of ["21.9", "33.3", "93"]) expect(container).not.toHaveTextContent(number);
+    unmount();
+  }
+});
+
+test("MADE UP, from 24 checked hours on the sentence is the live record's, and the count's sentence is gone", () => {
+  const enough = { ...nigdi, stats: madeUpChecked(nigdi.stats, 24) };
+  render(<Answer answers={enough} sensorId={NIGDI} oneTier={true} picked={-1} />);
+  const said = screen.getByText(
+    "Over 24 checked hours the forecasts missed by 12.3 on average, less than “same as now” with 15.7, and 80 readings in 100 fell inside the range, which is the aim.",
+  );
+  expect(said.previousElementSibling).toHaveTextContent("How it has done so far");
+  expect(screen.queryByText(/^In the test, over all/)).toBeNull();
+});
+
+test("a record without numbers gets no sentence, and when the record did not arrive there is no glance at all", () => {
+  const stats = { ...nigdi.stats, tiers: [] }; // nothing checked, and no record of the test
+  const { unmount } = render(<Answer answers={{ ...nigdi, stats }} sensorId={NIGDI} oneTier={true} picked={-1} />);
+  expect(screen.getByText("How it has done so far")).toBeVisible();
+  expect(screen.queryByText(/the forecasts missed by/)).toBeNull();
+  unmount();
+  render(<Answer answers={{ ...pashan, stats: null }} sensorId={PASHAN} oneTier={false} picked={last} />);
+  expect(screen.queryByText(/the forecasts missed by/)).toBeNull();
+});
+
 test("with no hour ahead, a station with one model size says so, why, and when its last forecast was for", () => {
   render(<Answer answers={nigdi} sensorId={NIGDI} oneTier={true} picked={-1} />);
   expect(screen.getByText("No forecast is on file for the hours ahead.")).toBeVisible();

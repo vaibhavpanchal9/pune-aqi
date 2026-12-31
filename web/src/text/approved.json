@@ -30,5 +30,13 @@
   "refused": "The service has no forecast for this station.",
   "lowestIs": "forecasts on file, the lowest is",
   "highestIs": "and the highest is",
-  "allTheSame": "forecasts on file are the same:"
+  "allTheSame": "forecasts on file are the same:",
+  "missedBy": "checked hours the forecasts missed by",
+  "missedByInTest": "scored hours, the forecasts missed by",
+  "lessThanSame": "on average, less than “same as now” with",
+  "moreThanSame": "on average, more than “same as now” with",
+  "asMuchAsSame": "on average, as much as “same as now”,",
+  "fewerThanAim": "readings in 100 fell inside the range, fewer than the aim of 80.",
+  "moreThanAim": "readings in 100 fell inside the range, more than the aim of 80.",
+  "atTheAim": "readings in 100 fell inside the range, which is the aim."
 }

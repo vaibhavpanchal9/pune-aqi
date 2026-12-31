@@ -6,13 +6,13 @@
 import type { Answers, ForecastRow, Stats, Status, WalkForward } from "../api/types";
 import { runsOf } from "../logic/hours";
 import { one, thousands, whole } from "../logic/numbers";
-import { judged, recordOf } from "../logic/record";
+import { AIM, glanceOf, judged, recordOf } from "../logic/record";
 import { category } from "../logic/scale";
 import { clock, dayMonth, shortDay, spokenHour, utcDay, weekday } from "../logic/time";
 import approved from "./approved.json";
 import fixed from "./fixed.json";
 
-export { RECORD_FROM, recordOf } from "../logic/record";
+export { AIM, RECORD_FROM, recordOf } from "../logic/record";
 
 const MODEL_NAMES: Record<string, string> = {
   full: "the main model",
@@ -176,6 +176,36 @@ export function recordIntro(stats: Stats): string {
   }
   if (!shown) return checkedSoFar(checked, severalTiers);
   return `Since ${since}, ${thousands(checked)} forecasts${severalTiers ? " of the main model" : ""} have been checked against the reading that arrived a day later. None was changed after it was written.`;
+}
+
+/** New, approved on 31 December 2026 (docs/decisions.md, 2026-12-31 (4)): what the record's numbers say, in
+    one sentence over the bars.
+    "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7, and
+    75 readings in 100 fell inside the range, fewer than the aim of 80."
+    The model behind: "more than “same as now” with 15.7". The two equal: "as much as “same as now”".
+    The range above its aim: "more than the aim of 80." At its aim: "which is the aim."
+    Under 24 checked hours the live record's numbers are not shown, and the sentence gives the test's:
+    "In the test, over all 2,863 scored hours, the forecasts missed by 11.3 on average, ...".
+    The words are decided on the numbers as the page shows them: the miss with one decimal, the readings in
+    100 as a whole number. The sentence judges nothing: it says the same plain words when the model is behind.
+    Null when the record has no numbers to show. */
+export function recordSentence(stats: Stats): string | null {
+  const glance = glanceOf(stats);
+  if (!glance) return null;
+  const [model, same, inside] = [miss(glance.miss), miss(glance.same), whole(100 * glance.inside)];
+  const over =
+    glance.from === "live"
+      ? `Over ${thousands(glance.hours)} ${approved.missedBy}`
+      : `In the test, over all ${thousands(glance.hours)} ${approved.missedByInTest}`;
+  const against =
+    Number(model) < Number(same)
+      ? `${approved.lessThanSame} ${same}, and`
+      : Number(model) > Number(same)
+        ? `${approved.moreThanSame} ${same}, and`
+        : `${approved.asMuchAsSame} and`;
+  const aim =
+    Number(inside) < AIM ? approved.fewerThanAim : Number(inside) > AIM ? approved.moreThanAim : approved.atTheAim;
+  return `${over} ${model} ${against} ${inside} ${aim}`;
 }
 
 export const liveLabel = (since: string): string => `Live, since ${since}`;

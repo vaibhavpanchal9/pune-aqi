@@ -2,9 +2,12 @@
 import { expect, test } from "vitest";
 import type { Forecast, ForecastRow, Status } from "../api/types";
 import { hoursAhead, withoutForecast } from "../logic/hours";
+import { one, whole } from "../logic/numbers";
+import { glanceOf } from "../logic/record";
 import { madeUpChecked, madeUpPoints, NIGDI, nigdi, PASHAN, pashan } from "../test-answers";
 import approved from "./approved.json";
 import {
+  AIM,
   askedSentence,
   availabilitySentence,
   chartSentence,
@@ -27,6 +30,7 @@ import {
   rangeSentence,
   recordIntro,
   recordOf,
+  recordSentence,
   ruleInsideSentence,
   ruleMissSentence,
   savedSentence,
@@ -216,6 +220,143 @@ test("one checked hour is 'hour', not 'hours'", () => {
     "606 hours",
     "1,200 hours",
   ]);
+});
+
+// ---------------------------------------------------------------- what the record's numbers say
+// New on 31 December 2026 (docs/decisions.md, 2026-12-31 (4)). Pashan's live record in the saved answers:
+// 606 checked hours, 14.75 against 15.72 for "same as now", 0.751 of the readings inside the range.
+/** MADE UP: Pashan's 606 checked hours with other numbers. Only what is named is invented. */
+const live = (other: { mae?: number; persistence_mae?: number; coverage_80?: number }) =>
+  madeUpChecked(pashan.stats, 606, { mae: 14.75, persistence_mae: 15.72, coverage_80: 0.751, ...other });
+const NIGDIS_TEST =
+  "In the test, over all 2,863 scored hours, the forecasts missed by 11.3 on average, less than “same as now” with 13.1, and 76 readings in 100 fell inside the range, fewer than the aim of 80.";
+
+test("over the bars one sentence says what the record's numbers say: ahead of “same as now”, the range below its aim", () => {
+  expect(recordSentence(pashan.stats)).toBe(
+    "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7, and 75 readings in 100 fell inside the range, fewer than the aim of 80.",
+  );
+  expect(recordSentence(live({}))).toBe(recordSentence(pashan.stats)); // the made-up record with nothing invented
+});
+
+test("MADE UP, a model that is behind “same as now”: the sentence says 'more than', in the same plain words", () => {
+  expect(recordSentence(live({ mae: 16.2 }))).toBe(
+    "Over 606 checked hours the forecasts missed by 16.2 on average, more than “same as now” with 15.7, and 75 readings in 100 fell inside the range, fewer than the aim of 80.",
+  );
+});
+
+test("MADE UP, the two equal: 'as much as “same as now”', and the number is said once", () => {
+  expect(recordSentence(live({ mae: 15.72 }))).toBe(
+    "Over 606 checked hours the forecasts missed by 15.7 on average, as much as “same as now”, and 75 readings in 100 fell inside the range, fewer than the aim of 80.",
+  );
+});
+
+test("MADE UP, the range above its aim, and at its aim", () => {
+  expect(recordSentence(live({ coverage_80: 0.812 }))).toBe(
+    "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7, and 81 readings in 100 fell inside the range, more than the aim of 80.",
+  );
+  expect(recordSentence(live({ coverage_80: 0.8 }))).toBe(
+    "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7, and 80 readings in 100 fell inside the range, which is the aim.",
+  );
+});
+
+test("MADE UP, every pair of the three comparisons with “same as now” and the three with the aim: nine sentences", () => {
+  const against = [
+    [14.75, "missed by 14.8 on average, less than “same as now” with 15.7, and"],
+    [16.2, "missed by 16.2 on average, more than “same as now” with 15.7, and"],
+    [15.72, "missed by 15.7 on average, as much as “same as now”, and"],
+  ] as const;
+  const aim = [
+    [0.751, "75 readings in 100 fell inside the range, fewer than the aim of 80."],
+    [0.812, "81 readings in 100 fell inside the range, more than the aim of 80."],
+    [0.8, "80 readings in 100 fell inside the range, which is the aim."],
+  ] as const;
+  const said = new Set<string>();
+  for (const [mae, first] of against) {
+    for (const [coverage_80, second] of aim) {
+      const sentence = recordSentence(live({ mae, coverage_80 }));
+      expect(sentence).toBe(`Over 606 checked hours the forecasts ${first} ${second}`);
+      said.add(sentence ?? "");
+    }
+  }
+  expect(said.size).toBe(9);
+});
+
+test("with nothing checked yet the sentence gives the test's numbers, and says that they are the test's", () => {
+  expect(recordSentence(nigdi.stats)).toBe(NIGDIS_TEST);
+});
+
+test("MADE UP, under 24 checked hours: the test's numbers again, and from 24 on the live record's", () => {
+  expect([1, 5, 23].map((hours) => recordSentence(madeUpChecked(nigdi.stats, hours)))).toEqual([
+    NIGDIS_TEST,
+    NIGDIS_TEST,
+    NIGDIS_TEST,
+  ]);
+  expect(recordSentence(madeUpChecked(nigdi.stats, 24))).toBe(
+    "Over 24 checked hours the forecasts missed by 12.3 on average, less than “same as now” with 15.7, and 80 readings in 100 fell inside the range, which is the aim.",
+  );
+  // Pashan's test held 81 readings in 100: the test's form with the range above its aim
+  expect(recordSentence(madeUpChecked(pashan.stats, 5))).toBe(
+    "In the test, over all 5,532 scored hours, the forecasts missed by 8.6 on average, less than “same as now” with 9.3, and 81 readings in 100 fell inside the range, more than the aim of 80.",
+  );
+});
+
+test("MADE UP: under 24 checked hours no number of the live record is in the sentence", () => {
+  // a live record over five hours of 21.9 against 33.3, with 93 readings in 100 inside the range
+  const few = madeUpChecked(nigdi.stats, 5, { mae: 21.94, persistence_mae: 33.3, coverage_80: 0.93 });
+  const said = recordSentence(few);
+  expect(said).toBe(NIGDIS_TEST);
+  for (const number of ["21.9", "33.3", "93", " 5 "]) expect(said).not.toContain(number);
+});
+
+test("the words are decided on the numbers as the page shows them: one decimal for the miss, whole readings in 100", () => {
+  // 15.74 and 15.66 are not equal, and the page shows 15.7 for both
+  expect(recordSentence(live({ mae: 15.74, persistence_mae: 15.66 }))).toContain(
+    "missed by 15.7 on average, as much as “same as now”, and 75 readings",
+  );
+  // 15.64 and 15.66 lie closer together, and the page shows 15.6 and 15.7
+  expect(recordSentence(live({ mae: 15.64, persistence_mae: 15.66 }))).toContain(
+    "missed by 15.6 on average, less than “same as now” with 15.7, and",
+  );
+  expect(recordSentence(live({ mae: 15.66, persistence_mae: 15.64 }))).toContain(
+    "missed by 15.7 on average, more than “same as now” with 15.6, and",
+  );
+  // 79.6 readings in 100 are shown as 80, which is the aim; 79.4 are shown as 79, and 80.6 as 81
+  expect(recordSentence(live({ coverage_80: 0.796 }))).toContain(
+    "and 80 readings in 100 fell inside the range, which is the aim.",
+  );
+  expect(recordSentence(live({ coverage_80: 0.794 }))).toContain(
+    "and 79 readings in 100 fell inside the range, fewer than the aim of 80.",
+  );
+  expect(recordSentence(live({ coverage_80: 0.806 }))).toContain(
+    "and 81 readings in 100 fell inside the range, more than the aim of 80.",
+  );
+});
+
+test("the numbers in the sentence are the ones at the bars: the same record, printed the same way", () => {
+  for (const stats of [pashan.stats, nigdi.stats, madeUpChecked(nigdi.stats, 24), madeUpChecked(pashan.stats, 5)]) {
+    const glance = glanceOf(stats);
+    const said = recordSentence(stats);
+    if (!glance || !said) throw new Error("this record has numbers to show");
+    expect(said).toContain(`missed by ${one(glance.miss)} on average`);
+    expect(said).toContain(`“same as now” with ${one(glance.same)}`);
+    expect(said).toContain(`and ${inHundred(glance.inside).replace(" in 100", "")} readings in 100`);
+    expect(inHundred(glance.inside)).toBe(`${whole(100 * glance.inside)} in 100`);
+  }
+});
+
+test("the aim in the sentence is the page's one aim, and the pieces that name it are the approved ones", () => {
+  expect(approved.fewerThanAim).toBe(`readings in 100 fell inside the range, fewer than the aim of ${AIM}.`);
+  expect(approved.moreThanAim).toBe(`readings in 100 fell inside the range, more than the aim of ${AIM}.`);
+  expect(approved.atTheAim).toBe("readings in 100 fell inside the range, which is the aim.");
+});
+
+test("a record that has no numbers to show gets no sentence", () => {
+  expect(recordSentence({ ...nigdi.stats, tiers: [] })).toBeNull();
+  const half = nigdi.stats.tiers.map((tier) => ({
+    ...tier,
+    walk_forward: tier.walk_forward ? { ...tier.walk_forward, coverage_served: undefined } : null,
+  }));
+  expect(recordSentence({ ...nigdi.stats, tiers: half })).toBeNull();
 });
 
 // ---------------------------------------------------------------- the sentences of the rest of the page

@@ -343,9 +343,14 @@ test("the saved copy says at the top that it is not live, and the way back to th
     await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live."),
   ).toBeVisible();
   expect(within(answer()).getByText("48")).toBeVisible();
-  // the saved copy's own forecasts give the sentence under the number
+  // the saved copy's own forecasts give the sentence under the number, and its own record the one over the bars
   expect(
     within(answer()).getByText("Of the 16 forecasts on file, the lowest is 48 and the highest is 93."),
+  ).toBeVisible();
+  expect(
+    within(answer()).getByText(
+      "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same as now” with 15.7, and 75 readings in 100 fell inside the range, fewer than the aim of 80.",
+    ),
   ).toBeVisible();
   expect(screen.getByText("These answers are from Thursday 24 December at 00:54.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();

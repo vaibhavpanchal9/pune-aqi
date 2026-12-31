@@ -1,11 +1,16 @@
 // MADE-UP answers, for the states of the page that the real saved answers do not have. Each is built from a
 // real saved answer and says in its name what is invented. Only the tests and `npm run dev` use this file:
 // it is never part of the built page.
-import type { Answers, Forecast, Stats } from "./api/types";
+import type { Answers, Forecast, Score, Stats } from "./api/types";
 
 /** The same record with a live record of the main model over this many checked hours. Its numbers are invented:
-    12.34 for the miss, 15.67 for "same as now", 80 in 100 inside the range. */
-export function madeUpChecked(stats: Stats, hours: number): Stats {
+    12.34 for the miss, 15.67 for "same as now", 80 in 100 inside the range. `other` invents other ones, for a
+    model that is behind "same as now" or equal to it, and for a range above or below its aim. */
+export function madeUpChecked(
+  stats: Stats,
+  hours: number,
+  other: Partial<Pick<Score, "mae" | "persistence_mae" | "coverage_80">> = {},
+): Stats {
   const score = {
     scored_hours: hours,
     mae: 12.34,
@@ -15,6 +20,7 @@ export function madeUpChecked(stats: Stats, hours: number): Stats {
     persistence_mae: 15.67,
     first_scored: "2026-12-24T21:30:00Z",
     last_scored: "2026-12-26T03:30:00Z",
+    ...other,
   };
   return {
     ...stats,
