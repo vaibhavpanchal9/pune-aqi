@@ -30,17 +30,18 @@ test("the small text of the page is set with the shorter line: each of these rul
     "parts/Answer/Answer.module.css: .written",
     "parts/Answer/RecordGlance.module.css: .intro",
     "parts/Credits/Credits.module.css: .credits p",
-    "parts/Record/Record.module.css: .key",
     "parts/Runs/Runs.module.css: .asked span",
     "parts/parts.module.css: .note",
   ]);
 });
 
-test("no rule that sets small text keeps the full line for it, but the row beside “Ask again”", () => {
+test("no rule that sets small text keeps the full line for it, but two rows that are not lines of text", () => {
   const small = rules.filter((rule) => /font-size:\s*var\(--text-small\)/.test(rule.body));
   expect(small.length).toBeGreaterThan(8);
   expect(small.filter((rule) => /max-width:\s*var\(--measure\)/.test(rule.body)).map((rule) => rule.where)).toEqual([
-    // a row, not a line of text: its sentence has the shorter line, and the button stands beside it
+    // the key over the bars: two short labels side by side, as in the look that was approved
+    "parts/Record/Record.module.css: .key",
+    // the row beside “Ask again”: its sentence has the shorter line, and the button stands beside it
     "parts/Runs/Runs.module.css: .asked",
   ]);
 });
