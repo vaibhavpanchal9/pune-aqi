@@ -2,7 +2,15 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import { savedCopy } from "./saved/copy";
 import { madeUpNigdiHours, NIGDI, SILENT, savedService } from "./test-answers";
+
+// The saved copy is the real one. It is wrapped only so that a test can see when its files are fetched,
+// and can let a fetch fail.
+vi.mock("./saved/copy", async (original) => {
+  const real = await original<typeof import("./saved/copy")>();
+  return { savedCopy: vi.fn(real.savedCopy) };
+});
 
 let asked: string[];
 
@@ -377,11 +385,50 @@ test("while the service wakes, from the third second on, the page offers its sav
   expect(screen.queryByText("Waking the service.")).toBeNull();
 });
 
+test("the saved copy's files are fetched as soon as its button is on the page, and not at the press", async () => {
+  vi.stubGlobal("fetch", savedService(asked, SILENT));
+  render(<App />);
+  await screen.findByRole("button", { name: "Show a saved copy" });
+  expect(savedCopy).toHaveBeenCalledTimes(1); // fetched, and nobody has pressed anything
+  expect(screen.queryByText(/This is a saved copy/)).toBeNull(); // and not shown
+});
+
+test("the same while the service wakes: the files are fetched in the third second, with the button", async () => {
+  const { early } = await threeSecondsIn();
+  expect(early).toBeNull();
+  expect(screen.getByRole("button", { name: "Show a saved copy" })).toBeVisible();
+  expect(savedCopy).toHaveBeenCalledTimes(1);
+});
+
+test("a visit that gets its answers in time never fetches the saved copy", async () => {
+  render(<App />);
+  await ready();
+  expect(savedCopy).not.toHaveBeenCalled();
+});
+
+test("if the saved copy's files cannot be fetched, the press is not lost: the button is there to be pressed again", async () => {
+  vi.stubGlobal("fetch", savedService(asked, SILENT));
+  vi.mocked(savedCopy)
+    .mockRejectedValueOnce(new TypeError("no connection")) // when the button appears
+    .mockRejectedValueOnce(new TypeError("no connection")); // and at the press
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Show a saved copy" }));
+  // the page is where it was: it says that the service did not answer, and offers both ways on
+  expect(await screen.findByRole("button", { name: "Show a saved copy" })).toBeVisible();
+  expect(screen.getByText("The service did not answer.")).toBeVisible();
+  expect(screen.queryByText(/This is a saved copy/)).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Show a saved copy" })); // the connection is back
+  expect(
+    await screen.findByText("This is a saved copy from Thursday 24 December, 00:54. It is not live."),
+  ).toBeVisible();
+});
+
 test("for another station than Pashan the wait offers no saved copy: the copy is Pashan's", async () => {
   window.history.replaceState(null, "", `/?sensor_id=${NIGDI}`);
   await threeSecondsIn();
   expect(screen.getByText("Waking the service.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Show a saved copy" })).toBeNull();
+  expect(savedCopy).not.toHaveBeenCalled(); // and nothing is fetched for a button that is not there
 });
 
 test("a service that never answers is given up on after 75 seconds", async () => {

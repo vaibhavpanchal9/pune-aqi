@@ -77,11 +77,16 @@ export function App() {
   useEffect(() => {
     let left = false; // the station was changed, or the page was left: whatever comes back is not shown
     if (saved) {
-      savedCopy().then((copy) => {
-        if (left) return;
-        setAnswers(copy);
-        setStale(false);
-      });
+      savedCopy()
+        .then((copy) => {
+          if (left) return;
+          setAnswers(copy);
+          setStale(false);
+        })
+        .catch(() => {
+          // its files could not be fetched: the page asks the service once more, and the button is there again
+          if (!left) setSaved(false);
+        });
       return () => {
         left = true;
       };
@@ -130,6 +135,14 @@ export function App() {
   useEffect(() => {
     document.title = titleOf(station.name);
   }, [station.name]);
+
+  // The saved copy's three files are fetched as soon as its button is on the page, and not at the press:
+  // the button must also work when the connection has gone in between. A visit that gets its answers in
+  // time never fetches them. If this fetch fails, the press tries again.
+  const offersSaved = !answers && !saved && isDefault && (waiting.kind === "waking" || waiting.kind === "failed");
+  useEffect(() => {
+    if (offersSaved) savedCopy().catch(() => {});
+  }, [offersSaved]);
 
   function choose(sensorId: number) {
     setAnswers(null); // nothing of the station before stays on the page
