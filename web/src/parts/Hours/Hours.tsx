@@ -10,12 +10,15 @@ interface Props {
   forecast: Forecast;
   oneTier: boolean;
   picked: number;
-  onPick: (place: number) => void;
+  /** whether a visitor picked this hour, or the page shows the one furthest ahead by itself */
+  chosen?: boolean;
+  /** `null` takes the pick away again */
+  onPick: (place: number | null) => void;
 }
 
 /** The hours ahead: how many of them have a forecast, the chart, the sentence that names the hours without
     a forecast and says why, and the same hours as a table that folds away. With no hour ahead it is not drawn. */
-export function Hours({ forecast, oneTier, picked, onPick }: Props) {
+export function Hours({ forecast, oneTier, picked, chosen = false, onPick }: Props) {
   const hours = forecast.forecasts;
   if (hours.length === 0) return null;
   const slots = hoursAhead(forecast);
@@ -29,7 +32,7 @@ export function Hours({ forecast, oneTier, picked, onPick }: Props) {
         {fixed.hintLine} {fixed.hintRange} {fixed.hintMove} {fixed.skyHint}
       </p>
       {gaps && <p className={shared.note}>{gaps}</p>}
-      <Chart slots={slots} hours={hours} picked={picked} onPick={onPick} />
+      <Chart slots={slots} hours={hours} picked={picked} chosen={chosen} onPick={onPick} />
       <details className={`${shared.fold} ${shared.wide}`}>
         <summary id="hours-table">{fixed.tableSummary}</summary>
         {/* On a narrow phone the table scrolls sideways inside this box. A box that scrolls must be reachable

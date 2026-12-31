@@ -178,7 +178,8 @@ export function App() {
               forecast={answers.forecast}
               oneTier={oneTier}
               picked={picked}
-              onPick={(place) => setPickedTime(hours[place]?.target_time ?? null)}
+              chosen={kept >= 0}
+              onPick={(place) => setPickedTime(place === null ? null : (hours[place]?.target_time ?? null))}
             />
             <Record
               stats={answers.stats}

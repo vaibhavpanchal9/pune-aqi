@@ -11,15 +11,24 @@ interface Props {
   slots: Slot[];
   hours: ForecastRow[];
   picked: number;
-  onPick: (place: number) => void;
+  /** whether a visitor picked this hour, or the page shows the one furthest ahead by itself */
+  chosen?: boolean;
+  /** `null` takes the pick away again: the page shows the hour furthest ahead */
+  onPick: (place: number | null) => void;
 }
 
 /** The hours ahead as a drawing: the forecast as a line, its range as a shade around it, the levels of
     India's scale named at the side, the night as a faint shade. Over it lies a slider: moving along the
-    chart, or the arrow keys, picks an hour, and the answer above changes with it. */
-export function Chart({ slots, hours, picked, onPick }: Props) {
+    chart, or the arrow keys, picks an hour, and the answer above changes with it.
+
+    A pointer that only passes must not leave another hour behind. A mouse shows the hours it moves over,
+    and when it leaves, the hour from before is back; a click keeps the hour under it. A finger that starts
+    a scroll on the chart gets the hour from before back too, when the browser takes the touch for the scroll. */
+export function Chart({ slots, hours, picked, chosen = false, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
+  // The hour to go back to, by its time: `null` is "no hour was picked", `undefined` is "nothing is held".
+  const held = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const drawn = box.current;
     if (!drawn || typeof ResizeObserver === "undefined") return;
@@ -39,10 +48,27 @@ export function Chart({ slots, hours, picked, onPick }: Props) {
   const label = onTheLeft && px > plan.right - 40 ? "end" : px < plan.left + 40 ? "start" : "middle";
   const n = (value: number) => value.toFixed(1);
 
-  function pickAt(event: React.PointerEvent<HTMLInputElement>) {
+  /** The hour under the pointer is shown. It stays only if `keep` says so. */
+  function pickAt(event: React.PointerEvent<HTMLInputElement>, keep = false) {
     const edge = event.currentTarget.getBoundingClientRect();
     if (edge.width === 0) return;
-    onPick(nearest(plan.at, ((event.clientX - edge.left) * plan.width) / edge.width));
+    const place = nearest(plan.at, ((event.clientX - edge.left) * plan.width) / edge.width);
+    onPick(place);
+    if (keep) held.current = hours[place]?.target_time ?? null;
+  }
+
+  /** Remember the hour that is shown now, before a pointer shows another one. */
+  function hold() {
+    if (held.current === undefined) held.current = chosen && row ? row.target_time : null;
+  }
+
+  /** The pointer is gone without having chosen: the hour from before is shown again. */
+  function giveBack() {
+    const before = held.current;
+    held.current = undefined;
+    if (before === undefined) return;
+    const place = before === null ? -1 : hours.findIndex((one) => one.target_time === before);
+    onPick(place >= 0 ? place : null);
   }
 
   return (
@@ -147,14 +173,33 @@ export function Chart({ slots, hours, picked, onPick }: Props) {
         max={hours.length - 1}
         step={1}
         value={picked}
-        onChange={(event) => onPick(Number(event.currentTarget.value))}
+        onChange={(event) => {
+          const place = Number(event.currentTarget.value);
+          onPick(place); // the keys choose: there is nothing to give back
+          if (held.current !== undefined) held.current = hours[place]?.target_time ?? null;
+        }}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") hold();
+        }}
         onPointerDown={(event) => {
           event.preventDefault(); // the place under the pointer decides, not the slider's own arithmetic
           event.currentTarget.focus();
-          pickAt(event);
+          hold();
+          pickAt(event, event.pointerType === "mouse"); // a click chooses; a touch may still become a scroll
         }}
         onPointerMove={(event) => {
+          if (event.pointerType === "mouse") hold();
           if (event.pointerType === "mouse" || event.buttons) pickAt(event);
+        }}
+        onPointerUp={(event) => {
+          // A mouse button let go chooses the hour under it: the end of a drag too. A lifted finger was a tap
+          // or the end of a drag along the chart, and the hour it picked stays.
+          if (event.pointerType === "mouse") pickAt(event, true);
+          else held.current = undefined;
+        }}
+        onPointerCancel={giveBack}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") giveBack();
         }}
       />
     </div>

@@ -162,6 +162,73 @@ test("moving along the chart picks another hour, and the answer above changes wi
   expect(screen.queryByText("Thursday 24 December, 4 in the afternoon")).toBeNull();
 });
 
+// The chart is 720 wide as far as a pointer is concerned: at 0 lies the first hour, at 720 the last.
+function chartUnderAPointer() {
+  const chart = screen.getByRole("slider", { name: "Hour of the forecast" });
+  vi.spyOn(chart, "getBoundingClientRect").mockReturnValue({ left: 0, width: 720 } as DOMRect);
+  return chart;
+}
+const FIRST_HOUR = "Thursday 24 December, 1 at night";
+const LAST_HOUR = "Thursday 24 December, 4 in the afternoon";
+const hourShown = () => within(answer()).getByText(/^Thursday 24 December, /).textContent;
+
+test("a mouse that only passes over the chart reads the hours under it, and leaves the hour from before behind", async () => {
+  render(<App />);
+  await ready();
+  const chart = chartUnderAPointer();
+  fireEvent.pointerEnter(chart, { pointerType: "mouse", clientX: 700 });
+  fireEvent.pointerMove(chart, { pointerType: "mouse", clientX: 0 });
+  expect(hourShown()).toBe(FIRST_HOUR); // while the mouse is on the chart, the answer above is that hour's
+  fireEvent.pointerLeave(chart, { pointerType: "mouse", clientX: 0 });
+  expect(hourShown()).toBe(LAST_HOUR);
+  expect(chart).toHaveAttribute("aria-valuetext", "Thursday 16:00: around 48, between 36 and 68");
+});
+
+test("a click on the chart keeps the hour under it, also after the mouse has moved on and left", async () => {
+  render(<App />);
+  await ready();
+  const chart = chartUnderAPointer();
+  fireEvent.pointerEnter(chart, { pointerType: "mouse", clientX: 700 });
+  fireEvent.pointerMove(chart, { pointerType: "mouse", clientX: 0 });
+  fireEvent.pointerDown(chart, { pointerType: "mouse", clientX: 0, buttons: 1 });
+  fireEvent.pointerUp(chart, { pointerType: "mouse", clientX: 0 });
+  fireEvent.pointerMove(chart, { pointerType: "mouse", clientX: 360 });
+  expect(hourShown()).not.toBe(FIRST_HOUR); // the mouse reads on
+  fireEvent.pointerLeave(chart, { pointerType: "mouse", clientX: 360 });
+  expect(hourShown()).toBe(FIRST_HOUR); // and the clicked hour is the one that stays
+});
+
+test("a touch on the chart that turns into a scroll picks no hour", async () => {
+  render(<App />);
+  await ready();
+  const chart = chartUnderAPointer();
+  fireEvent.pointerDown(chart, { pointerType: "touch", clientX: 0, buttons: 1 });
+  fireEvent.pointerMove(chart, { pointerType: "touch", clientX: 10, buttons: 1 });
+  fireEvent.pointerCancel(chart, { pointerType: "touch" }); // the browser has taken the touch for the scroll
+  expect(hourShown()).toBe(LAST_HOUR);
+});
+
+test("a tap on the chart, or a finger that is drawn along it and lifted, picks the hour under it", async () => {
+  render(<App />);
+  await ready();
+  const chart = chartUnderAPointer();
+  fireEvent.pointerDown(chart, { pointerType: "touch", clientX: 700, buttons: 1 });
+  fireEvent.pointerMove(chart, { pointerType: "touch", clientX: 0, buttons: 1 });
+  fireEvent.pointerUp(chart, { pointerType: "touch", clientX: 0 });
+  fireEvent.pointerLeave(chart, { pointerType: "touch", clientX: 0 }); // a lifted finger leaves, as a browser tells it
+  expect(hourShown()).toBe(FIRST_HOUR);
+});
+
+test("the keys choose an hour for good, also while the mouse rests on the chart", async () => {
+  render(<App />);
+  await ready();
+  const chart = chartUnderAPointer();
+  fireEvent.pointerEnter(chart, { pointerType: "mouse", clientX: 700 });
+  fireEvent.change(chart, { target: { value: "0" } });
+  fireEvent.pointerLeave(chart, { pointerType: "mouse", clientX: 700 });
+  expect(hourShown()).toBe(FIRST_HOUR);
+});
+
 test("asking again keeps the picked hour and what is on the page, and then shows the new answers", async () => {
   render(<App />);
   await ready();
