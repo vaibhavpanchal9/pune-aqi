@@ -216,6 +216,19 @@ test("a touch on the chart that turns into a scroll picks no hour", async () => 
   expect(hourShown()).toBe(LAST_HOUR);
 });
 
+test("under a finger the slider moves by its own arithmetic too: that is no choice, and a scroll still picks no hour", async () => {
+  render(<App />);
+  await ready();
+  const chart = chartUnderAPointer();
+  fireEvent.pointerDown(chart, { pointerType: "touch", clientX: 0, buttons: 1 });
+  fireEvent.change(chart, { target: { value: "5" } }); // what a browser's own slider does under a touch
+  fireEvent.pointerCancel(chart, { pointerType: "touch" });
+  expect(hourShown()).toBe(LAST_HOUR);
+  // and once the finger is gone, the keys choose as ever
+  fireEvent.change(chart, { target: { value: "0" } });
+  expect(hourShown()).toBe(FIRST_HOUR);
+});
+
 test("a tap on the chart, or a finger that is drawn along it and lifted, picks the hour under it", async () => {
   render(<App />);
   await ready();

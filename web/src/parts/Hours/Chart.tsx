@@ -29,6 +29,9 @@ export function Chart({ slots, hours, picked, chosen = false, onPick }: Props) {
   const [width, setWidth] = useState(720);
   // The hour to go back to, by its time: `null` is "no hour was picked", `undefined` is "nothing is held".
   const held = useRef<string | null | undefined>(undefined);
+  // A finger is on the chart. The slider under it moves by its own arithmetic too, and says so: that is
+  // not a choice. While the finger is down, only the place under it counts.
+  const finger = useRef(false);
   useEffect(() => {
     const drawn = box.current;
     if (!drawn || typeof ResizeObserver === "undefined") return;
@@ -174,6 +177,7 @@ export function Chart({ slots, hours, picked, chosen = false, onPick }: Props) {
         step={1}
         value={picked}
         onChange={(event) => {
+          if (finger.current) return; // the slider's own move under a finger: see `finger`
           const place = Number(event.currentTarget.value);
           onPick(place); // the keys choose: there is nothing to give back
           if (held.current !== undefined) held.current = hours[place]?.target_time ?? null;
@@ -184,6 +188,7 @@ export function Chart({ slots, hours, picked, chosen = false, onPick }: Props) {
         onPointerDown={(event) => {
           event.preventDefault(); // the place under the pointer decides, not the slider's own arithmetic
           event.currentTarget.focus();
+          finger.current = event.pointerType !== "mouse";
           hold();
           pickAt(event, event.pointerType === "mouse"); // a click chooses; a touch may still become a scroll
         }}
@@ -194,11 +199,16 @@ export function Chart({ slots, hours, picked, chosen = false, onPick }: Props) {
         onPointerUp={(event) => {
           // A mouse button let go chooses the hour under it: the end of a drag too. A lifted finger was a tap
           // or the end of a drag along the chart, and the hour it picked stays.
+          finger.current = false;
           if (event.pointerType === "mouse") pickAt(event, true);
           else held.current = undefined;
         }}
-        onPointerCancel={giveBack}
+        onPointerCancel={() => {
+          finger.current = false;
+          giveBack();
+        }}
         onPointerLeave={(event) => {
+          finger.current = false;
           if (event.pointerType === "mouse") giveBack();
         }}
       />
