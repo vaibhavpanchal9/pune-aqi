@@ -473,6 +473,16 @@ night when the readings were late, and is to be saved again on a normal day. The
 file built from `page/` into `docs/index.html`, is still in the repository as the way back. It is removed when
 the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2026-12-25).
 
+Four more things on the page wait for a decision since the round of fixes of 31 December 2026, because each
+would need new words or a new look ([docs/decisions.md](docs/decisions.md), 2026-12-31 (2)):
+
+- While the page asks again, nothing shows it to the eye.
+- With a mouse, an hour on the chart is kept by a click. No sentence on the page says so.
+- If the files of the saved copy cannot be fetched, the page has no words to say so. It asks the service
+  again and offers the button again.
+- The button for the saved copy works without a connection only if the connection went after the button
+  appeared.
+
 ## How it is built
 
 - **Loads that are safe to repeat.** The key of a reading is (sensor, hour, source), and inserts skip
