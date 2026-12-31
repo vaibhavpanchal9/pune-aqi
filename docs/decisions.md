@@ -4177,3 +4177,42 @@ whose files cannot be fetched, and the button without a connection before it app
 
 **Seen and left as it is.** While the page asks again and the server sleeps, the line says "Asking the
 service." for the whole wait, up to 75 seconds, and not that the service is waking. That is (4) as decided.
+
+## 2026-12-31 (6) — one more wording before the second round goes live: the chart's own words for one forecast; and the route to live
+
+**The decision** (Vaibhav, 31 December). After the report of the second round ((5)) I said: go live by the
+same route as the first round. Before the push, one of the two things that (5) found is repaired, with my yes
+for its words.
+
+**The chart's own words for a screen reader.** With exactly one forecast on file, the chart tells a screen
+reader "Forecast and range for the next hour." Until now it said "Forecast and range for the next 1 hours.",
+the same wrong plural that the title over the chart had.
+
+- One forecast on file, and no hour ahead without one: "Forecast and range for the next hour. The table
+  under the chart has every value." The second sentence is as it was.
+- Two or more forecasts, and no hour ahead without one: as before, for example "Forecast and range for the
+  next 16 hours. The table under the chart has every value."
+- Hours ahead without a forecast: as before, for example "Forecast and range for 1 of the next 16 hours. The
+  table under the chart has every value." These words were right.
+- On the new page only. The old page is not touched.
+
+How this is read for the build, as with the title in (4): only the words with the wrong plural change.
+
+**The other thing that (5) found stays as it is for now**, and stays on the list of what waits: with one
+forecast on file the chart draws that hour at its left edge, and the hour's label is written over the unit.
+
+**The rules** are those of (4). The wording gets its test, and the check of a clean copy runs again on the
+new last commit, before anything is pushed.
+
+**The route to live**, as in the first round ((3)), with my yes for each step.
+
+1. Only the branch `page-fixes-2` is pushed to GitHub. That deploys nothing.
+2. I start CI on that branch by hand, and say when it has finished.
+3. The run must be on the last commit that was pushed, with all four jobs green and the deploy skipped. If
+   anything is different, nothing more is done.
+4. Then main is moved forward to `page-fixes-2`, fast-forward only, and pushed. That deploys the live page.
+5. After CI on main: the deploy job ran, GitHub Pages serves the files of this build byte for byte, and the
+   API was not rebuilt.
+6. The entry of going live is written and pushed to main, if only documents change in it.
+7. Last, when it is shown that main contains both branches, `page-fixes` and `page-fixes-2` are deleted, on
+   my Mac and on GitHub.
