@@ -346,13 +346,46 @@ test("a slow answer: after three seconds the page says that the service is wakin
     await vi.advanceTimersByTimeAsync(3000);
   });
   expect(screen.getByText("Waking the service.")).toBeVisible();
-  expect(
-    screen.getByText("It sleeps when nobody has asked for a while, and takes about 20 seconds to start. 3 s so far."),
-  ).toBeVisible();
+  const sentence = screen.getByText(/^It sleeps when nobody has asked for a while/);
+  expect(sentence).toBeVisible();
+  expect(sentence).toHaveTextContent(
+    /^It sleeps when nobody has asked for a while, and takes about 20 seconds to start\. 3 s so far\.$/,
+  );
   await act(async () => {
     await vi.advanceTimersByTimeAsync(4000);
   });
-  expect(screen.getByText(/ 7 s so far\.$/)).toBeVisible();
+  expect(sentence).toHaveTextContent(/ 7 s so far\.$/);
+  vi.useRealTimers();
+});
+
+test("a screen reader is told once that the service is waking, and is not read the count every second", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+  render(<App />);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
+  // what is announced: the status with its two sentences. The count is in it for the eye, and marked as silent.
+  const status = screen.getByText("Waking the service.").closest('[role="status"]') as HTMLElement;
+  const count = within(status).getByText("3 s so far.");
+  expect(count).toHaveAttribute("aria-live", "off");
+  const announced = () =>
+    [...status.querySelectorAll("p")].map((p) =>
+      [...p.childNodes]
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.textContent)
+        .join(""),
+    );
+  const atThree = announced();
+  expect(atThree).toEqual([
+    "Waking the service.",
+    "It sleeps when nobody has asked for a while, and takes about 20 seconds to start. ",
+  ]);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20000);
+  });
+  expect(within(status).getByText("23 s so far.")).toHaveAttribute("aria-live", "off"); // the count went on
+  expect(announced()).toEqual(atThree); // and nothing that is announced has changed
   vi.useRealTimers();
 });
 

@@ -10,7 +10,7 @@ import {
   lastForecastSentence,
   levelSentence,
   rangeSentence,
-  wakingSentence,
+  soFar,
   whenOf,
   writtenSentence,
 } from "../../text/sentences";
@@ -60,7 +60,12 @@ export function Answer({
           {waiting.kind === "waking" && (
             <>
               <p className={styles.headline}>{fixed.waking}</p>
-              <p className={styles.reason}>{wakingSentence(waiting.seconds)}</p>
+              {/* The count changes every second. Inside this status it would be read out again each time,
+                  with the whole sentence. So the count is marked as not to be announced: a screen reader
+                  says the sentence once, and the count can still be read like any other text. */}
+              <p className={styles.reason}>
+                {fixed.wakingWhy} <span aria-live="off">{soFar(waiting.seconds)}</span>
+              </p>
             </>
           )}
           {waiting.kind === "refused" && <p className={styles.headline}>{approved.refused}</p>}

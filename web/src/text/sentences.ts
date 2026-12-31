@@ -27,8 +27,11 @@ export const titleOf = (stationName: string): string => stationName + fixed.titl
 
 // ---------------------------------------------------------------- while the page waits
 
+/** "7 s so far." The count stands after the sentence about the sleeping server, and changes every second. */
+export const soFar = (seconds: number): string => `${seconds} s so far.`;
+
 /** "It sleeps when nobody has asked for a while, and takes about 20 seconds to start. 7 s so far." */
-export const wakingSentence = (seconds: number): string => `${fixed.wakingWhy} ${seconds} s so far.`;
+export const wakingSentence = (seconds: number): string => `${fixed.wakingWhy} ${soFar(seconds)}`;
 
 /** "This is a saved copy from Friday 18 December, 12:25. It is not live." */
 export function savedSentence(savedAt: string): string {
