@@ -287,17 +287,21 @@ def test_what_the_readme_calls_not_built_is_not_built():
 
 
 def test_the_sizes_of_the_two_pages_are_the_ones_the_size_script_wrote():
-    """web/scripts/size.mjs wrote two files (their first lines say how). The one of 31 December 2026 is of the
-    build that went live that day: the README's sizes are its numbers. The one of 25 December 2026 is of the
-    build of the switch: the limits that CI holds are its sizes plus a tenth, and they did not change."""
+    """web/scripts/size.mjs wrote three files (their first lines say how). The newest is of the build of the
+    second round of 31 December 2026: the README's sizes are its numbers. The one of 25 December 2026 is of the
+    build of the switch: the limits that CI holds are its sizes plus a tenth, and they did not change. The
+    one between them is of the first round of 31 December 2026: each round made the page a little larger."""
     written = lambda day: (ROOT / "results" / f"page_size_{day}.txt").read_text(encoding="utf-8")
     size = lambda lines, name: int(re.search(rf"^{name} +(\d+) bytes", lines, re.M).group(1))
-    now, at_the_switch = written("2026-12-31"), written("2026-12-25")
+    now, first_round, at_the_switch = written("2026-12-31_round_2"), written("2026-12-31"), written("2026-12-25")
     new, old, script, fonts = (size(now, name) for name in ("in all", "the old page", "JavaScript", "fonts"))
     text = part("## How it is built")
     assert f"A first visit loads {new:,} bytes, counted as a browser receives them: {script:,} of JavaScript and {fonts:,} of typefaces among them." in text
-    assert f"The old page was one hand-written file of {old:,} bytes ([results/page_size_2026-12-31.txt](results/page_size_2026-12-31.txt), the build of 31 December 2026)." in text
+    assert (f"The old page was one hand-written file of {old:,} bytes "
+            "([results/page_size_2026-12-31_round_2.txt](results/page_size_2026-12-31_round_2.txt), "
+            "the build of the second round of 31 December 2026).") in text
     assert new > old, "the README says that the new page is the heavier one"
+    assert size(at_the_switch, "in all") < size(first_round, "in all") < new
     # the limits that CI holds are the sizes of 25 December plus a tenth, rounded up to the next hundred
     assert ("its limits, which are the sizes of 25 December 2026 plus a tenth "
             "([results/page_size_2026-12-25.txt](results/page_size_2026-12-25.txt)).") in text
@@ -307,7 +311,7 @@ def test_the_sizes_of_the_two_pages_are_the_ones_the_size_script_wrote():
     up = lambda bytes_: -(-bytes_ * 11 // 1000) * 100
     kinds = ("JavaScript", "styles", "fonts")
     assert limits == [up(size(at_the_switch, kind)) for kind in kinds]
-    # and the build that is live is inside them, though it is larger than the build of the switch
+    # and the newest build is inside them, though it is larger than the build of the switch
     assert all(size(at_the_switch, kind) <= size(now, kind) <= limit for kind, limit in zip(kinds, limits))
 
 

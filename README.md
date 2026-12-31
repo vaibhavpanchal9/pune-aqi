@@ -473,15 +473,22 @@ night when the readings were late, and is to be saved again on a normal day. The
 file built from `page/` into `docs/index.html`, is still in the repository as the way back. It is removed when
 the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2026-12-25).
 
-Four more things on the page wait for a decision since the round of fixes of 31 December 2026, because each
-would need new words or a new look ([docs/decisions.md](docs/decisions.md), 2026-12-31 (2)):
+Five more things on the page wait for a decision. Three since the first round of fixes of 31 December 2026,
+because each would need new words or a new look ([docs/decisions.md](docs/decisions.md), 2026-12-31 (2)):
 
-- While the page asks again, nothing shows it to the eye.
 - With a mouse, an hour on the chart is kept by a click. No sentence on the page says so.
 - If the files of the saved copy cannot be fetched, the page has no words to say so. It asks the service
   again and offers the button again.
 - The button for the saved copy works without a connection only if the connection went after the button
   appeared.
+
+And two that the second round of the same day found and did not change (2026-12-31 (5)). Both show only
+when exactly one forecast is on file:
+
+- The chart tells a screen reader "Forecast and range for the next 1 hours.": the wrong plural that the
+  title over the chart no longer has.
+- The chart draws that one hour at its left edge. The hour's label is written over the unit in the corner,
+  no hour is named along the bottom, and the rest of the chart is empty.
 
 ## How it is built
 
@@ -508,11 +515,12 @@ would need new words or a new look ([docs/decisions.md](docs/decisions.md), 2026
   cookies and no logins. While the API wakes up the page says so, and its saved copy of real answers
   is always marked as saved. It asks `/status`, a second name for `/health`, because content blockers
   stop a web page from asking any address that starts with `onrender.com/health`.
-- **The new page is heavier than the old one.** A first visit loads 168,434 bytes, counted as a browser
-  receives them: 84,577 of JavaScript and 78,932 of typefaces among them. The old page was one hand-written
-  file of 71,305 bytes ([results/page_size_2026-12-31.txt](results/page_size_2026-12-31.txt), the build of
-  31 December 2026). CI fails when the build grows past its limits, which are the sizes of 25 December 2026
-  plus a tenth ([results/page_size_2026-12-25.txt](results/page_size_2026-12-25.txt)).
+- **The new page is heavier than the old one.** A first visit loads 169,026 bytes, counted as a browser
+  receives them: 85,156 of JavaScript and 78,932 of typefaces among them. The old page was one hand-written
+  file of 71,305 bytes
+  ([results/page_size_2026-12-31_round_2.txt](results/page_size_2026-12-31_round_2.txt), the build of the
+  second round of 31 December 2026). CI fails when the build grows past its limits, which are the sizes of
+  25 December 2026 plus a tenth ([results/page_size_2026-12-25.txt](results/page_size_2026-12-25.txt)).
 - **CI on every push of code to main.** Lint, the whole test suite on Python 3.12 and 3.14 with a Postgres
   started for the job, a coverage floor, the image build, and the frontend's lint, type check, tests, build and
   size limit ([docs/testing.md](docs/testing.md)). It also runs for a pull request, and on any branch when it is

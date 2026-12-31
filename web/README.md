@@ -75,6 +75,11 @@ So no component writes a sentence of its own. The words are in `src/text/`:
 | `stations.json` | The short names of the stations, as today's page lists them                                      | `../tests/test_web.py`: equal to what `build_page.py` writes    |
 | `links.json`    | The addresses the page links to. A visitor follows them; the page itself asks none of them       | `../tests/test_web_text.py`: all lead into the repository on GitHub |
 
+Two sentences in `sentences.ts` are not today's page's: the lowest and the highest forecast on file, under
+the main number, and what the record's numbers say, over its bars (`../docs/decisions.md`, 2026-12-31 (4)).
+Their fixed pieces are in `approved.json`, and `src/text/sentences.test.ts` writes each of them out for every
+state.
+
 Three more checks hold the words. `../tests/test_web_text.py` lists every piece of text of today's page, from
 its markup and from its script, and holds that each is in this project in the same words, or on the list in
 `changes.json`. `src/text/same-words.test.ts` lets today's page be the judge: it runs today's page on a set of
@@ -93,7 +98,8 @@ and download nothing. The page gets its answers from `fixtures/`, and a request 
 refused and reported. They are not in CI.
 
 - **The look** (`browser/look.mjs`) takes pictures of the whole page into `browser/pictures/` (not in git): both
-  stations on a desktop and on a phone, the page at 320 pixels with every fold open, and the states. A picture
+  stations on a desktop and on a phone, the page at 320 pixels with every fold open, and the states: 27
+  pictures since the second round of 31 December 2026, among them the page while it asks again. A picture
   whose name starts with `made-up` shows made-up numbers. For every picture it checks: no fault that axe can
   find, nothing sticks out to the side, the picture of the air draws as many specks as its words say, and no
   level's name is shown without the three sentences about 24-hour averages.
@@ -109,6 +115,11 @@ refused and reported. They are not in CI.
   chart leaves the hour as it was, and a click keeps one; on a phone a real scroll gesture that starts on
   the chart picks no hour; no line of small text is longer than 80 characters, and no paragraph ends with one
   word alone on its last line, at 1280, 390 and 320 pixels; and the picture of the air has no sun at night.
+  Since the second round of the same day it reads the two new sentences and the title "The next hour" off the
+  page in each of their states, with made-up answers where the saved ones do not have the state. And while
+  the page asks again it holds that the line beside "Ask again" says "Asking the service.", that the button
+  stays where it was pressed, at desktop width and on a phone, and that the browser hands that line to a
+  screen reader as a status with no busy part around it.
 
 ## The size
 
