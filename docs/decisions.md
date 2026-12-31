@@ -4011,3 +4011,82 @@ last commit of the branch `page-fixes` ((2)). All times here are Indian time.
   the walk. They stood in `docs/testing.md` alone, and the round had brought that up to date.
 
 **The branch `page-fixes` stays for now.** A second round is not started.
+
+## 2026-12-31 (4) — the page, a second round: two new sentences, a sign while the page asks again, one wrong plural; every wording for every state
+
+**The decision** (Vaibhav, 31 December). A second round on the page, after the first went live ((3)). I accept
+two more findings of the design critique: the page leads with the hour furthest ahead and does not say so, and
+"can it be trusted" has no sentence. The page also gets a sign for the eye while it asks again, which (2) had
+left open. And one wrong plural goes. These four are my yeses for words. No other sentence and no other number
+on the page changes.
+
+The wordings were written down for every state before today's numbers of the service were looked at, so that
+no wording is fitted to one day. I chose among them.
+
+**1. Under the main number: the lowest and the highest forecast on file.**
+
+- Two or more forecasts on file: "Of the 16 forecasts on file, the lowest is 48 and the highest is 93."
+- All of them show the same number: "The 3 forecasts on file are the same: 48."
+- One forecast on file, or none: no sentence.
+- An hour ahead that has no forecast is not counted. Only forecasts on file are.
+- The numbers are whole numbers, as the page shows a forecast. The lowest, the highest and "the same" are
+  decided on those.
+- The sentence stands in the answer's sheet, under the main number and above the sentence about India's
+  scale. It speaks of all forecasts on file, so it stays as it is when another hour is picked.
+- Transport Nagar-Nigdi and the saved copy get the same sentence, from their own forecasts.
+
+**2. In the record's glance: what the numbers say.** One sentence, under "How it has done so far" and above
+the bars.
+
+- 24 or more checked hours: "Over 606 checked hours the forecasts missed by 14.8 on average, less than “same
+  as now” with 15.7, and 75 readings in 100 fell inside the range, fewer than the aim of 80."
+- The model behind: "Over 606 checked hours the forecasts missed by 16.2 on average, more than “same as now”
+  with 15.7, and 75 readings in 100 fell inside the range, fewer than the aim of 80."
+- The two equal: "Over 606 checked hours the forecasts missed by 15.7 on average, as much as “same as now”,
+  and 75 readings in 100 fell inside the range, fewer than the aim of 80."
+- The range above its aim: the sentence ends "and 81 readings in 100 fell inside the range, more than the aim
+  of 80."
+- The range at its aim: the sentence ends "and 80 readings in 100 fell inside the range, which is the aim."
+- Fewer than 24 checked hours, also none: the test's numbers, in the same words. "In the test, over all 2,863
+  scored hours, the forecasts missed by 11.3 on average, less than “same as now” with 13.1, and 76 readings
+  in 100 fell inside the range, fewer than the aim of 80." It stands after the sentence that says how many
+  forecasts are checked so far.
+- The test's numbers are missing, or the record did not arrive: no sentence.
+- The words are decided on the numbers as the page shows them: the miss with one decimal, the readings in 100
+  as a whole number.
+- The sentence does not depend on the hours on file. It stands there also when no forecast is on file, and
+  the saved copy gets it with the copy's numbers.
+- It has no word of judgement. It says what the numbers say, also on a day when the model is behind.
+- In these examples 16.2, the second 15.7 of the equal case, 81 and 80 readings are made up, to show the
+  words. The other numbers are the saved copy's of 24 December and Nigdi's test.
+
+**3. While the page asks again: the line beside the button says so.**
+
+- From the press until the answer comes, the line beside "Ask again" says "Asking the service." These are the
+  page's own words for its first asking. The words are the same; the place is new.
+- When the answers come, the line says when they were asked, as before. When none comes, it says "The service
+  did not answer this time. The page still shows the last answers.", as before.
+- In the saved copy the button is "Try the live service", and the answer's sheet says "Asking the service."
+  then, as before.
+- A screen reader is told the line once, and then the line that follows it.
+
+**4. One wrong plural.** With exactly one forecast on file, the title over the chart reads "The next hour".
+Until now it read "The next 1 hours". On the new page only: the old page, kept as the way back, is not
+touched.
+
+How this is read for the build, for me to confirm when I see the result: only the title with the wrong plural
+changes. When hours ahead have no forecast, the title was right and stays, for example "1 of the next 3 hours
+has a forecast".
+
+**The rules of this round**, as in the first.
+
+- It is done by hand, and not with the design tool's commands. Nothing is installed and nothing is
+  downloaded. Searches are plain ones, with no background readers.
+- Every wording gets a test for every state. All Python tests and all frontend tests, the size limit, the walk
+  in Chrome, the look and the check of a clean copy must pass.
+- The documents are brought up to date in the same round, so that nothing is old after it goes live: the
+  README (what waits, the sizes from a new size file, any count), `CLAUDE.md`'s list and `docs/testing.md`.
+- Nothing of the eleven paths that deploy the API, and nothing of the hourly job's 16 files. The saved copy
+  itself stays as it is.
+- The work is on a new branch, `page-fixes-2`. Nothing is pushed and nothing is merged until I have seen the
+  result.
