@@ -3898,3 +3898,75 @@ before it gives up. No other sentence or number on the page changes.
 - The saved copy itself stays as it is: today is not a normal day at the source (2026-12-26 (6)).
 - The work is on a new branch, `page-fixes`. Nothing is pushed to main and nothing is merged until I have
   seen the result: a push to main deploys the live page.
+
+## 2026-12-31 (2) — the round of fixes is built on the branch `page-fixes`: what changed, what was checked, and what waits for me
+
+**Built, for me to look at. Not live, and not pushed.** The branch `page-fixes` is on my Mac alone. It changes
+29 files: 27 under `web/` and 2 under `docs/`. No file under `tests/` changed, none of the eleven paths that
+deploy the API, and none of the hourly job's 16 files.
+
+**What changed, point by point.**
+
+- **The button while the service wakes.** From the third second of a wait the page shows "Show a saved copy"
+  under the waking sentence, for Pashan, the station that has a saved copy. "Try again" is not shown then:
+  the page is still trying. A press opens the saved copy, and the question to the service is given up.
+- **1, asking again.** The rule that showed the page at 0.6 is gone. A screen reader is still told through
+  `aria-busy`. Nothing takes its place for the eye: see what waits for me, below.
+- **2, the chart.** The chart remembers the hour from before. A mouse still reads the hours it moves over, and
+  when it leaves, the hour from before is back. A click, or the end of a drag, keeps the hour under it. A touch
+  that the browser takes for a scroll gives the hour back; a tap, or a finger drawn along the chart and
+  lifted, keeps it. The keys choose as before. The walk found one more thing on a phone that no test without
+  a browser had shown: under a finger the browser's own slider moves too and says that its value changed, and
+  the chart took that for a choice. While a finger is down, only the place under it counts now.
+- **3, the saved copy's files.** They are fetched when the button appears: in the third second of a wait, or
+  when no answer came. A visit that gets its answers in time never fetches them, and neither does a station
+  without a saved copy. If the fetch fails all the same, a press is not lost: the page asks the service once
+  more and offers the button again.
+- **4, the count of seconds.** The words and their place are the same. The count is marked as not to be
+  announced (`aria-live="off"`), so the waking sentence is said once, and nothing that is announced changes
+  while the count runs. This is the markup the standard asks for; it was not heard in a screen reader.
+- **5, the focus.** The answer's sheet can take the focus (`tabindex="-1"`, so the Tab key never stops on
+  it). After "Try again", "Show a saved copy" and "Try the live service" the page puts the focus there.
+  "Ask again" stays on the page, and the focus stays on it.
+- **6, the sun.** The picture has no sun from 18:00 to 06:00 in India. The rule for night stands once now, and
+  the chart's shade and the picture share it.
+- **7, the address.** `?saved` is taken out whenever the page asks the live service at a visitor's word. A
+  station that stood beside it stays.
+- **8, the lines.** Small text has a widest line of its own, 28rem beside the 40rem of the other text, and the
+  seven rules that set a line of small text use it. Paragraphs, list items and captions ask the browser for
+  `text-wrap: pretty`. No sentence is changed. Two rows keep the full width, because they are not lines of
+  text: the key over the bars, and the row with the button "Ask again".
+
+**Checked on 31 December, on the last commit before this entry.**
+
+- Python: 573 passed, none skipped, with a local Postgres. The lint is clean, and the old page is up to date
+  with `page/`.
+- The frontend's five checks, as CI runs them: lint, type check, 231 tests (197 before the round), build,
+  size. JavaScript 84,577 bytes of 92,700 allowed, styles 4,095 of 4,500, typefaces 78,932 of 86,900. A first
+  visit loads 168,434 bytes; on 25 December it was 168,045 (`results/page_size_2026-12-25.txt`).
+- The walk in the Chrome on my Mac: 51 checks, none failed. 33 are from before and 18 are new. One commit
+  message of this branch says 13 new: that count was wrong.
+- The look: 19 pictures, no fault that axe can find, no message in the console.
+- The two new checks of the lines were tried by taking their style rules out on purpose: both failed, with
+  lines of up to 110 characters and with the lonely last words the review had found.
+- One existing test was changed, and not only tests added: the one for the slow answer looked for the waking
+  sentence as one piece of text. The sentence is two pieces in one paragraph now, so the test reads the
+  paragraph, and holds the same words.
+- Two of the walk's new checks were wrong at first: one read the page a moment too early, and one took the
+  large number of the answer for a line of its own. One picture showed a fault of the round itself: the
+  shorter line had put the two labels of the key over the bars one under the other. It was put back.
+
+**What waits for me, because it would need new words or a new look.**
+
+- While the page asks again, nothing shows it to the eye any more. A sign without words would be a new look
+  for a button, or a line of words a new sentence.
+- With a mouse an hour is kept by a click now. No sentence on the page says so. The hint over the chart,
+  "Move along the chart, or use the arrow keys, to read another hour.", is still true: moving reads.
+- If the saved copy's files cannot be fetched, the page has no words to say so. It asks the service again
+  and offers the button again.
+- If the connection is already gone when the button appears, its files cannot be fetched either. The button
+  works offline only when the connection went after it appeared.
+
+**Seen and left as it is, because it was not part of the round.** Text of the usual size keeps its line of
+40rem, which is up to about 90 characters. Choosing a station while the saved copy is shown does not take
+`?saved` out of the address, and "Show a saved copy" does not write it. The saved copy itself is unchanged.
