@@ -23,3 +23,9 @@
   font-size: var(--text-small);
   color: var(--ink-2);
 }
+
+/* the sentence beside the button: small text, so the shorter line; the row itself keeps the full measure,
+   and the button stays beside the sentence */
+.asked span {
+  max-width: var(--measure-small);
+}

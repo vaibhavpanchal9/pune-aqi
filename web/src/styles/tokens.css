@@ -50,8 +50,10 @@
   --gap-7: 56px;
   --gap-8: 88px;
 
-  /* the widest a line of text may be, and the widest the page may be */
+  /* the widest a line of text may be, and the widest the page may be. Small text gets a shorter line of
+     its own: at the full measure its lines ran past 100 characters, and a line reads best under 80. */
   --measure: 40rem;
+  --measure-small: 28rem;
   --page: 62rem;
   --radius: 10px;
 }

@@ -12,7 +12,7 @@
 }
 
 .intro {
-  max-width: var(--measure);
+  max-width: var(--measure-small);
   margin-top: var(--gap-2);
   color: var(--ink-2);
 }

@@ -32,6 +32,6 @@
 }
 
 .plain > p {
-  max-width: var(--measure);
+  max-width: var(--measure-small);
   padding: 0 0 var(--gap-2);
 }

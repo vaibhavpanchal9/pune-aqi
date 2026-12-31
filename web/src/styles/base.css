@@ -67,6 +67,14 @@ p {
   margin: 0;
 }
 
+/* No paragraph ends with one word alone on its last line: a browser that knows `pretty` breaks the lines
+   before it so that the last one holds more. Headings are balanced above, for the same reason. */
+p,
+li,
+figcaption {
+  text-wrap: pretty;
+}
+
 a {
   color: var(--green);
   text-underline-offset: 0.15em;

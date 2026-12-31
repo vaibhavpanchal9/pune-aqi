@@ -44,7 +44,7 @@
 
 .written {
   grid-area: written;
-  max-width: var(--measure);
+  max-width: var(--measure-small);
   font-size: var(--text-small);
   color: var(--ink-2);
 }
@@ -103,7 +103,7 @@
 
 /* what the names of the levels are, and are not: said once on the page, directly under the scale */
 .note {
-  max-width: var(--measure);
+  max-width: var(--measure-small);
   font-size: var(--text-small);
   line-height: 1.4;
   color: var(--ink-2);
