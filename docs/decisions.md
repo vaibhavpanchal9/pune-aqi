@@ -4090,3 +4090,90 @@ has a forecast".
   itself stays as it is.
 - The work is on a new branch, `page-fixes-2`. Nothing is pushed and nothing is merged until I have seen the
   result.
+
+## 2026-12-31 (5) — the second round is built on the branch `page-fixes-2`: what was built, what was checked, and what waits for me
+
+**Built, for me to look at. Not live, and not pushed.** The branch `page-fixes-2` is on my Mac alone. Against
+main it changes 30 files: 23 under `web/`, 2 under `tests/`, 2 under `docs/`, and `README.md`, `CLAUDE.md` and
+one new file in `results/`. None of the eleven paths that deploy the API is among them, and none of the
+hourly job's 16 files. The live page is still the one of (3).
+
+**What was built, point by point.** The words and their states are those of (4).
+
+- **1, under the main number.** One sentence gives the lowest and the highest forecast on file. It stands in
+  the answer's sheet, under the number and above the sentence about India's scale.
+- **2, the record's glance.** One sentence over the bars says what the numbers say. One function now picks
+  the record that the glance shows: the live one from 24 checked hours on, the test's before that. The bars
+  and the sentence both read it, so they cannot speak of different numbers. The bars show what they showed
+  before. The aim, 80, is one number in the code now. A test holds it to the words under the meter, to the
+  place of the upright mark, and to what the service says of its range ("80% interval").
+- **3, asking again.** The line beside "Ask again" says "Asking the service." until the answer comes. Two
+  things were built with it that I had not ordered:
+  - The line keeps the room it had. "Asking the service." is a short line where a long one stood. Without
+    the room, the button jumped away at the press: 333 pixels to the left at desktop width, and up and
+    sideways on a phone, where the page also got shorter. Measured in Chrome, in a trial on purpose.
+  - The busy mark for screen readers moved. It was on the whole main part (`aria-busy`). The standard says
+    that a screen reader "MAY ignore changes to content owned by that element" while it is marked busy, and
+    take them as one change afterwards (WAI-ARIA 1.2, aria-busy). The new line stands inside the main part.
+    So it might never have been read out, and (4) says that a screen reader is told the line. The mark is
+    now on the four parts that the new answers replace: the answer's sheet, the hours, the record and where
+    it loses. The line and its button are in no busy part. The way back is two lines in `web/src/App.tsx`;
+    the sentence of (4) about the screen reader would then not be sure.
+- **4, the title.** With one forecast on file and no hour ahead without one, the title over the chart reads
+  "The next hour". A title for hours with gaps is as it was, as (4) read it.
+
+**The page's words now.** `approved.json` holds 41 pieces, 29 before: three for the sentence under the
+number, eight for the record's sentence, and the title "The next hour". `fixed.json` is unchanged: 84
+sentences. `changes.json` has one more rewording, "The next 1 hours" to "The next hour".
+
+**Tests that knew the old behaviour were changed, and not only tests added.** Each is as strict as before.
+
+- The test that lets the old page judge the new one (`same-words.test.ts`) sets the one title aside, after
+  it has seen that the old page writes exactly "The next 1 hours" there. Everything else must be the same.
+- The Python test that names the old page's wrong plurals (`tests/test_web_text.py`) names four now, and
+  checks that the old page's script really builds this title.
+- The test and the walk's check of the first round that read the busy mark on the main part read it at the
+  new place.
+- The list of the rules for small text (`lines.test.ts`) has one more rule, the line under the number. The
+  test of the README's sizes reads the new size file.
+
+**Checked on 31 December, on the last commit before this entry (acdef86), in a clean copy of the committed
+files.**
+
+- Python: 573 passed, none skipped, with a local Postgres. No Python test is new, and none was renamed. The
+  lint is clean, and the old page is up to date with `page/`.
+- The frontend's five checks, as CI runs them: lint, type check, 279 tests, build, size. 231 tests were
+  there before, and 48 are new: 11 for point 1, 22 for point 2, 10 for point 3 and 5 for point 4.
+- The size: JavaScript 85,156 bytes of 92,700 allowed, styles 4,110 of 4,500, typefaces 78,932 of 86,900. A
+  first visit loads 169,026 bytes, 592 more than the live page (`results/page_size_2026-12-31_round_2.txt`;
+  the file of the first round stays as it is).
+- The walk in the Chrome on my Mac: 71 checks, none failed. 51 are from before and 20 are new. It reads each
+  new sentence off the built page in each of its states, and checks the button's place and what Chrome hands
+  to a screen reader while the page asks again.
+- Two trials on purpose. Without the room that the line keeps, both checks of the button fail. With the busy
+  mark back on the main part, the check of the screen reader fails.
+- The look: 27 pictures, 19 from before and 8 new. No fault that axe can find, and no message in the console.
+- The build of the clean copy is the build in the repository's folder, file for file. The numbers in the
+  new size file are what the size script prints on it.
+- No saved answer is changed, and the old page is not touched.
+- Five of the walk's new checks were wrong at first, and two of the new tests: each time the fault was in
+  the check and not in the page.
+
+**What could not be checked.** What a screen reader says aloud was not listened to. Checked is what Chrome
+hands to it: the line is a polite status, and no part around it is marked busy. Other browsers were not
+looked at.
+
+**What waits for me.** Two things that this round found and did not change. Both show only when exactly
+one forecast is on file.
+
+- The chart tells a screen reader "Forecast and range for the next 1 hours.": the same wrong plural, in the
+  chart's own words. My yes of (4) was for the title alone.
+- The chart draws that one hour at its left edge. The hour's label is written over the unit in the corner,
+  no hour is named along the bottom, and the rest of the chart is empty. The chart's code was not touched
+  in this round, so the live page draws it the same way. The look has a picture of this state now.
+
+The three open points of (2) still wait: a sentence that a click keeps an hour, words for a saved copy
+whose files cannot be fetched, and the button without a connection before it appeared.
+
+**Seen and left as it is.** While the page asks again and the server sleeps, the line says "Asking the
+service." for the whole wait, up to 75 seconds, and not that the service is waking. That is (4) as decided.
