@@ -4216,3 +4216,66 @@ new last commit, before anything is pushed.
 6. The entry of going live is written and pushed to main, if only documents change in it.
 7. Last, when it is shown that main contains both branches, `page-fixes` and `page-fixes-2` are deleted, on
    my Mac and on GitHub.
+
+## 2026-12-31 (7) — the second round is live: the two runs, the times, and what was checked
+
+**Live since 31 December 2026, 23:03 Indian time.** GitHub Pages serves the build of commit `e629b8c`, the
+last commit of the branch `page-fixes-2` ((4), (5), (6)). All times here are Indian time.
+
+**The last wording, (6), before the push.**
+
+- It was built in commit `7176845`: with one forecast on file the chart tells a screen reader "Forecast and
+  range for the next hour." It has two new unit tests and one new check of the walk.
+- One older check of the walk failed once while this was built: "Enter on Ask again asks again, and the page
+  stays". It read the line beside the button at once after the press, and since point 3 of (4) that line says
+  "Asking the service." for a moment. It had passed four times before, by timing. It waits for the answers
+  now, and so does the one unit test that read the line the same way. After that the walk passed three times
+  in a row, and the unit tests eleven times, six of them at the same time.
+- The sizes of this build are in a new file, `results/page_size_2026-12-31_round_2b.txt`: a first visit loads
+  169,055 bytes, 85,186 of them JavaScript, and that is 621 more than the page of (3). The file `round_2` of
+  (5) stays as it is: it is the build before this wording.
+- The check of a clean copy passed on `e629b8c`: 573 Python tests, none skipped; 281 frontend tests; the size
+  inside its limits; the walk with 72 checks, none failed; the look with 27 pictures; the build file for file
+  as in the repository's folder. Against the main of (3) the branch changed 31 paths: none of the eleven that
+  deploy the API, none of the hourly job's 16 files, no saved answer, and nothing of the old page.
+
+**How it went live.**
+
+- 22:43: the branch `page-fixes-2` was pushed to GitHub. That deployed nothing, and no run started by itself.
+- 22:49 to 22:52: CI on the branch, started by me by hand. Run 53007111375 (number 51), on `e629b8c`: the
+  four jobs green (the tests on Python 3.12 and on 3.14, the image, the frontend), the deploy skipped.
+- Before the push of main I asked for a look at the clock: the Python tests must not run across a full hour
+  (`docs/testing.md`, "the turn of an hour"). In run 51 they had run from 48 seconds to 3 minutes 31 seconds
+  after the start of the run. It was 22:57: a push then would have put them across 23:00. So the push
+  waited until 23:00 had turned.
+- 23:01: main was moved forward to `e629b8c`, by a fast-forward, and pushed.
+- 23:01 to 23:03: CI on main. Run 53008887952 (number 52), on `e629b8c`: all five jobs green. The Python
+  tests ran from 23:01:50 to 23:03:24. The deploy job ran from 23:03:30 to 23:03:40.
+
+**Checked afterwards.**
+
+- GitHub Pages serves all 16 files of this build byte for byte, the source maps too: asked at 23:05. The
+  script and the styles of the build before it answer 404.
+- The API was not rebuilt. It still reports the commit of the launch, `2f5f93f`: asked at 23:05.
+- In Chrome both stations show and the console is empty. The page asked 14 addresses: 7 of its own and 7 of
+  the API. The saved copy's files were not fetched, because the service answered in time.
+- A press on "Ask again" on the live page: the line said "Asking the service." and then when the answers
+  were from. It changed twice, the button stayed in its place, and the busy mark was on the parts that are
+  renewed and not on the whole main part.
+- At that moment neither station had a forecast on file: the source was late. So the page said "No forecast
+  is on file for the hours ahead." for both. Of the new words it showed the record's sentence: for Pashan
+  the live record's, over 617 checked hours, and for Nigdi, with 5 hours checked, the test's. The sentence
+  under the number, the title "The next hour" and the chart's words could not be seen live then. They are in
+  the files that are served, and the walk had read them off the same build.
+- The first hourly job on the new main ran at 23:31 and was green.
+
+**The documents** were brought up to date on the branch, before it went live ((5), (6)): the README,
+`CLAUDE.md`, `docs/testing.md` and `web/README.md`. With this entry `CLAUDE.md` says that the second round is
+live, and names this entry.
+
+**The branches.** main contains `page-fixes` and `page-fixes-2`: neither has a commit that main lacks, on my
+Mac and on GitHub. After this entry is pushed both are deleted in both places, as I said in (6). The branch
+`launch` on my Mac is not part of this and stays as it is.
+
+**What waits for me** is unchanged: the drawing of the chart with one forecast on file, where the hour's label
+is written over the unit, and the three points of (2).

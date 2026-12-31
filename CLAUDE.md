@@ -26,10 +26,11 @@ Read the README and the newest entries of the decisions log before changing how 
   One round of fixes is live since 31 Dec 2026 (commit 5e71aba): "2026-12-31" (what changed and by which
   rules; it changes two sentences of "2026-12-24 (9)"), "2026-12-31 (2)" (what was built, and what waits for
   a decision) and "2026-12-31 (3)" (how it went live).
-  A second round followed it, built on the branch `page-fixes-2`: "2026-12-31 (4)" (two new sentences, a
+  A second round is live since 31 Dec 2026, 23:03 (commit e629b8c): "2026-12-31 (4)" (two new sentences, a
   sign while the page asks again and one wrong plural, with every wording for every state),
-  "2026-12-31 (5)" (what was built and checked, and what waits for a decision) and "2026-12-31 (6)" (one
-  more wording, the chart's own words for one forecast, and the route to live).
+  "2026-12-31 (5)" (what was built and checked, and what waits for a decision), "2026-12-31 (6)" (one
+  more wording, the chart's own words for one forecast, and the route to live) and "2026-12-31 (7)" (how it
+  went live).
   Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
 - **33 Python files are in the package `aqi/`** (`docs/decisions.md`, "2026-12-26", with the table from old name
   to new name): in `tools`, `explore`, `modelling`, `rule_w` and `rule_s`, and `aqi/frozen.py`. They are started
