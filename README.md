@@ -498,10 +498,11 @@ the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2
   cookies and no logins. While the API wakes up the page says so, and its saved copy of real answers
   is always marked as saved. It asks `/status`, a second name for `/health`, because content blockers
   stop a web page from asking any address that starts with `onrender.com/health`.
-- **The new page is heavier than the old one.** A first visit loads 168,045 bytes, counted as a browser
-  receives them: 84,219 of JavaScript and 78,932 of typefaces among them. The old page was one hand-written
-  file of 71,305 bytes ([results/page_size_2026-12-25.txt](results/page_size_2026-12-25.txt)). CI fails when
-  the build grows past its limits, which are these sizes plus a tenth.
+- **The new page is heavier than the old one.** A first visit loads 168,434 bytes, counted as a browser
+  receives them: 84,577 of JavaScript and 78,932 of typefaces among them. The old page was one hand-written
+  file of 71,305 bytes ([results/page_size_2026-12-31.txt](results/page_size_2026-12-31.txt), the build of
+  31 December 2026). CI fails when the build grows past its limits, which are the sizes of 25 December 2026
+  plus a tenth ([results/page_size_2026-12-25.txt](results/page_size_2026-12-25.txt)).
 - **CI on every push of code to main.** Lint, the whole test suite on Python 3.12 and 3.14 with a Postgres
   started for the job, a coverage floor, the image build, and the frontend's lint, type check, tests, build and
   size limit ([docs/testing.md](docs/testing.md)). It also runs for a pull request, and on any branch when it is
