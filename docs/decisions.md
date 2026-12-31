@@ -3854,3 +3854,47 @@ and the API's status was `upstream_lag` (the second gap, (3)).
 **Where the numbers come from.** The questions and their printouts are kept outside the repository, in
 `../pune-aqi-backups/normal_day_2026-12-26/`. No script of the repository wrote these numbers into `results/`,
 so by the rule for the README none of them goes there.
+
+## 2026-12-31 — the page: one small round of fixes after two reviews; "Show a saved copy" is shown while the service wakes
+
+**The decision** (Vaibhav, 31 December). I read two reviews of the live page, made on my Mac today with the
+design tool Impeccable: a design critique and a technical audit. Both only report. They are kept on my Mac and
+are not in the repository. I want one small round of fixes on the page now. Everything else in the two reports
+stays as it is.
+
+**One change of what the page shows, and my one yes for words.** While the service wakes, the page shows the
+approved button "Show a saved copy" from the third second on, for a station that has a saved copy. The words
+are the same; the place is new. This changes my decision of 2026-12-24 (9). That entry says: "While the page
+has no answers, it shows the answer's place and the credits, and no other part", and the button stood only
+under "The service did not answer." Why: after a quiet spell the free host needs about 20 seconds to start,
+and sometimes longer. For that time a visitor had nothing to look at, and the page waits up to 75 seconds
+before it gives up. No other sentence or number on the page changes.
+
+**Eight fixes that change no words.**
+
+1. While the page asks again, the text stays at full strength. Until now the whole page was shown paler, and
+   its text fell below the contrast the page holds everywhere else (4.5 to 1).
+2. On the chart, a touch that turns into a scroll, or a mouse that leaves without a click, does not pick an
+   hour.
+3. The saved copy's files are fetched when its button appears, so that the button also works offline. This
+   changes one more sentence of 2026-12-24 (9): "The new page loads its copy only when a visitor asks for it".
+   The files are still not part of what a first visit loads when the service answers in time.
+4. A screen reader is not read the waiting sentence again every second.
+5. After "Try again", "Show a saved copy" and "Try the live service", the keyboard's focus moves to the
+   answer's sheet.
+6. The picture of the air shows no sun for a night hour.
+7. `?saved` leaves the address after "Try the live service".
+8. Small text gets a shorter widest line, and no paragraph ends with a single word alone on its last line: in
+   the styles only.
+
+**The rules of this round.**
+
+- It is done by hand, under this project's rules, and not with the tool's fixing commands. Nothing is
+  installed and nothing is downloaded.
+- Each fix gets a test. All Python tests and all frontend tests, the size limit, the walk in Chrome and the
+  check of a clean copy must pass.
+- Only files under `web/`, `tests/` and `docs/` change. Nothing of the eleven paths that deploy the API, and
+  nothing of the hourly job's 16 files.
+- The saved copy itself stays as it is: today is not a normal day at the source (2026-12-26 (6)).
+- The work is on a new branch, `page-fixes`. Nothing is pushed to main and nothing is merged until I have
+  seen the result: a push to main deploys the live page.
