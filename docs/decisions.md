@@ -4279,3 +4279,144 @@ Mac and on GitHub. After this entry is pushed both are deleted in both places, a
 
 **What waits for me** is unchanged: the drawing of the chart with one forecast on file, where the hour's label
 is written over the unit, and the three points of (2).
+
+## 2027-01-01 — the report of 8 January runs without any AI: I run it by hand, once; its words for every case; the tag v2.0 comes right after it
+
+**The reason** (Vaibhav, 1 January 2027). From 4 January I have no Claude, and I am not sure about Claude Code.
+So the report of rule L must run without any AI: I type a few commands myself. Everything it needs is prepared
+now and tested on made-up numbers. Nothing of the live service changes, and no word on the page.
+
+**a. The report, as decided before the launch** (2026-12-18 (16), 2026-12-21 (5), 2026-12-23 (3),
+2026-12-25 (3)).
+
+- The hours are Nigdi's target hours from 24 December 2026 00:00 to 6 January 2027 23:00 Indian time: 336
+  hours.
+- An hour counts if Nigdi's model wrote a forecast for it and OpenAQ gives a final value above 0 and below
+  985.
+- The truth is OpenAQ's final values, not our table. They are asked once and frozen outside git before any
+  miss is worked out.
+- Our own forecasts for these hours are exported from our table and frozen in git.
+
+**b. New: I run it myself, by hand,** on 8 January 2027 or on a later day. It runs once.
+
+- The script refuses to run before 8 January 2027, 00:00 Indian time, and it refuses a second run.
+- It has a dry run that I can start on any day. The dry run checks that `.env` has what is needed, that the
+  database answers, and how many forecasts are in the window. It works out no miss.
+- The script needs no Docker. It prints no reading and no secret. If any step fails, it changes nothing.
+
+**c. New: with fewer than 24 counted hours the report gives counts only, and no average.** That is the page's
+rule of 24 (2026-12-24 (6)): over a few hours an average, with the forecasts that are public, gives single
+readings away.
+
+**d. New: the README's words for each case.** They are fixed here. On the day the script fills in numbers
+only. A place for a number stands in braces.
+
+Until the report is run, the README says:
+
+> **The report has not been run yet.** Vaibhav runs it by hand, once, on 8 January 2027 or on a later day ([docs/runbook_8_jan.md](docs/runbook_8_jan.md)). With fewer than 24 counted hours it gives counts and no average.
+
+After the run, every case begins with the same sentences:
+
+> **The report was run on {day}** ([results/rule_l.txt](results/rule_l.txt)). Of the 336 hours, Nigdi's model had written a forecast for {forecasts}.
+
+With one counted hour or more, this follows:
+
+> For {counted} of them OpenAQ gave a final value that counts, above 0 and below 985.
+
+24 counted hours or more. Then the averages follow:
+
+> Over these {counted} hours the forecasts missed by {mae} µg/m³ on average, and forecast minus reading was {bias} on average. The 80% band held {inside} of the readings and was {width} µg/m³ wide on average.
+
+and after them one of two sentences about "same as now", which needs a final value 24 hours before the hour
+too. If 24 or more of the counted hours have one:
+
+> For {both} of these hours OpenAQ also gave a value that counts for the hour 24 hours before. On those the forecasts missed by {mae_both} and "same as now" by {same}.
+
+If fewer than 24 have one:
+
+> For {both} of these hours OpenAQ also gave a value that counts for the hour 24 hours before. That is fewer than 24, so no average is given for "same as now".
+
+Fewer than 24 counted hours, but at least one. Then this follows, and no number about the forecasts:
+
+> That is fewer than 24, so the report gives counts and no average: over so few hours an average would give single readings away.
+
+No counted hour. Then the first sentences are followed by:
+
+> For none of them did OpenAQ give a final value that counts, above 0 and below 985. So the report gives counts and no average.
+
+One more number in the README changes on the day: how many files `python -m aqi.frozen` checks, because two
+files are frozen by the run.
+
+**e. New: the tag v2.0 is set after the report is pushed.** The repair of the early-saved hours and the move
+of the 13 live files are not part of v2.0. The README names them as not built. This changes the order of
+four earlier entries:
+
+- 2026-12-18, first entry: the repair was to come "before the tag v2.0". It comes after the tag now.
+- 2026-12-18 (16), last sentence: the same.
+- 2026-12-21 (5): the repair, and with it the small gap in "stored before its hour", were to be closed
+  before the tag v2.0. Both come after the tag now.
+- 2026-12-23 (3): what waited was "the report, the repair, the tag". It is now: the report, then the tag.
+  After the tag, and not part of v2.0: the repair, the decision on `/stats` and the move of the 13 live files,
+  which stay with the API's deploy in January (2026-12-24 (5), 2026-12-25 (8)).
+
+It also changes 2026-12-18 (16) and 2026-12-23 (3) in one more point, through b: the check was fixed on
+8 January alone. It may now also be a later day, and the report says on which day it was run.
+
+**How this is read for the build, for me to confirm when I see the result.**
+
+- **One run does all of it**, in this order: export our forecasts; ask OpenAQ once; write both files and
+  work out their sha256; only then work out any miss; then write the result file, the README's words, the
+  lines in `data/SHA256SUMS` and `data/README.md`, and a log entry. 2026-12-18 (16) wanted the sha256 in the
+  log and in `data/SHA256SUMS`, committed and pushed, before any error is worked out. On a day without any
+  AI there is one run and one commit: the fingerprints are committed together with the result. That the
+  files are frozen before any miss is worked out is held by the script's order, and by a test of that order.
+- **The files.** The script is `aqi/rule_l/rule_l.py`: `python -m aqi.rule_l.rule_l --dry-run` and `--run`.
+  OpenAQ's values go to `data/rule_l/openaq_12236457.csv`, which git ignores. Our forecasts go to
+  `data/rule_l_forecasts_12236457.csv`, which is in git: forecasts only, no measured value. The result is
+  `results/rule_l.txt`: counts and averages, and no single reading and no single miss.
+- **What OpenAQ is asked:** Nigdi's hours from 23 December 2026 00:00 to 6 January 2027 23:00 Indian time.
+  That is the 336 hours and the 24 before them, which "same as now" needs.
+- **The numbers**, with 24 counted hours or more: the MAE, the average of forecast minus reading, the share
+  of readings inside the 80% band and the band's average width, as in the live record. "Same as now" says
+  that an hour will be like the hour 24 hours before. It is worked out on the counted hours whose hour
+  24 hours before also has a final value above 0 and below 985, with the model's MAE on the same hours beside
+  it. The rule of 24 holds for that average too. Misses are written with three decimals, shares with three,
+  the width with one, and the README carries them as the result file has them.
+- **Also in the result file, as 2026-12-25 (3) said:** the table that was worked out on 25 December
+  (`docs/data_quality.md`), span by span, beside the hours that really got a forecast. Counts only.
+- **If a step fails,** nothing in the repository is changed. One thing can stay: once OpenAQ has answered,
+  its values are on my Mac, outside git, with their sha256. A second try reads that file and does not ask
+  OpenAQ again. So OpenAQ is asked once, also when a later step failed.
+- **The refusals:** before 8 January 2027, 00:00 Indian time; when `results/rule_l.txt` is there already;
+  when one of the files it will write has a change that is not committed; and anywhere but on the branch
+  main.
+- **The log entry of the day** is written by the script from this form, with the day, the two sha256 and the
+  counts filled in:
+
+  > ## {date} — the report of rule L is run: Nigdi's live forecasts against OpenAQ's final values
+  >
+  > **Run once, by hand** (Vaibhav, {day}), with `python -m aqi.rule_l.rule_l --run`, as fixed on 1 January 2027 (2027-01-01).
+  >
+  > **Frozen before any miss was worked out.** OpenAQ was asked once, on {asked}, for Nigdi's hours from 23 December 2026 00:00 to 6 January 2027 23:00 Indian time. That file stays out of git. Our own forecasts for the 336 hours were exported from the table of forecasts.
+  >
+  > `{sha_values}  data/rule_l/openaq_12236457.csv`
+  >
+  > `{sha_forecasts}  data/rule_l_forecasts_12236457.csv`
+  >
+  > **The counts.** Of the 336 hours, {forecasts} have a forecast of Nigdi's model, and {counted} of those have a final value above 0 and below 985.
+  >
+  > **The result** is in `results/rule_l.txt` and in the README, in the words fixed on 1 January 2027. {case}
+  >
+  > **What comes next:** the commit and the push of the report, then the tag v2.0 (`docs/runbook_8_jan.md`).
+
+  The last sentence of "The result" is one of three: "With {counted} counted hours the report gives
+  averages.", "With {counted} counted hours, fewer than 24, the report gives counts and no average.", or
+  "No hour counts, so the report gives counts and no average."
+
+**The rules of this round.**
+
+- This entry comes before any code. Then the script, with tests on made-up numbers for every case.
+- `docs/runbook_8_jan.md` says every command of the day in simple words, what I should see, how I check the
+  result myself, and what to do when a step fails.
+- Nothing of the hourly job's 16 files and nothing of the eleven paths that deploy the API. No deploy.
+- The work is on the branch `report-8-jan`. Nothing is pushed and nothing is merged until I have seen it.
