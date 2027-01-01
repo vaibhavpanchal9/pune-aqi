@@ -263,6 +263,10 @@ git status --short
 You should see nothing after the last command. Do not touch `data/rule_l/`. Then you may start the run
 again: it reads OpenAQ's saved answer and gives the same numbers. If the same check fails twice, stop.
 
+**A file whose name ends in `.unfinished`.** If `git status --short` shows one, the run was cut off while it
+wrote, for example by a closed window. It is a half-written copy, and the real file beside it is as it was.
+Delete it with `rm` and its name, then go on with "A check in part 4 does not fit".
+
 **The push is refused.** If git says `fetch first` or `rejected`: type `git pull`, then `git push origin main`
 again. If it asks for a name or a password, or does nothing for a minute: press Ctrl and C, and try again.
 

@@ -123,25 +123,30 @@ def copy_of_the_repository(root):
 
 def as_before_the_run(root):
     """Once the report has been run, the repository's files hold it, and these tests still have to pass: they run
-    in CI at every push. So the copies are put back: the README says again that the report has not been run, the
-    two files are out of the list of frozen files and of its table, and the log is without the day's entry."""
+    in CI at every push. So the copies are put back, each file on its own: the README says again that the report
+    has not been run, the two files are out of the list of frozen files and of its table, and the log is without
+    the day's entry. A file that is as before the run already is left as it is."""
     readme = (root / rule_l.README).read_text(encoding="utf-8")
     head, between, tail = rule_l.readme_place(readme)
-    if " ".join(between.split()) == rule_l.NOT_RUN:
-        return root                                           # the report has not been run: nothing to put back
+    if " ".join(between.split()) != rule_l.NOT_RUN:
+        count = int(re.search(r"`python -m aqi\.frozen` checks all (\d+)\.", readme).group(1))
+        readme = head + rule_l.START + "\n" + rule_l.wrapped(rule_l.NOT_RUN) + "\n" + rule_l.END + tail
+        readme = readme.replace(rule_l.FROZEN_COUNT.format(count=count), rule_l.FROZEN_COUNT.format(count=count - 2))
+        (root / rule_l.README).write_text(readme, encoding="utf-8")
     listed = rule_l.list_of((root / rule_l.SUMS).read_text(encoding="utf-8"))
-    now, then = (rule_l.FROZEN_COUNT.format(count=count) for count in (len(listed), len(listed) - 2))
-    readme = head + rule_l.START + "\n" + rule_l.wrapped(rule_l.NOT_RUN) + "\n" + rule_l.END + tail
-    (root / rule_l.README).write_text(readme.replace(now, then), encoding="utf-8")
-    for name in (rule_l.VALUES, rule_l.FORECASTS):
-        del listed[name]
-    (root / rule_l.SUMS).write_text(rule_l.list_text(listed), encoding="utf-8")
-    rows = (root / rule_l.DATA_README).read_text(encoding="utf-8").split("\n")
+    if {rule_l.VALUES, rule_l.FORECASTS} & set(listed):
+        for name in (rule_l.VALUES, rule_l.FORECASTS):
+            listed.pop(name, None)
+        (root / rule_l.SUMS).write_text(rule_l.list_text(listed), encoding="utf-8")
+    table = (root / rule_l.DATA_README).read_text(encoding="utf-8")
     mine = ("| `rule_l_forecasts_12236457.csv` |", "| `rule_l/openaq_12236457.csv` |")
-    (root / rule_l.DATA_README).write_text("\n".join(row for row in rows if not row.startswith(mine)), encoding="utf-8")
+    without = "\n".join(row for row in table.split("\n") if not row.startswith(mine))
+    if without != table:
+        (root / rule_l.DATA_README).write_text(without, encoding="utf-8")
     log = (root / rule_l.LOG).read_text(encoding="utf-8")
     entry = re.search(r"^## \d{4}-\d\d-\d\d(?: \(\d+\))? — the report of rule L is run: .*?(?=^## |\Z)", log, re.M | re.S)
-    (root / rule_l.LOG).write_text(log[:entry.start()].rstrip("\n") + "\n" + log[entry.end():], encoding="utf-8")
+    if entry:
+        (root / rule_l.LOG).write_text(log[:entry.start()].rstrip("\n") + "\n" + log[entry.end():], encoding="utf-8")
     return root
 
 
@@ -377,6 +382,8 @@ def test_the_run_writes_the_result_and_every_check_of_the_repository_still_holds
     as_before_the_run(repo)
     assert all((repo / name).read_bytes() == before[name] for name in (rule_l.SUMS, rule_l.LOG, rule_l.DATA_README))
     assert words_of(repo) == " ".join(before[rule_l.README].decode().split())
+    once = files_in(repo)
+    assert files_in(as_before_the_run(repo)) == once           # put back a second time: nothing more changes
 
 
 def test_our_forecasts_go_into_git_as_they_were_written_and_hold_no_measured_value(repo):
@@ -624,6 +631,7 @@ def test_the_dry_run_says_that_everything_is_ready_changes_nothing_and_works_out
 
 
 def test_the_dry_run_names_everything_that_is_not_ready(repo):
+    readme = (repo / rule_l.README).read_text(encoding="utf-8")
     world = World(repo, *made_up(30))
     world.branch, world.changed = "report-8-jan", " M README.md"
     (repo / rule_l.RESULT).write_text("there already\n", encoding="utf-8")
@@ -652,8 +660,7 @@ def test_the_dry_run_names_everything_that_is_not_ready(repo):
     assert "       two forecasts are for the same hour: the table has one forecast of a model for each hour" in twice.shown().splitlines()
     assert twice.said[-1] == "NOT READY: 2 of the lines above say NO. Put that right, then start the dry run again."
     none_yet = World(repo, [], {}, now=pd.Timestamp("2026-12-24T09:00:00+05:30"))
-    (repo / rule_l.README).write_text((ROOT / rule_l.README).read_text(encoding="utf-8"), encoding="utf-8")
-    as_before_the_run(repo)
+    (repo / rule_l.README).write_text(readme, encoding="utf-8")       # the README with its place for the words, again
     none_yet.branch = "report-8-jan"
     assert none_yet.dry_run({"OPENAQ_KEY": "k", "DATABASE_URL": "d"}) == 1
     assert "ok  Nigdi's model (v3) has 0 forecasts in the window, each for another one of the 336 hours, and each is as the run needs it" in none_yet.said
