@@ -4420,3 +4420,74 @@ It also changes 2026-12-18 (16) and 2026-12-23 (3) in one more point, through b:
   result myself, and what to do when a step fails.
 - Nothing of the hourly job's 16 files and nothing of the eleven paths that deploy the API. No deploy.
 - The work is on the branch `report-8-jan`. Nothing is pushed and nothing is merged until I have seen it.
+
+## 2027-01-01 (2) — the report script is built on the branch `report-8-jan`: what was built, what was checked, and what waits for me
+
+**Built, for me to look at. Not pushed, and not merged.** The branch `report-8-jan` is on my Mac alone.
+Against main it changes 11 files: two in `aqi/rule_l/`, `tests/test_rule_l.py`, `tests/test_readme.py`,
+`docs/runbook_8_jan.md`, `docs/testing.md`, this log, `README.md`, `CLAUDE.md`, `data/README.md` and
+`.gitignore`. None of the eleven paths that deploy the API is among them, none of the hourly job's 16 files,
+and nothing of the page. Nothing is deployed.
+
+**What was built.**
+
+- **The script,** `aqi/rule_l/rule_l.py`, as the first entry of today describes it. `--dry-run` for any day,
+  `--run` once.
+- **The README** has the place for the report's words. Until the run it says that the report has not been
+  run. It names the new order: the report, then the tag v2.0, and after the tag the repair of the early-saved
+  hours and the move of the 13 live files.
+- **`data/README.md`** has the table for the frozen forecasts, and `.gitignore` lets that one file into
+  git. OpenAQ's values stay in `data/rule_l/`, which git ignores.
+- **The runbook,** `docs/runbook_8_jan.md`: every command of the day, what I should see, how I check the
+  result, the commit, the push, the tag, and what to do when a step fails.
+- **23 tests** on made-up numbers, in `tests/test_rule_l.py`. They try every case, every refusal, a failure
+  at each step and the dry run, on copies of the real README, the real list of frozen files and the real log.
+
+**The dry run was run twice on 1 January, each time with my yes.** It changed nothing.
+
+- Everything the run needs is there. The database answers through `API_DATABASE_URL`, the role that can only
+  read. OpenAQ answers with my key.
+- One line said NO, as it should on a branch: the branch is not main.
+- Nigdi's model had 5 forecasts in the window, for 29 December 15:00 to 30 December 16:00. Nine of the 14
+  days were over. So the report may well come out as in c: counts and no average.
+- After the first run the dry run was made stronger: it reads our forecasts with the run's own question and
+  puts them through the run's own check. The second run tried that on the real table: each forecast is as
+  the run needs it.
+
+**Checked on 1 January, on the last commit before this entry (cec6024), in a clean copy of the committed
+files.**
+
+- Python: 596 passed, none skipped, with a local Postgres. 573 were there before and 23 are new, all in
+  `tests/test_rule_l.py`. The lint is clean, the old page is up to date with `page/`, and the README's tables
+  of December are as the script writes them.
+- **Four rehearsals of the real run,** each in a clean copy, on made-up forecasts and made-up values: 200
+  counted hours; 30 counted hours of which too few have a value 24 hours before; 5 counted hours; none. In
+  each the run ended well, and git saw exactly the six files that the runbook names. Then OpenAQ's values were
+  taken out of the copy, because CI does not have them, and every Python test was run on that state: 596
+  passed each time. So the tests that CI runs after my push on the day pass in every case.
+- **The rehearsals found a fault before the day.** On the state after the run one new test failed, in all
+  four cases: it put its copy back a second time, and its helper could not do that. The script was right. The
+  helper is repaired and has a test. Without the rehearsals CI would have been red after the push of the
+  report, on a day without help.
+- The frontend's checks were not run: nothing under `web/` changed.
+
+**What went wrong on the way, and is not from this work.**
+
+- My plain run of all tests takes ten minutes on my Mac, not two as the runbook first said. The runbook now
+  names a short set of 91 tests, half a minute, which are the tests that read the files the run changes.
+- For a while the Mac was under heavy load from programs that are not part of this work. One test of the
+  API failed once in a slow rehearsal: it sets its hours when its file is read and allows about three minutes
+  until they are checked. The check now runs that file first. It passed in every run after that.
+
+**What could not be checked.** The real run itself: it runs once. Tried for real are the settings, the
+connection to the database, the reading of our forecasts and the key for OpenAQ. Not tried for real: the one
+question to OpenAQ for the hours, which goes through the same code as the hourly job's question every hour,
+and the writing of the real files, which was tried on copies and in the rehearsals.
+
+**What waits for me.**
+
+- My yes or no to the points under "How this is read for the build" in the first entry of today. Above all:
+  the fingerprints are committed together with the result, where 2026-12-18 (16) wanted them committed and
+  pushed before any error is worked out.
+- The merge into main. It starts CI, and CI puts the same page up again: no file under `web/` changed.
+- On 8 January or later: the runbook.
