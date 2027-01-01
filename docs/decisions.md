@@ -4574,3 +4574,36 @@ me. They are not mine until I have read them.
 deploys nothing. I start CI on it by hand. When it is green, with four jobs and the deploy skipped, main
 moves forward to it, fast-forward only, after a look at the clock, and is pushed. Then I do parts 1 and 2 of
 the runbook myself, by hand.
+
+## 2027-01-01 (4) — built and checked after my answers: the run writes seven files, and the branch goes to GitHub
+
+**Built**, as the entry before fixed it. Not on main yet.
+
+- The run writes the two new places in the fixed words, and `CLAUDE.md` is its seventh file. A missing mark
+  stops it before anything is changed.
+- The dry run has 20 lines that start with `ok` when everything is ready. It had 17.
+- One new test: 24 tests for the report, and 597 Python tests in all. It found a sentence that the search
+  had missed, a description of a test in `docs/testing.md`. That sentence is true before and after, so the
+  test now looks for the exact claim.
+- The runbook has the new words about the key, the seven files and the new counts.
+
+**Checked on 1 January, on the commit before this entry (16eae5b), in a clean copy of the committed files.**
+
+- 597 Python tests passed, none skipped, with a local Postgres. The lint is clean, the old page is up to
+  date with `page/`, and the README's tables of December are as the script writes them.
+- The four rehearsals of the real run on made-up numbers were run again, with 200, 30, 5 and 0 counted
+  hours. Each ended well, git saw exactly the seven files, and all 597 tests passed on the state after the
+  run, with OpenAQ's values taken out as CI will not have them.
+- On my Mac without Docker, as on the day: 548 passed, 49 skipped.
+
+**Two things I asked, and what the files say.**
+
+- The seven files that the run writes are none of the eleven paths that deploy the API (`render.yaml`) and
+  none of the hourly job's 16 files.
+- The hourly job does not read `data/SHA256SUMS`. That file is read by `aqi/frozen.py`, by
+  `aqi/rule_l/rule_l.py` and by four test files, and the hourly job loads nothing from `aqi/`.
+- The push of the report on the day does start CI: `data/SHA256SUMS` and the file of our forecasts are not
+  documents. CI then puts the same page up again, and the API is not built again.
+
+**What waits for me:** to read the README's words for the three cases and the words of the two new places;
+CI on the branch, which I start by hand; then main; then parts 1 and 2 of the runbook, by hand.
