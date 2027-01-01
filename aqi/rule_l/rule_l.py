@@ -1,6 +1,7 @@
 """Rule L, as a report: Transport Nagar-Nigdi's live forecasts against OpenAQ's final values.
 
-    python -m aqi.rule_l.rule_l --dry-run    # any day: is everything there? It changes nothing and works out no miss
+    python -m aqi.rule_l.rule_l --dry-run    # any day: is everything there? It changes nothing and works out no miss.
+                                             # It reads our own forecasts as the run will, and asks OpenAQ for no reading
     python -m aqi.rule_l.rule_l --run        # once, on 8 January 2027 or on a later day: the report
 
 It is run by hand, without any AI. docs/runbook_8_jan.md says every command of the day and what to see.
@@ -66,11 +67,6 @@ QUERY = """
     FROM forecasts
     WHERE sensor_id = %s AND model_version = %s AND target_time >= %s AND target_time <= %s
     ORDER BY target_time
-"""
-COUNT = """
-    SELECT count(*), count(DISTINCT target_time), min(target_time), max(target_time)
-    FROM forecasts
-    WHERE sensor_id = %s AND model_version = %s AND target_time >= %s AND target_time <= %s
 """
 
 # The README's words (docs/decisions.md, 2027-01-01, d). On the day only the numbers in braces are filled in.
@@ -206,13 +202,6 @@ def read_forecasts(conn):
         cur.execute(QUERY, (NIGDI, VERSION, FIRST.to_pydatetime(), LAST.to_pydatetime()))
         rows = cur.fetchall()
     return pd.DataFrame([list(row) for row in rows], columns=list(COLUMNS))
-
-
-def count_forecasts(conn):
-    """(rows, different hours, the first hour, the last hour) of Nigdi's forecasts in the window. Read only."""
-    with conn.cursor() as cur:
-        cur.execute(COUNT, (NIGDI, VERSION, FIRST.to_pydatetime(), LAST.to_pydatetime()))
-        return cur.fetchone()
 
 
 def forecasts_text(table):
@@ -689,16 +678,20 @@ def dry_run(root=ROOT, now=None, environ=None, connecting=connect, openaq=None, 
     try:
         conn, through = connecting(environ)
         try:
-            rows, hours, first, last = count_forecasts(conn)
+            table = read_forecasts(conn)             # our own forecasts, read exactly as the real run reads them
         finally:
             conn.close()
         line(f"the database answers, through {through}, in a session that can only read", True)
-        line(f"Nigdi's model ({VERSION}) has one forecast for each hour it wrote one for: {rows} forecasts for {hours} "
-             f"of the 336 hours", rows == hours, "two forecasts for one hour: that cannot be")
-        if rows:
-            say(f"       the first is for {hour_of(first)}, the last for {hour_of(last)} (Indian time)")
-        if now < LAST + HOUR:
-            say("       the window is not over yet: more forecasts can still be written")
+        try:
+            hours = read_forecasts_text(forecasts_text(table))["target_time"]
+            line(f"Nigdi's model ({VERSION}) has {len(hours)} forecasts in the window, each for another one of the "
+                 "336 hours, and each is as the run needs it", True)
+            if len(hours):
+                say(f"       the first is for {hour_of(hours.min())}, the last for {hour_of(hours.max())} (Indian time)")
+            if now < LAST + HOUR:
+                say("       the window is not over yet: more forecasts can still be written")
+        except Stop as problem:
+            line("Nigdi's forecasts in the window are as the run needs them", False, str(problem))
     except Stop as problem:
         line("the database answers", False, str(problem))
     try:
@@ -709,7 +702,7 @@ def dry_run(root=ROOT, now=None, environ=None, connecting=connect, openaq=None, 
     say("")
     say("EVERYTHING IS READY for the real run, apart from the day." if not wrong and now < NOT_BEFORE else
         "EVERYTHING IS READY for the real run." if not wrong else
-        f"NOT READY: {wrong} of the lines above say NO. Put them right, then start the dry run again.")
+        f"NOT READY: {wrong} of the lines above {'says' if wrong == 1 else 'say'} NO. Put that right, then start the dry run again.")
     return 1 if wrong else 0
 
 

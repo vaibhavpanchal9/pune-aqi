@@ -68,10 +68,6 @@ class Table:
     def fetchall(self):
         return self.rows
 
-    def fetchone(self):
-        targets = [row[0] for row in self.rows]
-        return len(targets), len(set(targets)), min(targets, default=None), max(targets, default=None)
-
     def close(self):
         self.closed = True
 
@@ -600,7 +596,8 @@ def test_the_dry_run_says_that_everything_is_ready_changes_nothing_and_works_out
     asked = []
     assert world.dry_run({"OPENAQ_KEY": "k", "DATABASE_URL": "d"}, openaq=lambda: asked.append("the description of PM2.5")) == 0
     assert files_in(repo) == before and world.openaq_asked == 0 and asked == ["the description of PM2.5"]
-    assert world.table.closed and len(world.table.asked) == 1 and "count(*)" in world.table.asked[0][0]
+    assert world.table.closed and len(world.table.asked) == 1           # our forecasts, read as the real run reads them
+    assert world.table.asked[0][0].startswith("SELECT target_time, origin_time, issued_at, point, lower, upper, tier FROM forecasts")
     shown = world.shown()
     for line in ("The dry run of the report of rule L. It changes nothing and works out no miss.",
                  "now: Saturday 2 January 2027, 09:30 Indian time",
@@ -613,7 +610,7 @@ def test_the_dry_run_says_that_everything_is_ready_changes_nothing_and_works_out
                  "ok  git ignores data/rule_l/openaq_12236457.csv", "ok  git does not ignore data/rule_l_forecasts_12236457.csv",
                  "ok  the file .env has OPENAQ_KEY", "ok  the file .env has API_DATABASE_URL or DATABASE_URL",
                  "ok  the database answers, through API_DATABASE_URL, in a session that can only read",
-                 "ok  Nigdi's model (v3) has one forecast for each hour it wrote one for: 36 forecasts for 36 of the 336 hours",
+                 "ok  Nigdi's model (v3) has 36 forecasts in the window, each for another one of the 336 hours, and each is as the run needs it",
                  "       the first is for 24 December 00:00, the last for 25 December 11:00 (Indian time)",
                  "       the window is not over yet: more forecasts can still be written",
                  "ok  OpenAQ answers with this key (asked for the description of PM2.5, not for a reading)",
@@ -645,8 +642,22 @@ def test_the_dry_run_names_everything_that_is_not_ready(repo):
                  "NO  the file .env has OPENAQ_KEY", "NO  the file .env has API_DATABASE_URL or DATABASE_URL",
                  "NO  the database answers", "       the database did not answer (DATABASE_URL: OperationalError)",
                  "NO  OpenAQ answers with this key", "       OpenAQError: 401 Unauthorized. Your API key is missing or wrong.",
-                 "NOT READY: 8 of the lines above say NO. Put them right, then start the dry run again."):
+                 "NOT READY: 8 of the lines above say NO. Put that right, then start the dry run again."):
         assert line in shown.splitlines(), line
+    # forecasts that the real run would stop over are named by the dry run already, and one NO is said as one
+    twice = World(repo, forecasts_for(HOURS[:3]) + forecasts_for(HOURS[:1]), {})
+    (repo / rule_l.RESULT).unlink()
+    twice.dry_run({"OPENAQ_KEY": "k", "DATABASE_URL": "d"})
+    assert "NO  Nigdi's forecasts in the window are as the run needs them" in twice.shown().splitlines()
+    assert "       two forecasts are for the same hour: the table has one forecast of a model for each hour" in twice.shown().splitlines()
+    assert twice.said[-1] == "NOT READY: 2 of the lines above say NO. Put that right, then start the dry run again."
+    none_yet = World(repo, [], {}, now=pd.Timestamp("2026-12-24T09:00:00+05:30"))
+    (repo / rule_l.README).write_text((ROOT / rule_l.README).read_text(encoding="utf-8"), encoding="utf-8")
+    as_before_the_run(repo)
+    none_yet.branch = "report-8-jan"
+    assert none_yet.dry_run({"OPENAQ_KEY": "k", "DATABASE_URL": "d"}) == 1
+    assert "ok  Nigdi's model (v3) has 0 forecasts in the window, each for another one of the 336 hours, and each is as the run needs it" in none_yet.said
+    assert none_yet.said[-1] == "NOT READY: 1 of the lines above says NO. Put that right, then start the dry run again."
 
 
 # ------------------------------------------------------------------ the command, and git

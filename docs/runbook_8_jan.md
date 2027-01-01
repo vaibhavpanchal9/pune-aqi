@@ -42,14 +42,15 @@ It changes nothing and works out no miss. You may start it as often as you like,
 python -m aqi.rule_l.rule_l --dry-run
 ```
 
-You should see: about 16 lines that each start with `ok`, none that starts with `NO`, and as the last line:
+You should see: 17 lines that each start with `ok`, none that starts with `NO`, and as the last line:
 
 ```
 EVERYTHING IS READY for the real run.
 ```
 
 One line says how many forecasts Nigdi's model has in the window, for example
-`… 168 forecasts for 168 of the 336 hours`. **Write that number down.** You need it in part 4.
+`ok  Nigdi's model (v3) has 40 forecasts in the window, …`. **Write that number down.** You need it in
+part 4. The dry run reads these forecasts exactly as the real run will, so it has tried that step already.
 
 If a line starts with `NO`, the line under it says what to do. Part 8 says more. Do not go on before the
 dry run ends with `EVERYTHING IS READY`.
