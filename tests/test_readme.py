@@ -270,8 +270,15 @@ def test_what_the_readme_calls_not_built_is_not_built():
     assert [len(modelfile.tiers_of(spec)) for spec in models] == [3, 1] and "Nigdi's has the full model alone" in text
     assert all("weather" not in spec for spec in models) and "no model asks for it" in text
     assert (ROOT / "live_weather.py").exists() and "import live_weather" in (ROOT / "forecast.py").read_text(encoding="utf-8")
+    # the report of rule L: its script is written, Vaibhav runs it by hand, and the tag v2.0 comes right after it
     written = [*ROOT.glob("rule_l.py"), *ROOT.glob("aqi/**/rule_l.py")]
-    assert written == [] and "whose script `rule_l.py` is not written yet" in text
+    assert written == [ROOT / "aqi" / "rule_l" / "rule_l.py"] and (ROOT / "docs" / "runbook_8_jan.md").exists()
+    assert "which Vaibhav runs by hand with `aqi/rule_l/rule_l.py`" in text
+    assert "then the tag v2.0, which is set when the report is pushed" in text
+    # what is not part of v2.0 is named as not built: the repair, and the move of the live files, still at the top
+    live = [path.name for path in ROOT.glob("*.py") if path.name not in ("build_page.py", "conftest.py")]
+    assert len(live) == 13 and "**The 13 live files are still in the top folder.**" in text
+    assert "decided, not started. It is not part of v2.0." in text and "the move is not part of v2.0." in text
     # the live page is the React project in web/. It has words of its own for a refused station, so the README
     # no longer calls them not built
     approved = json.loads((ROOT / "web" / "src" / "text" / "approved.json").read_text(encoding="utf-8"))

@@ -11,6 +11,8 @@ data/*
 !data/weather_gfs_*.csv
 !data/weather_live_check/
 !data/weather_live_check_archive.json
+# the report of rule L: our own forecasts go into git. OpenAQ's values (data/rule_l/) stay out, like every PM2.5 file
+!data/rule_l_forecasts_12236457.csv
 .DS_Store
 logs/
 .coverage

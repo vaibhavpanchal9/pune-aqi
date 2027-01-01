@@ -47,6 +47,16 @@ have, in the repository's folder: `shasum -a 256 -c data/SHA256SUMS`, or `python
 | `results/rule_s.txt` | Rule S's result, written once by `rule_s.py --run`: of the eight new stations, one is served, Transport Nagar-Nigdi; every station's numbers and the reason ([decisions](../docs/decisions.md), 2026-12-21 (4)) | `59732d71b4ce116a4a5947144a7648290ef7f475185a059f5cca749ba4b476ec` |
 | `results/rule_s_folds.csv` | Rule S's windows with every digit, one row per station and window: errors and coverage only. `fit_model.py --station` reads a served station's test numbers from it ([decisions](../docs/decisions.md), 2026-12-21 (6)) | `336d0bc0debf9c74cce921a02e8f4d7a667bcad6d8b0bbac3f1b2f4cb0ab8642` |
 
+### The report of rule L
+
+The report of rule L freezes two files on the day it is run ([decisions](../docs/decisions.md), 2027-01-01):
+Nigdi's own forecasts for the report's 336 hours, in the table here, and OpenAQ's final values for those days,
+in the table of [the PM2.5 measurements](#not-in-this-repository-the-pm25-measurements) further down.
+[`rule_l.py`](../aqi/rule_l/rule_l.py) writes both rows, and the row here is written on that day.
+
+| File in `data/` | What it is | sha256 |
+|---|---|---|
+
 ### The weather live check: `weather_live_check/`
 
 - **What it is.** 63 answers of Open-Meteo's Previous Runs API (`gfs_global`, Pashan), asked by

@@ -361,8 +361,8 @@ readings: the same 21 columns, the same ridge, and a band cut the same way, from
 
 Not known yet:
 
-- what the live band holds, and how the model does in a live winter. The report of 8 January 2027 will say
-  ([below](#transport-nagar-nigdi-since-23-december-2026));
+- what the live band holds, and how the model does in a live winter. The report of 8 January 2027 is there
+  to say it for its 14 days ([below](#transport-nagar-nigdi-since-23-december-2026));
 - how often a live hour gets a forecast. Rule S scored the hours that had every reading. No script has counted
   how many hours of a live week those are;
 - where inside its hours the model loses. Pashan's errors were taken apart by level and by direction
@@ -414,8 +414,19 @@ were fixed before the launch:
   24 hours old.
 - **What is reported:** the MAE, the MAE of "same as now" on the same hours, the bias, and what the band held
   and how wide it was. The numbers go into `results/rule_l.txt` and into this README, whatever they are.
+- **Run by hand, once:** by Vaibhav, with `aqi/rule_l/rule_l.py`, on the day of the check or on a later day.
+  With fewer than 24 counted hours the report gives counts and no average, as the page does: over a few hours
+  an average, with the forecasts that are public, would give single readings away
+  ([docs/decisions.md](docs/decisions.md), 2027-01-01).
 
-Until then the page and `/stats` show the record as it grows, checked against the stored values.
+<!-- rule L: the report's words, written by aqi/rule_l/rule_l.py (docs/decisions.md, 2027-01-01) -->
+**The report has not been run yet.** Vaibhav runs it by hand, once, on 8 January 2027 or on a later day
+([docs/runbook_8_jan.md](docs/runbook_8_jan.md)). With fewer than 24 counted hours it gives counts and no
+average.
+<!-- rule L: end -->
+
+The page and `/stats` show the record as it grows, checked against the stored values. So their numbers can
+differ a little from the report's.
 
 ### The early-saved hours
 
@@ -447,14 +458,19 @@ Differences are in µg/m³. A difference up to 0.05 counts as rounding.
 - **Not measured:** Nigdi. The job saves its hours in the same way.
 
 **The repair** was decided on 18 December 2026. It keeps both values for every hour: the first one, which is
-what the forecast saw, and the final one, which is the truth. It comes after the report of 8 January 2027 and
-before the tag v2.0, so that all 14 days of the report run the same way. Waiting loses nothing: the first
-values are in the table, and OpenAQ still gives the final ones. The report is checked against the final
-values, so the early hours do not touch it.
+what the forecast saw, and the final one, which is the truth. It comes after the report of 8 January 2027, so
+that all 14 days of the report run the same way, and after the tag v2.0: it is not part of v2.0
+([docs/decisions.md](docs/decisions.md), 2027-01-01). Waiting loses nothing: the first values are in the
+table, and OpenAQ still gives the final ones. The report is checked against the final values, so the early
+hours do not touch it.
 
 ## What is not built or not finished
 
-- **The repair of the early-saved hours** ([above](#the-early-saved-hours)): decided, not started.
+- **The repair of the early-saved hours** ([above](#the-early-saved-hours)): decided, not started. It is not
+  part of v2.0.
+- **The 13 live files are still in the top folder.** The scripts that do not run live are in the package
+  `aqi/`. The 13 files that the API or the hourly job loads were to follow them. They move with the next
+  deploy of the API, after the tag v2.0: the move is not part of v2.0.
 - **"Stored before its hour" has a small gap.** `forecast.py` keeps an hour only if it begins after the moment
   the run started. The row is stored a few seconds later. So a run that starts in the last seconds before an
   hour could store a forecast for an hour that has just begun. No stored forecast is of that kind so far
@@ -467,8 +483,11 @@ values, so the early hours do not touch it.
   repository with its tests: `live_weather.py`, and the weather paths in `forecast.py` and `fit_model.py`.
   The weather did not pass its rule, no model asks for it, and so none of that code runs live.
 
-What waits, in this order: the report of 8 January 2027, whose script `rule_l.py` is not written yet; the
-repair of the early-saved hours; then the tag v2.0. For the page: its saved copy is from 24 December 2026, a
+The order of what is left: first the report of 8 January 2027, which Vaibhav runs by hand with
+`aqi/rule_l/rule_l.py` ([the part on Nigdi](#transport-nagar-nigdi-since-23-december-2026) says whether it has
+been run); then the tag v2.0, which is set when the report is pushed. The repair of the early-saved hours and
+the move of the 13 live files come after the tag ([docs/decisions.md](docs/decisions.md), 2027-01-01).
+For the page: its saved copy is from 24 December 2026, a
 night when the readings were late, and is to be saved again on a normal day. The old page, one hand-written
 file built from `page/` into `docs/index.html`, is still in the repository as the way back. It is removed when
 the new page is proven ([docs/decisions.md](docs/decisions.md), 2026-12-24 and 2026-12-25).
@@ -572,6 +591,7 @@ At the top of the repository lie the Python files that the hourly job or the API
 | Freeze what a rule reads | `aqi/frozen.py`, `data/SHA256SUMS`, `data/README.md` |
 | The weather test (rule W) | `weather.py`, `weather_live_check.py`; in `aqi/rule_w/`: `weather_quality.py`, `weather_live_compare.py`, `weather_live_field.py`, `rule_w.py` |
 | The eight stations (rule S) | in `aqi/rule_s/`: `station_hours.py`, `station_features.py`, `station_weather.py`, `rule_s.py` |
+| The report after 14 days (rule L) | in `aqi/rule_l/`: `rule_l.py`; the commands of its day: `docs/runbook_8_jan.md` |
 | Ship the model | in `aqi/modelling/`: `fit_model.py`; at the top: `modelfile.py`, `models/` (the model files, and `live.json`: what runs and what is served), `forecast.py`, `live_weather.py` (weather for a live model: tested, not used) |
 | Serve | `service.py`, `app.py`, `Dockerfile`, `docker-compose.yml`, `render.yaml`; in `aqi/tools/`: `make_readonly_role.py`, `seed_local.py`, `bench.py` |
 | Show | `web/` (the live page: React, TypeScript, Vite; its own tests and a job in CI, which also deploys it) |
