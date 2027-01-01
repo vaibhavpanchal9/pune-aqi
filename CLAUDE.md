@@ -38,7 +38,7 @@ Read the README and the newest entries of the decisions log before changing how 
   from the top folder, `python -m aqi.explore.runsql ...`, and imported as `from aqi.modelling import splits`.
   The 13 files that the API or the hourly job loads lie at the top until the API's deploy in January. They
   import nothing from `aqi/`: the API's image does not hold it.
-- **What waits, in this order:**
+- **What waits, in this order** (point 1 says when it is done; for point 2, `git tag` shows it):
   - For the page, apart from the numbered points: the saved answers are saved again (`web/fixtures/`, and with
     them the saved copy), as a small deploy of its own, and then Vaibhav decides when the old page's files go
     (`docs/decisions.md`, "2026-12-25 (8)"). Both wait for a normal day at the source, not for 28 December: the
@@ -59,17 +59,19 @@ Read the README and the newest entries of the decisions log before changing how 
     - A test for `aqi/modelling/baselines.py`. It has none (`docs/testing.md`, "Not tested, and why").
     - An option for `aqi/modelling/tiers.py` to write to another file. As it is, it writes over two result
       files that the README links (`docs/runbook.md`, "Model versions and tiers").
+  <!-- rule L: point 1 is written by aqi/rule_l/rule_l.py on the day of the report (docs/decisions.md, 2027-01-01 (3)) -->
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
      values. Vaibhav runs it himself, by hand and without any AI, once, on 8 Jan 2027 or on a later day:
      `python -m aqi.rule_l.rule_l --run` (`docs/runbook_8_jan.md`; "2027-01-01", which fixed the script, the
      README's words for every case and the rule of 24 counted hours). Never start `--run`, not for him and not
      to try it: it asks OpenAQ once and writes the result. `--dry-run` changes nothing, but ask first: it
      reads the cloud database. `results/rule_l.txt` is there once the report has been run.
+  <!-- rule L: end of point 1 -->
   2. The tag v2.0. Vaibhav sets it himself when the report is pushed ("2027-01-01"). `git tag` shows whether
-     it is there. Everything below comes after the tag and is not part of v2.0.
+     it is there: once it is, this point is done. Everything below comes after the tag and is not part of v2.0.
   3. The repair of the early-saved hours: both values kept for every hour ("2026-12-18", first entry).
-     It also closes the gap in which a late run could store a forecast after its hour began. Until the
-     report is done, hours are saved as they are now.
+     It also closes the gap in which a late run could store a forecast after its hour began. It does not
+     start before the report is done: until the repair, hours are saved as they are now.
   4. With the next deploy of the API: the decision on `/stats`. From a record over few checked
      hours, and from the forecasts themselves, single readings can be worked out ("2026-12-24 (5)": the
      finding, a proposal, and why it waits). Until then `/stats` stays as it is. The new page shows a

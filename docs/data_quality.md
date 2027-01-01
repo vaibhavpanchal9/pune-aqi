@@ -228,7 +228,7 @@ Seen so far, read from the table of forecasts on 25 December at 15:38:
   allowed 17. So Nigdi's own readings had other missing hours, and Nigdi can have a forecast for at most 191 of
   the 336 hours.
 
-The window of the report stays as it is (`docs/decisions.md`, 2026-12-25 (3)). On 8 January the report
+The window of the report stays as it is (`docs/decisions.md`, 2026-12-25 (3)). The report of 8 January
 compares this table with what happened.
 
 ### From 25 December 2026: no reading from any station again, and still going on

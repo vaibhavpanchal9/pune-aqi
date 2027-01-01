@@ -20,7 +20,9 @@ What --run does, in this order:
   4. it writes our forecasts to a file that goes into git, and works out its sha256;
   5. only then it works out the numbers, from those two files;
   6. it writes results/rule_l.txt, the README's words, the two lines in data/SHA256SUMS, the two rows in
-     data/README.md and a dated entry in docs/decisions.md.
+     data/README.md and a dated entry in docs/decisions.md;
+  7. with them it writes the two places that would be untrue after the run: the README's sentences on what is
+     left, and point 1 of what waits in CLAUDE.md (docs/decisions.md, 2027-01-01 (3)).
 
 If a step fails, nothing in the repository is changed. One thing can stay: once OpenAQ has answered, its values
 are on this computer, outside git. A second try reads that file and does not ask OpenAQ again.
@@ -58,7 +60,8 @@ VALUES_NOTE = "data/rule_l/openaq_12236457.sha256"          # its sha256 and the
 FORECASTS = "data/rule_l_forecasts_12236457.csv"            # our own forecasts: in git
 RESULT = "results/rule_l.txt"
 README, DATA_README, SUMS, LOG = "README.md", "data/README.md", "data/SHA256SUMS", "docs/decisions.md"
-WRITTEN = (README, DATA_README, SUMS, LOG, RESULT, FORECASTS)        # every file of the repository the run changes
+CLAUDE = "CLAUDE.md"
+WRITTEN = (README, DATA_README, SUMS, LOG, CLAUDE, RESULT, FORECASTS)          # every file of the repository the run changes
 SETTINGS = ("API_DATABASE_URL", "DATABASE_URL")             # the database, in this order: the role that can only read first
 
 COLUMNS = ("target_time", "origin_time", "issued_at", "point", "lower", "upper", "tier")
@@ -89,6 +92,35 @@ FEW = ("That is fewer than 24, so the report gives counts and no average: over s
 NONE = ("For none of them did OpenAQ give a final value that counts, above 0 and below 985. So the report gives "
         "counts and no average.")
 FROZEN_COUNT = "`python -m aqi.frozen` checks all {count}."
+
+# Two more places that the run writes, so that no sentence is left untrue after the run and after the tag
+# (docs/decisions.md, 2027-01-01 (3)). On the day only the day is filled in. What they say about the tag is true
+# before the tag and after it: the run cannot know whether it is set.
+LEFT_START = "<!-- rule L: what is left, written by aqi/rule_l/rule_l.py (docs/decisions.md, 2027-01-01 (3)) -->"
+LEFT_END = "<!-- rule L: end of what is left -->"
+LEFT_BEFORE = ("The order of what is left: first the report of 8 January 2027, which Vaibhav runs by hand with "
+               "`aqi/rule_l/rule_l.py` ([the part on Nigdi](#transport-nagar-nigdi-since-23-december-2026) says whether "
+               "it has been run); then the tag v2.0, which is set when the report is pushed. The repair of the "
+               "early-saved hours and the move of the 13 live files come after the tag "
+               "([docs/decisions.md](docs/decisions.md), 2027-01-01).")
+LEFT_AFTER = ("The report of 8 January 2027 is run: Vaibhav ran it by hand on {day}, with `aqi/rule_l/rule_l.py` "
+              "([the part on Nigdi](#transport-nagar-nigdi-since-23-december-2026) says what it found). The tag v2.0 is "
+              "set when the report is pushed and the checks on GitHub are green: the list of tags on GitHub shows "
+              "whether it is there. What is left comes after the tag and is not part of v2.0: the repair of the "
+              "early-saved hours and the move of the 13 live files ([docs/decisions.md](docs/decisions.md), 2027-01-01).")
+POINT_START = ("<!-- rule L: point 1 is written by aqi/rule_l/rule_l.py on the day of the report "
+               "(docs/decisions.md, 2027-01-01 (3)) -->")
+POINT_END = "<!-- rule L: end of point 1 -->"
+POINT_BEFORE = ("1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final "
+                "values. Vaibhav runs it himself, by hand and without any AI, once, on 8 Jan 2027 or on a later day: "
+                '`python -m aqi.rule_l.rule_l --run` (`docs/runbook_8_jan.md`; "2027-01-01", which fixed the script, the '
+                "README's words for every case and the rule of 24 counted hours). Never start `--run`, not for him and "
+                "not to try it: it asks OpenAQ once and writes the result. `--dry-run` changes nothing, but ask first: it "
+                "reads the cloud database. `results/rule_l.txt` is there once the report has been run.")
+POINT_AFTER = ("1. The report of rule L is run: Vaibhav ran it by hand on {day}. Nigdi's live numbers for 24 Dec 2026 "
+               "to 6 Jan 2027 against OpenAQ's final values are in `results/rule_l.txt` and in the README, and the log "
+               "has an entry of that day. It runs once: never start `--run` again. Never delete or change "
+               "`data/rule_l/`: it holds OpenAQ's frozen values, outside git.")
 
 # The log entry of the day (the same entry of the log: "the log entry of the day").
 ENTRY = """\
@@ -349,8 +381,10 @@ def readme_words(found, day):
     return " ".join(parts).format(day=day, **{key: value for key, value in found.items() if key not in ("by_day", "spans")})
 
 
-def wrapped(text):
-    return textwrap.fill(text, width=110, break_long_words=False, break_on_hyphens=False)
+def wrapped(text, first="", rest=""):
+    """The words in lines of at most 110 columns. `first` stands before the first line, `rest` before the others."""
+    return textwrap.fill(text, width=110, initial_indent=first, subsequent_indent=rest,
+                         break_long_words=False, break_on_hyphens=False)
 
 
 def result_text(found, day, asked, shas):
@@ -430,23 +464,46 @@ def list_text(listed):
     return "".join(f"{sha}  {name}\n" for name, sha in sorted(listed.items()))
 
 
-def readme_place(text):
-    """(before, the words between the two marks, after). The marks are in the README once each."""
-    if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
-        raise Stop(f"{README} does not have the place for the report's words")
-    before, rest = text.split(START)
-    between, after = rest.split(END)
+def place(text, start, end, problem):
+    """(before, what stands between the two marks, after). Each mark is in the text once, the first one first."""
+    if text.count(start) != 1 or text.count(end) != 1 or text.index(start) > text.index(end):
+        raise Stop(problem)
+    before, rest = text.split(start)
+    between, after = rest.split(end)
     return before, between, after
 
 
-def new_readme(text, words, count):
+def readme_place(text):
+    """The place for the report's words in the README."""
+    return place(text, START, END, f"{README} does not have the place for the report's words")
+
+
+def left_place(text):
+    """The place for what is left, in the README."""
+    return place(text, LEFT_START, LEFT_END, f"{README} does not have the place for what is left")
+
+
+def point_place(text):
+    """The place for point 1 of what waits, in CLAUDE.md."""
+    return place(text, POINT_START, POINT_END, f"{CLAUDE} does not have the place for point 1 of what waits")
+
+
+def new_readme(text, words, count, day):
     before, between, after = readme_place(text)
     if " ".join(between.split()) != NOT_RUN:
         raise Stop(f"{README} does not say any more that the report has not been run")
     said = [FROZEN_COUNT.format(count=number) for number in (count - 2, count)]
     if text.count(said[0]) != 1:
         raise Stop(f"{README} does not say once how many files `python -m aqi.frozen` checks")
-    return (before + START + "\n" + wrapped(words) + "\n" + END + after).replace(said[0], said[1])
+    text = (before + START + "\n" + wrapped(words) + "\n" + END + after).replace(said[0], said[1])
+    before, _, after = left_place(text)                       # whatever stands there: the fixed words take its place
+    return before + LEFT_START + "\n" + wrapped(LEFT_AFTER.format(day=day)) + "\n" + LEFT_END + after
+
+
+def new_claude(text, day):
+    """CLAUDE.md with point 1 of what waits in the words for after the run. Nothing else in it changes."""
+    before, _, after = point_place(text)
+    return before + POINT_START + "\n" + wrapped(POINT_AFTER.format(day=day), "  ", "     ") + "\n  " + POINT_END + after
 
 
 def with_row(text, heading, row):
@@ -528,7 +585,7 @@ def state_of(root, ask=git):
 def files_of(root):
     """The same for the files: is each as the run needs it? Returns (lines as in state_of, the texts)."""
     texts, found = {}, []
-    for name in (README, DATA_README, SUMS, LOG):
+    for name in (README, DATA_README, SUMS, LOG, CLAUDE):
         path = root / name
         texts[name] = path.read_text(encoding="utf-8") if path.exists() else None
         found.append((f"{name} is there", texts[name] is not None, "the repository is not complete"))
@@ -558,6 +615,8 @@ def files_of(root):
     found.append((f"{RESULT} is not there yet: the report has not been run", not (root / RESULT).exists(),
                   "the report has been run already. It runs once"))
     for what, check in ((f"{README} has the place for the report's words, and says that it has not been run", readme_waits),
+                        (f"{README} has the place for what is left", lambda: left_place(texts[README])),
+                        (f"{CLAUDE} has the place for point 1 of what waits", lambda: point_place(texts[CLAUDE])),
                         (f"{DATA_README} has the two tables for the two frozen files", tables_wait),
                         (f"{SUMS} is in its usual form, without the report's two files", list_waits)):
         ok, problem = is_so(check)
@@ -627,12 +686,13 @@ def run(root=ROOT, now=None, environ=None, connecting=connect, pages=None, ask=g
         data_readme = with_row(data_readme, VALUES_HEADING, VALUES_ROW.format(day=day_of(asked), sha=shas[VALUES]))
         rest = {
             RESULT: result_text(found, day, asked, shas),
-            README: new_readme(texts[README], readme_words(found, day), len(listed)),
+            README: new_readme(texts[README], readme_words(found, day), len(listed), day),
+            CLAUDE: new_claude(texts[CLAUDE], day),
             SUMS: list_text(listed),
             DATA_README: data_readme,
             LOG: new_log(texts[LOG], entry_text(found, day, date, heading_number(texts[LOG], date), asked, shas)),
         }
-        say("5 of 5  writing the result, the README's words, the list of frozen files and the log entry ...")
+        say("5 of 5  writing the result, the README's words, the list of frozen files, the log entry and what waits ...")
         write_all(root, rest)
     except BaseException:
         put_back(root, {FORECASTS: None})

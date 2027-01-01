@@ -22,6 +22,7 @@ import dataset
 import modelfile
 from aqi import frozen
 from aqi.explore import early_hours
+from aqi.rule_l import rule_l
 from aqi.rule_s import rule_s
 from aqi.rule_w import rule_w
 from aqi.tools import readme_tables
@@ -273,8 +274,14 @@ def test_what_the_readme_calls_not_built_is_not_built():
     # the report of rule L: its script is written, Vaibhav runs it by hand, and the tag v2.0 comes right after it
     written = [*ROOT.glob("rule_l.py"), *ROOT.glob("aqi/**/rule_l.py")]
     assert written == [ROOT / "aqi" / "rule_l" / "rule_l.py"] and (ROOT / "docs" / "runbook_8_jan.md").exists()
-    assert "which Vaibhav runs by hand with `aqi/rule_l/rule_l.py`" in text
-    assert "then the tag v2.0, which is set when the report is pushed" in text
+    # what is left: the words for before the run, or the words for after it, as the log fixed both (2027-01-01 (3))
+    left, result = words(rule_l.left_place(readme())[1]), ROOT / rule_l.RESULT
+    if result.exists():
+        ran = re.search(r"^run on: (\d+ \w+ \d{4}) \(Indian time\)$", result.read_text(encoding="utf-8"), re.M).group(1)
+        assert left == rule_l.LEFT_AFTER.format(day=ran) and left in text
+    else:
+        assert left == rule_l.LEFT_BEFORE and left in text
+    assert "the tag v2.0 is set when the report is pushed" in rule_l.LEFT_AFTER.lower() and "which is set when the report is pushed" in rule_l.LEFT_BEFORE
     # what is not part of v2.0 is named as not built: the repair, and the move of the live files, still at the top
     live = [path.name for path in ROOT.glob("*.py") if path.name not in ("build_page.py", "conftest.py")]
     assert len(live) == 13 and "**The 13 live files are still in the top folder.**" in text

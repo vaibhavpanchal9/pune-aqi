@@ -24,7 +24,7 @@ from openaq_client import OpenAQError
 ROOT = Path(__file__).resolve().parents[1]
 HOURS = rule_l.window()                                     # the 336 hours of the report
 ON_THE_DAY = pd.Timestamp("2027-01-08T10:15:00+05:30")
-KEPT = (rule_l.README, rule_l.DATA_README, rule_l.SUMS, rule_l.LOG)
+KEPT = (rule_l.README, rule_l.DATA_README, rule_l.SUMS, rule_l.LOG, rule_l.CLAUDE)
 AVERAGES = ("mae", "bias", "inside", "inside_hours", "width", "mae_both", "same")
 WITH_A_READING_AND_AN_ADDRESS = "a value of 41.37 at postgresql://owner:0wnerpass@db.example"      # an error's text
 
@@ -124,8 +124,10 @@ def copy_of_the_repository(root):
 def as_before_the_run(root):
     """Once the report has been run, the repository's files hold it, and these tests still have to pass: they run
     in CI at every push. So the copies are put back, each file on its own: the README says again that the report
-    has not been run, the two files are out of the list of frozen files and of its table, and the log is without
-    the day's entry. A file that is as before the run already is left as it is."""
+    has not been run, the two files are out of the list of frozen files and of its table, the log is without
+    the day's entry, and the two places that the run also writes (what is left, in the README; point 1 of what
+    waits, in CLAUDE.md) say again what they say before the run. A file that is as before the run already is left
+    as it is."""
     readme = (root / rule_l.README).read_text(encoding="utf-8")
     head, between, tail = rule_l.readme_place(readme)
     if " ".join(between.split()) != rule_l.NOT_RUN:
@@ -147,6 +149,14 @@ def as_before_the_run(root):
     entry = re.search(r"^## \d{4}-\d\d-\d\d(?: \(\d+\))? — the report of rule L is run: .*?(?=^## |\Z)", log, re.M | re.S)
     if entry:
         (root / rule_l.LOG).write_text(log[:entry.start()].rstrip("\n") + "\n" + log[entry.end():], encoding="utf-8")
+    head, between, tail = rule_l.left_place((root / rule_l.README).read_text(encoding="utf-8"))
+    if " ".join(between.split()) != rule_l.LEFT_BEFORE:
+        (root / rule_l.README).write_text(head + rule_l.LEFT_START + "\n" + rule_l.wrapped(rule_l.LEFT_BEFORE) + "\n"
+                                          + rule_l.LEFT_END + tail, encoding="utf-8")
+    head, between, tail = rule_l.point_place((root / rule_l.CLAUDE).read_text(encoding="utf-8"))
+    if " ".join(between.split()) != rule_l.POINT_BEFORE:
+        (root / rule_l.CLAUDE).write_text(head + rule_l.POINT_START + "\n" + rule_l.wrapped(rule_l.POINT_BEFORE, "  ", "     ")
+                                          + "\n  " + rule_l.POINT_END + tail, encoding="utf-8")
     return root
 
 
@@ -162,6 +172,13 @@ def files_in(root):
 
 def words_of(root, name=rule_l.README):
     return " ".join((root / name).read_text(encoding="utf-8").split())
+
+
+def outside_the_places(readme):
+    """The README without what stands in its two places: there the run changes one number and nothing else."""
+    head, _, tail = rule_l.readme_place(readme)
+    middle, _, end = rule_l.left_place(tail)
+    return head, middle, end
 
 
 # ------------------------------------------------------------------ what is fixed
@@ -184,11 +201,13 @@ def test_the_hours_are_the_336_from_24_december_to_6_january_indian_time_and_the
 def test_the_readmes_words_and_the_form_of_the_days_log_entry_are_the_ones_the_log_fixed_on_1_january():
     log = " ".join((ROOT / rule_l.LOG).read_text(encoding="utf-8").replace("\n  > ", "\n").replace("\n> ", "\n").split())
     fixed = [rule_l.NOT_RUN, rule_l.RUN_ON, rule_l.COUNTED, rule_l.AVERAGES, rule_l.SAME, rule_l.SAME_FEW, rule_l.FEW,
-             rule_l.NONE, rule_l.CASE_AVERAGES, rule_l.CASE_FEW, rule_l.CASE_NONE]
+             rule_l.NONE, rule_l.CASE_AVERAGES, rule_l.CASE_FEW, rule_l.CASE_NONE,
+             rule_l.LEFT_BEFORE, rule_l.LEFT_AFTER, rule_l.POINT_BEFORE, rule_l.POINT_AFTER]       # the last four: 2027-01-01 (3)
     assert [words for words in fixed if words not in log] == []
     entry = " ".join(rule_l.ENTRY.replace("{date}{number}", "{date}").replace("\n", " ").split())
     assert entry in log.replace(" > ", " ")
     assert "## 2027-01-01 — the report of 8 January runs without any AI" in (ROOT / rule_l.LOG).read_text(encoding="utf-8")
+    assert "## 2027-01-01 (3) — my answers on the report script" in (ROOT / rule_l.LOG).read_text(encoding="utf-8")
 
 
 def test_the_table_of_25_december_is_the_one_in_the_document_on_the_datas_quality():
@@ -345,13 +364,14 @@ def test_the_run_writes_the_result_and_every_check_of_the_repository_still_holds
     assert [frozen.check(repo / name) for name in shas] == list(shas.values())
     assert after[rule_l.VALUES_NOTE].decode() == f"{shas[rule_l.VALUES]}  2027-01-08T04:45:00Z  {rule_l.VALUES}\n"
 
-    # the README: the words of the case in their place, one number changed, and nothing else
+    # the README: the words of the case in their place, what is left in its place, one number changed, and nothing else
     text, old = after[rule_l.README].decode(), before[rule_l.README].decode()
-    head, between, tail = rule_l.readme_place(text)
+    between = rule_l.readme_place(text)[1]
     assert " ".join(between.split()) == rule_l.readme_words(numbers(*made_up(30)), "8 January 2027")
     assert max(len(line) for line in between.splitlines()) <= 110
-    was, counts = rule_l.readme_place(old), (f"checks all {len(listed) - 2}.", f"checks all {len(listed)}.")
-    assert head == was[0].replace(*counts) and tail == was[2].replace(*counts) and (head + tail).count(counts[1]) == 1
+    counts = (f"checks all {len(listed) - 2}.", f"checks all {len(listed)}.")
+    assert outside_the_places(text) == tuple(part.replace(*counts) for part in outside_the_places(old))
+    assert "".join(outside_the_places(text)).count(counts[1]) == 1
     assert f"`python -m aqi.frozen` checks all {len(listed)}." in words_of(repo)
     assert set(re.findall(r"report of (\d+ \w+ \d{4})", words_of(repo))) == {"8 January 2027"}       # tests/test_readme.py
 
@@ -381,7 +401,7 @@ def test_the_run_writes_the_result_and_every_check_of_the_repository_still_holds
     # and put back, as these tests do it once the real report is in the repository: the files of before, again
     as_before_the_run(repo)
     assert all((repo / name).read_bytes() == before[name] for name in (rule_l.SUMS, rule_l.LOG, rule_l.DATA_README))
-    assert words_of(repo) == " ".join(before[rule_l.README].decode().split())
+    assert all(words_of(repo, name) == " ".join(before[name].decode().split()) for name in (rule_l.README, rule_l.CLAUDE))
     once = files_in(repo)
     assert files_in(as_before_the_run(repo)) == once           # put back a second time: nothing more changes
 
@@ -448,7 +468,7 @@ def test_the_run_refuses_before_8_january_a_second_time_off_main_and_over_a_chan
 
 
 def test_a_step_that_fails_leaves_the_repository_as_it_was_and_the_next_try_does_not_ask_openaq_again(tmp_path, monkeypatch):
-    for fails_at in ("numbers_of", "result_text", "new_readme", rule_l.SUMS, rule_l.LOG, "Ctrl-C"):
+    for fails_at in ("numbers_of", "result_text", "new_readme", "new_claude", rule_l.SUMS, rule_l.LOG, rule_l.CLAUDE, "Ctrl-C"):
         after_a_failure_at(fails_at, copy_of_the_repository(tmp_path / fails_at.replace("/", "_")), monkeypatch)
 
 
@@ -456,7 +476,7 @@ def after_a_failure_at(fails_at, repo, monkeypatch):
     before = files_in(repo)
     world = World(repo, *made_up(30))
     with monkeypatch.context() as broken:
-        if fails_at in (rule_l.SUMS, rule_l.LOG):             # the disk refuses one file while the results are written
+        if fails_at in (rule_l.SUMS, rule_l.LOG, rule_l.CLAUDE):       # the disk refuses one file while the results are written
             real = rule_l.os.replace
 
             def replace(source, target):
@@ -611,6 +631,8 @@ def test_the_dry_run_says_that_everything_is_ready_changes_nothing_and_works_out
                  "the real run is allowed from 8 January 2027, 00:00 Indian time: today it would be refused, as it should be",
                  "ok  results/rule_l.txt is not there yet: the report has not been run",
                  "ok  README.md has the place for the report's words, and says that it has not been run",
+                 "ok  README.md has the place for what is left", "ok  CLAUDE.md is there",
+                 "ok  CLAUDE.md has the place for point 1 of what waits",
                  "ok  data/README.md has the two tables for the two frozen files",
                  "ok  data/SHA256SUMS is in its usual form, without the report's two files",
                  "ok  the branch is main", "ok  the files the run will write have no change that is not committed",
@@ -623,7 +645,7 @@ def test_the_dry_run_says_that_everything_is_ready_changes_nothing_and_works_out
                  "ok  OpenAQ answers with this key (asked for the description of PM2.5, not for a reading)",
                  "EVERYTHING IS READY for the real run, apart from the day."):
         assert line in shown.splitlines(), line
-    assert "NO " not in shown
+    assert "NO " not in shown and len([line for line in shown.splitlines() if line.startswith("ok ")]) == 20      # the runbook says 20
     on_the_day = World(repo, *made_up(30))
     assert on_the_day.dry_run({"OPENAQ_KEY": "k", "API_DATABASE_URL": "d"}) == 0
     assert "today it would be allowed" in on_the_day.shown() and on_the_day.said[-1] == "EVERYTHING IS READY for the real run."
@@ -665,6 +687,71 @@ def test_the_dry_run_names_everything_that_is_not_ready(repo):
     assert none_yet.dry_run({"OPENAQ_KEY": "k", "DATABASE_URL": "d"}) == 1
     assert "ok  Nigdi's model (v3) has 0 forecasts in the window, each for another one of the 336 hours, and each is as the run needs it" in none_yet.said
     assert none_yet.said[-1] == "NOT READY: 1 of the lines above says NO. Put that right, then start the dry run again."
+
+
+# ------------------------------------------------------------------ nothing untrue after the run
+NOT_ANY_MORE = re.compile(r"has not been run yet|The order of what is left: first the report|which Vaibhav runs by hand with|"
+                          r"Vaibhav runs it himself|once the report has been run|Until the report is done|"
+                          r"v2\.0 is not (?:set|tagged)|not tagged yet", re.I)
+
+
+def test_after_the_run_no_sentence_says_any_more_that_the_report_is_left_or_waits_or_has_not_been_run(repo, tmp_path):
+    """docs/decisions.md, 2027-01-01 (3). The run writes two more places, in fixed words: what is left, in the
+    README, and point 1 of what waits, in CLAUDE.md. After it no document says that the report has not been run, is
+    left or waits, or that the tag v2.0 is not set. What the run writes about the tag is true before the tag and
+    after it. The log's dated entries and the runbook of the day are not read: they speak of their own day."""
+    def untrue(text):
+        return NOT_ANY_MORE.findall(" ".join(text.split()))
+
+    documents = [path for path in sorted(ROOT.glob("docs/*.md")) if path.name not in ("decisions.md", "runbook_8_jan.md")]
+    assert len(documents) > 5 and [path.name for path in documents if untrue(path.read_text(encoding="utf-8"))] == []
+
+    def places(root):
+        readme, claude = ((root / name).read_text(encoding="utf-8") for name in (rule_l.README, rule_l.CLAUDE))
+        head, point, tail = rule_l.point_place(claude)
+        return rule_l.left_place(readme)[1], point, [*outside_the_places(readme), head, tail,
+                                                      (root / rule_l.DATA_README).read_text(encoding="utf-8")]
+
+    # before the run the two places say that the report waits, in the words the log fixed, and only they say it
+    left, point, rest = places(repo)
+    assert [" ".join(left.split()), " ".join(point.split())] == [rule_l.LEFT_BEFORE, rule_l.POINT_BEFORE]
+    assert untrue(left) and untrue(point) and [part[:40] for part in rest if untrue(part)] == []
+    assert untrue(rule_l.NOT_RUN) and untrue(rule_l.LEFT_BEFORE) and untrue(rule_l.POINT_BEFORE)
+
+    # after it, here on a later day and with few counted hours: the fixed words with the day, and nothing untrue
+    before = files_in(repo)
+    assert World(repo, *made_up(5), now=pd.Timestamp("2027-01-09T11:00:00+05:30")).run() == 0
+    left, point, rest = places(repo)
+    assert " ".join(left.split()) == rule_l.LEFT_AFTER.format(day="9 January 2027")
+    assert " ".join(point.split()) == rule_l.POINT_AFTER.format(day="9 January 2027")
+    assert point.startswith("\n  1. The report of rule L is run: Vaibhav ran it by hand on 9 January 2027.") and point.endswith("\n  ")
+    assert max(len(line) for line in (left + point).splitlines()) <= 110 and "{" not in left + point
+    assert untrue(left + point + (repo / rule_l.README).read_text(encoding="utf-8") + "".join(rest)) == []
+    was = rule_l.point_place(before[rule_l.CLAUDE].decode())              # CLAUDE.md: point 1, and nothing else
+    assert rest[3:5] == [was[0], was[2]]
+    for words in (rule_l.LEFT_AFTER, rule_l.POINT_AFTER, rule_l.RUN_ON, rule_l.FEW, rule_l.NONE, rule_l.AVERAGES):
+        assert untrue(words) == [], words
+
+    # the repository itself says what its state is: before the real run, or after it with the day of the result file
+    left, point, rest = places(ROOT)
+    if (ROOT / rule_l.RESULT).exists():
+        day = re.search(r"^run on: (\d+ \w+ \d{4}) \(Indian time\)$", (ROOT / rule_l.RESULT).read_text(encoding="utf-8"), re.M).group(1)
+        assert [" ".join(left.split()), " ".join(point.split())] == [rule_l.LEFT_AFTER.format(day=day), rule_l.POINT_AFTER.format(day=day)]
+        assert untrue((ROOT / rule_l.README).read_text(encoding="utf-8") + (ROOT / rule_l.CLAUDE).read_text(encoding="utf-8")) == []
+    else:
+        assert [" ".join(left.split()), " ".join(point.split())] == [rule_l.LEFT_BEFORE, rule_l.POINT_BEFORE]
+        assert [part[:40] for part in rest if untrue(part)] == []
+
+    # a mark that is missing stops the run before anything is changed, and the dry run names it
+    for name, mark, what in ((rule_l.README, rule_l.LEFT_END, "README.md has the place for what is left"),
+                             (rule_l.CLAUDE, rule_l.POINT_START, "CLAUDE.md has the place for point 1 of what waits")):
+        other = copy_of_the_repository(tmp_path / f"without a mark in {name}")
+        (other / name).write_text((other / name).read_text(encoding="utf-8").replace(mark, ""), encoding="utf-8")
+        state, world = files_in(other), World(other, *made_up(5))
+        with pytest.raises(rule_l.Stop, match=re.escape(f"{what}: NO. {name} does not have the place for ")):
+            world.run()
+        assert files_in(other) == state and world.openaq_asked == 0 and world.table.asked == []
+        assert world.dry_run({"OPENAQ_KEY": "k", "DATABASE_URL": "d"}) == 1 and f"NO  {what}" in world.shown().splitlines()
 
 
 # ------------------------------------------------------------------ the command, and git

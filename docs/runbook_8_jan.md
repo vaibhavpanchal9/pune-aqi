@@ -42,7 +42,7 @@ It changes nothing and works out no miss. You may start it as often as you like,
 python -m aqi.rule_l.rule_l --dry-run
 ```
 
-You should see: 17 lines that each start with `ok`, none that starts with `NO`, and as the last line:
+You should see: 20 lines that each start with `ok`, none that starts with `NO`, and as the last line:
 
 ```
 EVERYTHING IS READY for the real run.
@@ -72,7 +72,7 @@ DONE. The report is written: results/rule_l.txt
    hours with a forecast:       (a number)
    counted hours:               (a number)
    the report gives:            averages        (or: counts and no average …)
-   files that changed:          (the six files of part 4)
+   files that changed:          (the seven files of part 4)
 Now go on in docs/runbook_8_jan.md, at the step after the run: check the result, then commit and push.
 ```
 
@@ -87,9 +87,10 @@ happens for five minutes, press Ctrl and C. It then says `STOPPED by Ctrl-C`, an
 git status --short
 ```
 
-You should see exactly these six lines, in any order, and nothing else:
+You should see exactly these seven lines, in any order, and nothing else:
 
 ```
+ M CLAUDE.md
  M README.md
  M data/README.md
  M data/SHA256SUMS
@@ -139,13 +140,19 @@ You should see: `39` after the first command, and nothing after the second.
 
 ```bash
 git diff README.md
+git diff CLAUDE.md
 git diff docs/decisions.md
 ```
 
-In the README you should see two changes and no more. Red lines with `The report has not been run yet`
-and green lines with `The report was run on …` in their place. And `checks all 37.` became
-`checks all 39.`. In the log you should see green lines only, at the end: the new entry, with today's date.
-Press `q` to leave a long diff.
+In the README you should see three changes and no more. Red lines with `The report has not been run yet`
+and green lines with `The report was run on …` in their place. Red lines with `The order of what is left`
+and green lines with `The report of 8 January 2027 is run` in their place. And `checks all 37.` became
+`checks all 39.`. In `CLAUDE.md` you should see one change: the red lines of point 1, and green lines that
+start with `1. The report of rule L is run`. In the log you should see green lines only, at the end: the new
+entry, with today's date. Press `q` to leave a long diff.
+
+These changes are there so that no sentence says any more that the report waits. About the tag they say
+when it is set and where to see it. That is true before you set the tag and after it.
 
 **f. The tests and the lint.**
 
@@ -154,27 +161,27 @@ python -m pytest -q tests/test_rule_l.py tests/test_readme.py tests/test_readme_
 python -m pyflakes *.py aqi tests/*.py
 ```
 
-The tests take about half a minute. The last line must say `91 passed`, and no `failed`. The second command
+The tests take about half a minute. The last line must say `92 passed`, and no `failed`. The second command
 must print nothing. These are the tests that read the files the run changed. GitHub runs all tests after
-the push. If you want all of them here too: `python -m pytest -q` takes about ten minutes and must end with
-`547 passed, 49 skipped`.
+the push. If you want all of them here too: `python -m pytest -q` takes one minute, or up to ten when
+the Mac is busy, and must end with `548 passed, 49 skipped`.
 
 If any of a to f does not fit: **do not commit.** Go to part 8, "A check in part 4 does not fit".
 
 ## 5. Commit and push
 
 ```bash
-git add README.md data/README.md data/SHA256SUMS docs/decisions.md results/rule_l.txt data/rule_l_forecasts_12236457.csv
+git add CLAUDE.md README.md data/README.md data/SHA256SUMS docs/decisions.md results/rule_l.txt data/rule_l_forecasts_12236457.csv
 git status --short
 ```
 
-You should see the same six files, now with `M` or `A` in the first column, and no `??`.
+You should see the same seven files, now with `M` or `A` in the first column, and no `??`.
 
 ```bash
 git commit -m "the report of rule L is run: Nigdi's live forecasts of 24 December 2026 to 6 January 2027 against OpenAQ's final values. Run once, by hand. The result is in results/rule_l.txt and in the README, whatever the numbers say"
 ```
 
-You should see: a line that starts with `[main` and ends with the message, then `6 files changed`.
+You should see: a line that starts with `[main` and ends with the message, then `7 files changed`.
 
 **Look at the clock before you push.** The push starts the tests on GitHub, and they run for about three
 minutes. They must not run across a full hour or a half hour. So do not push between minute 24 and 31,
@@ -241,9 +248,9 @@ did, stop and keep everything as it is: the report then waits for a day with hel
 | the branch is main: NO | `git switch main`, then the dry run again |
 | the files … have no change that is not committed: NO | `git status`. If you did not mean the change: `git restore` and the file's name |
 | results/rule_l.txt is not there yet: NO | The report has been run already. Go to part 4 |
-| the file .env has OPENAQ_KEY: NO | The key is missing in the file `.env`. Your key is at explore.openaq.org, in your account |
+| the file .env has OPENAQ_KEY: NO | The key is missing in the file `.env`. Copy it from your OpenAQ account (explore.openaq.org) into `.env`, as the line `OPENAQ_KEY=` and the key. Do not make a new key |
 | the database answers: NO | Is the Mac online? Wait two minutes and try again: the database sleeps when nobody asks |
-| OpenAQ answers with this key: NO, with `401` | The key is wrong or old. Make a new one at explore.openaq.org and put it into `.env` |
+| OpenAQ answers with this key: NO, with `401` | The key in `.env` is not the one of your OpenAQ account. Copy the key from your OpenAQ account (explore.openaq.org) into `.env`. Do not make a new key: the hourly job on GitHub uses the same one. If a new key is ever made, the secret `OPENAQ_KEY` in GitHub must be changed too, or the hourly job stops collecting. That is your own click in GitHub's settings (Settings, then Secrets and variables, then Actions) |
 | OpenAQ answers with this key: NO, with `429` or `500` | OpenAQ is busy. Try again in an hour |
 | Nigdi's forecasts in the window are as the run needs them: NO | Do not start the run. The table holds something the run was not built for: the report waits for a day with help |
 | any other line: NO | The repository is not as the run needs it. Did `git pull` say `Already up to date.`? If it did, do not start the run: the report waits for a day with help |
@@ -262,8 +269,8 @@ with `git status --short`, which shows nothing.
 | `data/rule_l/openaq_12236457.csv` is there without its note, or is not the file that was saved | Delete nothing. Leave everything as it is: the report waits for a day with help |
 | an error nobody planned for | Type the command again with ` --details` at its end, and keep what it prints. You may try once more. If it stops the same way, leave everything as it is: the report waits for a day with help. Nothing is lost, and OpenAQ keeps its final values |
 
-**`git status` lists files before you start, in part 1.** The run writes six files: the six of part 4 a. If
-`README.md`, `data/README.md`, `data/SHA256SUMS` or `docs/decisions.md` is listed and you did not mean the
+**`git status` lists files before you start, in part 1.** The run writes seven files: the seven of part 4 a. If
+`CLAUDE.md`, `README.md`, `data/README.md`, `data/SHA256SUMS` or `docs/decisions.md` is listed and you did not mean the
 change: `git restore` and the file's name. If `results/rule_l.txt` is listed, the report has been run
 already: go to part 4. Any other file does not stop the run, but part 4 a will show it too: know what it is
 before you go on.
@@ -272,7 +279,7 @@ before you go on.
 in the repository, and only there:
 
 ```bash
-git restore README.md data/README.md data/SHA256SUMS docs/decisions.md
+git restore CLAUDE.md README.md data/README.md data/SHA256SUMS docs/decisions.md
 rm results/rule_l.txt data/rule_l_forecasts_12236457.csv
 git status --short
 ```

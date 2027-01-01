@@ -408,7 +408,7 @@ were fixed before the launch:
 
 - **The hours:** the 14 days from 24 December 2026 to 6 January 2027, every hour for which Nigdi's model wrote
   a forecast and OpenAQ has a usable reading.
-- **The truth:** OpenAQ's final values, asked once on the day of the check and frozen before any error is
+- **The truth:** OpenAQ's final values, asked once on the day the report is run and frozen before any error is
   worked out. Not the stored values, which can be early ones ([below](#the-early-saved-hours)).
 - **The day of the check:** 8 January 2027, the first whole day on which every one of these hours is at least
   24 hours old.
@@ -483,10 +483,13 @@ hours do not touch it.
   repository with its tests: `live_weather.py`, and the weather paths in `forecast.py` and `fit_model.py`.
   The weather did not pass its rule, no model asks for it, and so none of that code runs live.
 
+<!-- rule L: what is left, written by aqi/rule_l/rule_l.py (docs/decisions.md, 2027-01-01 (3)) -->
 The order of what is left: first the report of 8 January 2027, which Vaibhav runs by hand with
 `aqi/rule_l/rule_l.py` ([the part on Nigdi](#transport-nagar-nigdi-since-23-december-2026) says whether it has
 been run); then the tag v2.0, which is set when the report is pushed. The repair of the early-saved hours and
 the move of the 13 live files come after the tag ([docs/decisions.md](docs/decisions.md), 2027-01-01).
+<!-- rule L: end of what is left -->
+
 For the page: its saved copy is from 24 December 2026, a
 night when the readings were late, and is to be saved again on a normal day. The old page, one hand-written
 file built from `page/` into `docs/index.html`, is still in the repository as the way back. It is removed when
