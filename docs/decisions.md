@@ -4491,3 +4491,86 @@ and the writing of the real files, which was tried on copies and in the rehearsa
   pushed before any error is worked out.
 - The merge into main. It starts CI, and CI puts the same page up again: no file under `web/` changed.
 - On 8 January or later: the runbook.
+
+## 2027-01-01 (3) — my answers on the report script; no sentence may be left untrue after the run and after the tag, so the run changes two more places; the key in the runbook
+
+**My answers** (Vaibhav, 1 January 2027), to the readings that the first entry of today asked me about.
+
+- **One run and one commit: yes.** The fingerprints are in the same commit as the result. The report decides
+  nothing, and I am alone on that day. This changes 2026-12-18 (16), which wanted the sha256 committed and
+  pushed before any error is worked out. What stays of it: both files are frozen before any miss is worked
+  out. The script's order holds that, and a test of that order.
+- **The run works on the branch main only: yes. OpenAQ is asked for 360 hours: yes.** Those are the 336 hours
+  and the 24 before them.
+- **The README's words for each case** I read first. They are not confirmed yet.
+
+**The key, in the runbook.** With a `401` from OpenAQ the runbook told me to make a new key. It must not: the
+hourly job on GitHub uses the same key. The runbook now says: copy the key from my OpenAQ account into `.env`.
+If a new key is ever made, the secret `OPENAQ_KEY` in GitHub must be changed too. That is my click in GitHub's
+settings.
+
+**No sentence may be left untrue after the run and after the tag.** I asked whether any sentence in the README,
+in `CLAUDE.md` or in `docs/` would be untrue then, and ruled: if so, the run's own changes cover it, with a
+test.
+
+What a plain search found. It read the README, `CLAUDE.md` and every document in `docs/` but two: this log,
+whose entries are dated, and the runbook of the day, which is for the hours before the run. The page's words
+and the API's words do not name the report or the tag.
+
+- The README, under "What is not built or not finished": "The order of what is left: first the report …;
+  then the tag v2.0 …". After the run the report is not left, and after the tag the tag is not.
+- `CLAUDE.md`, under "What waits": point 1, the report. After the run it does not wait.
+- Nothing else would be untrue after a run on 8 January. A few sentences are worded more carefully now,
+  because they would be untrue on a later day, after the tag, or after my own dry run: see below.
+
+So the run changes two more places, **in words that are fixed here**. On the day the script fills in the day
+and nothing else. The run then writes seven files: the six of before, and `CLAUDE.md`. This adds to d of the
+first entry of today.
+
+The README, what is left. Until the run, as it is now:
+
+> The order of what is left: first the report of 8 January 2027, which Vaibhav runs by hand with `aqi/rule_l/rule_l.py` ([the part on Nigdi](#transport-nagar-nigdi-since-23-december-2026) says whether it has been run); then the tag v2.0, which is set when the report is pushed. The repair of the early-saved hours and the move of the 13 live files come after the tag ([docs/decisions.md](docs/decisions.md), 2027-01-01).
+
+After the run:
+
+> The report of 8 January 2027 is run: Vaibhav ran it by hand on {day}, with `aqi/rule_l/rule_l.py` ([the part on Nigdi](#transport-nagar-nigdi-since-23-december-2026) says what it found). The tag v2.0 is set when the report is pushed and the checks on GitHub are green: the list of tags on GitHub shows whether it is there. What is left comes after the tag and is not part of v2.0: the repair of the early-saved hours and the move of the 13 live files ([docs/decisions.md](docs/decisions.md), 2027-01-01).
+
+`CLAUDE.md`, point 1 of what waits. Until the run, as it is now:
+
+> 1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final values. Vaibhav runs it himself, by hand and without any AI, once, on 8 Jan 2027 or on a later day: `python -m aqi.rule_l.rule_l --run` (`docs/runbook_8_jan.md`; "2027-01-01", which fixed the script, the README's words for every case and the rule of 24 counted hours). Never start `--run`, not for him and not to try it: it asks OpenAQ once and writes the result. `--dry-run` changes nothing, but ask first: it reads the cloud database. `results/rule_l.txt` is there once the report has been run.
+
+After the run:
+
+> 1. The report of rule L is run: Vaibhav ran it by hand on {day}. Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027 against OpenAQ's final values are in `results/rule_l.txt` and in the README, and the log has an entry of that day. It runs once: never start `--run` again. Never delete or change `data/rule_l/`: it holds OpenAQ's frozen values, outside git.
+
+**The tag.** The run cannot know whether the tag is set: I set it after the push. So what the run writes about
+the tag is true before the tag and after it. It says when the tag is set and where to see whether it is there.
+
+**Worded more carefully now, not by the run.** Each is true before and after:
+
+- The README, "The truth": OpenAQ's final values are asked "once on the day the report is run". It said "on
+  the day of the check", which is 8 January alone.
+- `CLAUDE.md`: the heading of what waits says where to see that a point is done. Point 2 says that the tag
+  is done once `git tag` shows it. Point 3 says "until the repair, hours are saved as they are now", where it
+  said "until the report is done".
+- `docs/testing.md`: the dry run "was first run on 1 January 2027", where it said "run twice on 1 January".
+  I will run it myself too. And the report is "run by hand, once", where it said "which Vaibhav runs".
+- `docs/data_quality.md`: "The report of 8 January compares this table with what happened", where it said
+  "On 8 January the report compares".
+
+**How this is read for the build, for me to confirm when I read the words.** The words above are drafted for
+me. They are not mine until I have read them.
+
+- The two new places have marks in their files, as the place for the report's words has. If a mark is
+  missing, the run stops before it changes anything. It does not look at the words between the marks: it
+  writes the words fixed above.
+- The dry run has three more lines: `CLAUDE.md` is there, and each of the two places is there.
+- A new test holds, on a copy after a made-up run and on the repository itself, that the two places carry
+  the words of their state, and that the README, `CLAUDE.md` and the documents do not say any more that the
+  report has not been run, that it is left, or that the tag is not set. It knows the sentences found today.
+  It cannot know a sentence that nobody has written yet.
+
+**The route**, as for the two rounds of the page. Only the branch `report-8-jan` is pushed first, which
+deploys nothing. I start CI on it by hand. When it is green, with four jobs and the deploy skipped, main
+moves forward to it, fast-forward only, after a look at the clock, and is pushed. Then I do parts 1 and 2 of
+the runbook myself, by hand.
