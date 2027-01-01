@@ -48,6 +48,8 @@ You should see: 17 lines that each start with `ok`, none that starts with `NO`, 
 EVERYTHING IS READY for the real run.
 ```
 
+On a day before 8 January that line ends with `, apart from the day.` instead. That is right too.
+
 One line says how many forecasts Nigdi's model has in the window, for example
 `ok  Nigdi's model (v3) has 40 forecasts in the window, …`. **Write that number down.** You need it in
 part 4. The dry run reads these forecasts exactly as the real run will, so it has tried that step already.
@@ -61,7 +63,8 @@ dry run ends with `EVERYTHING IS READY`.
 python -m aqi.rule_l.rule_l --run
 ```
 
-It takes less than a minute. You should see five steps, `1 of 5` to `5 of 5`, then:
+It should take less than a minute. Nobody has timed it: the real run runs once. You should see five steps,
+`1 of 5` to `5 of 5`, then:
 
 ```
 DONE. The report is written: results/rule_l.txt
@@ -69,9 +72,12 @@ DONE. The report is written: results/rule_l.txt
    hours with a forecast:       (a number)
    counted hours:               (a number)
    the report gives:            averages        (or: counts and no average …)
+   files that changed:          (the six files of part 4)
+Now go on in docs/runbook_8_jan.md, at the step after the run: check the result, then commit and push.
 ```
 
-It prints no reading. If it says `STOPPED`, nothing in the repository was changed: go to part 8.
+It prints no reading. If it says `STOPPED`, nothing in the repository was changed: go to part 8. If nothing
+happens for five minutes, press Ctrl and C. It then says `STOPPED by Ctrl-C`, and nothing was changed.
 
 ## 4. Check the result yourself, before any commit
 
@@ -239,6 +245,8 @@ did, stop and keep everything as it is: the report then waits for a day with hel
 | the database answers: NO | Is the Mac online? Wait two minutes and try again: the database sleeps when nobody asks |
 | OpenAQ answers with this key: NO, with `401` | The key is wrong or old. Make a new one at explore.openaq.org and put it into `.env` |
 | OpenAQ answers with this key: NO, with `429` or `500` | OpenAQ is busy. Try again in an hour |
+| Nigdi's forecasts in the window are as the run needs them: NO | Do not start the run. The table holds something the run was not built for: the report waits for a day with help |
+| any other line: NO | The repository is not as the run needs it. Did `git pull` say `Already up to date.`? If it did, do not start the run: the report waits for a day with help |
 
 **The real run says `STOPPED`.** Read the sentence after it. Nothing in the repository was changed: check
 with `git status --short`, which shows nothing.
@@ -249,7 +257,16 @@ with `git status --short`, which shows nothing.
 | the report has been run already | It has. Go to part 4 |
 | OpenAQ did not answer … Nothing was saved | Try again in ten minutes, as often as needed |
 | the database did not answer | Is the Mac online? Wait two minutes, try again |
+| a line of the dry run, and then `: NO.` | The same as in the table above |
+| by Ctrl-C | You stopped it yourself. You may start it again |
+| `data/rule_l/openaq_12236457.csv` is there without its note, or is not the file that was saved | Delete nothing. Leave everything as it is: the report waits for a day with help |
 | an error nobody planned for | Type the command again with ` --details` at its end, and keep what it prints. You may try once more. If it stops the same way, leave everything as it is: the report waits for a day with help. Nothing is lost, and OpenAQ keeps its final values |
+
+**`git status` lists files before you start, in part 1.** The run writes six files: the six of part 4 a. If
+`README.md`, `data/README.md`, `data/SHA256SUMS` or `docs/decisions.md` is listed and you did not mean the
+change: `git restore` and the file's name. If `results/rule_l.txt` is listed, the report has been run
+already: go to part 4. Any other file does not stop the run, but part 4 a will show it too: know what it is
+before you go on.
 
 **A check in part 4 does not fit.** Do not commit. Write down what does not fit. You can take the run back
 in the repository, and only there:
