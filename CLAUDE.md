@@ -32,8 +32,9 @@ Read the README and the newest entries of the decisions log before changing how 
   more wording, the chart's own words for one forecast, and the route to live) and "2026-12-31 (7)" (how it
   went live).
   Read them before touching `web/`. It does not depend on the report, the repair or the tag below.
-- **33 Python files are in the package `aqi/`** (`docs/decisions.md`, "2026-12-26", with the table from old name
-  to new name): in `tools`, `explore`, `modelling`, `rule_w` and `rule_s`, and `aqi/frozen.py`. They are started
+- **34 Python files are in the package `aqi/`**: 33 since 26 Dec 2026 (`docs/decisions.md`, "2026-12-26", with the
+  table from old name to new name), in `tools`, `explore`, `modelling`, `rule_w` and `rule_s`, and `aqi/frozen.py`;
+  and since 1 Jan 2027 `aqi/rule_l/rule_l.py`, the report of rule L. They are started
   from the top folder, `python -m aqi.explore.runsql ...`, and imported as `from aqi.modelling import splits`.
   The 13 files that the API or the hourly job loads lie at the top until the API's deploy in January. They
   import nothing from `aqi/`: the API's image does not hold it.
@@ -47,8 +48,9 @@ Read the README and the newest entries of the decisions log before changing how 
     Nigdi yet: that is decided after the report of point 1. It rests on 1 to 22 December: both held in 370 of
     528 hours, and on 21 of the 22 days in at least one hour.
   - For the order in the repository, apart from them too: the 13 files at the top that the API or the hourly job
-    loads move into `aqi/` as well, together, with the API's deploy in January and never before the report of
-    point 1 ("2026-12-25 (8)"; what has to change with them: the end of "2026-12-26").
+    loads move into `aqi/` as well, together, with the API's next deploy and never before the report of
+    point 1 ("2026-12-25 (8)"; what has to change with them: the end of "2026-12-26"). That is after the tag
+    v2.0 and not part of it ("2027-01-01").
   - Three small things, apart from them too ("2026-12-26 (5)"):
     - The ten places that were never filled in: `docs/data_sources.md` lines 22, 28 and 43,
       `docs/data_inventory.md` lines 9, 12, 15 and 18, and `docs/decisions.md` lines 15, 26 and 33. Each is
@@ -58,16 +60,20 @@ Read the README and the newest entries of the decisions log before changing how 
     - An option for `aqi/modelling/tiers.py` to write to another file. As it is, it writes over two result
       files that the README links (`docs/runbook.md`, "Model versions and tiers").
   1. The report of rule L: Nigdi's live numbers for 24 Dec 2026 to 6 Jan 2027, against OpenAQ's final
-     values, on 8 Jan 2027. Its script `rule_l.py` is not written: tests on made-up numbers first, then
-     one run ("2026-12-18 (16)").
-  2. The repair of the early-saved hours: both values kept for every hour ("2026-12-18", first entry).
+     values. Vaibhav runs it himself, by hand and without any AI, once, on 8 Jan 2027 or on a later day:
+     `python -m aqi.rule_l.rule_l --run` (`docs/runbook_8_jan.md`; "2027-01-01", which fixed the script, the
+     README's words for every case and the rule of 24 counted hours). Never start `--run`, not for him and not
+     to try it: it asks OpenAQ once and writes the result. `--dry-run` changes nothing, but ask first: it
+     reads the cloud database. `results/rule_l.txt` is there once the report has been run.
+  2. The tag v2.0. Vaibhav sets it himself when the report is pushed ("2027-01-01"). `git tag` shows whether
+     it is there. Everything below comes after the tag and is not part of v2.0.
+  3. The repair of the early-saved hours: both values kept for every hour ("2026-12-18", first entry).
      It also closes the gap in which a late run could store a forecast after its hour began. Until the
      report is done, hours are saved as they are now.
-  3. With that deploy of the API, in January: the decision on `/stats`. From a record over few checked
+  4. With the next deploy of the API: the decision on `/stats`. From a record over few checked
      hours, and from the forecasts themselves, single readings can be worked out ("2026-12-24 (5)": the
      finding, a proposal, and why it waits). Until then `/stats` stays as it is. The new page shows a
      record's numbers only from 24 checked hours on ("2026-12-24 (6)").
-  4. The tag v2.0.
 
 ## Commands
 
