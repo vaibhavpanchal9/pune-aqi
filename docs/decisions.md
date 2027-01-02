@@ -4607,3 +4607,56 @@ the runbook myself, by hand.
 
 **What waits for me:** to read the README's words for the three cases and the words of the two new places;
 CI on the branch, which I start by hand; then main; then parts 1 and 2 of the runbook, by hand.
+
+## 2027-01-02 — the report script is on main: I confirm the words; the two runs, the times, and what was checked; my own dry run by hand
+
+**The words: confirmed** (Vaibhav, 2 January 2027). I confirm the README's words for the three cases: 24 or
+more counted hours, fewer than 24, and none. They are the words of d in the first entry of 1 January. And I
+confirm the words of the two new places, as (3) of 1 January fixed them: what is left, in the README, and
+point 1 of what waits, in `CLAUDE.md`, each before the run and after it. I read them as they were printed for
+me on 1 January. No word was changed. This closes what (3) left open, where it says "They are not confirmed
+yet" and "They are not mine until I have read them". They are mine now.
+
+**How the round reached main.** The route was the one of (3) of 1 January. All times here are Indian time.
+
+- 1 January, 17:50: the branch `report-8-jan` was pushed to GitHub, with `424ce1d` as its last commit. That
+  deployed nothing, and no run started by itself.
+- 2 January, 15:01 to 15:04: CI on the branch, started by me by hand. Run 53278841686 (number 53), on
+  `424ce1d`: the four jobs green (the tests on Python 3.12 and on 3.14, the image, the frontend), the deploy
+  skipped. The Python tests ran from 15:02:46 to 15:04:48.
+- Before the push of main, a look at the clock: the Python tests must not run across a full hour or a half
+  hour. It was 15:09. In run 53 they were done less than three minutes after the start of the run, so they
+  would end long before 15:30.
+- 15:09: main was moved forward from `17aad05` to `424ce1d`, by a fast-forward, and pushed.
+- 15:09 to 15:12: CI on main. Run 53279602200 (number 54), on `424ce1d`: all five jobs green. The Python
+  tests ran from 15:10:06 to 15:12:21. The deploy job ran from 15:12:27 to 15:12:37.
+
+**Checked.**
+
+- Against the main before it, the round changed 12 paths: none of the eleven that deploy the API, none of the
+  hourly job's 16 files, nothing of `web/` and nothing of the old page.
+- Before the push, at 15:07: GitHub Pages served the 16 files of the page byte for byte as the build on my
+  Mac. The API's first answer was a 429. It was asked again, plainly, 70 seconds later, and at 15:08 it
+  reported the commit of the launch, `2f5f93f`.
+- After the deploy, at 15:13: the same 16 files, byte for byte, as before the push and as the build. So the
+  deploy put the same page up again. No word on the page changed.
+- The API was not rebuilt. It still reports `2f5f93f`: asked at 15:13.
+- The first two hourly jobs on the new main, at 15:31 and at 16:31, were green: runs number 1542 and 1543,
+  both on `424ce1d`.
+
+**My own dry run, by hand.** On 2 January at 16:45 I did parts 1 and 2 of `docs/runbook_8_jan.md` myself, in
+a new Terminal window. The dry run showed 20 lines with `ok`, and its last line was "EVERYTHING IS READY for
+the real run, apart from the day." That is the last line the runbook names for a day before 8 January.
+
+**The branch.** main contained `report-8-jan`: the branch had no commit that main lacks, on my Mac and on
+GitHub. I said to delete it, and on 2 January at about 16:47 it was deleted in both places. GitHub has the
+branch main alone. The branch `launch` on my Mac is not part of this and stays as it is.
+
+**This entry** changes `docs/decisions.md` alone. It is pushed only if the tests pass with it, and if the dry
+run, started once more on the commit of this entry, says again that everything is ready apart from the day.
+The dry run has to come after the commit: it says NO while a file that the run will write has a change that
+is not committed, and this log is one of those seven files. A push of this file alone starts no run and
+deploys nothing.
+
+**What waits for me:** the report itself, which I run by hand on 8 January 2027 or on a later day, from
+`docs/runbook_8_jan.md`; then its commit and its push; then the tag v2.0.
